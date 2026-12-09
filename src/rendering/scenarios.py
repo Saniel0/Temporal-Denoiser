@@ -1,0 +1,1189 @@
+"""Eight diverse Monte Carlo stress-test scenarios for temporal denoiser benchmarking."""
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Callable
+
+import mitsuba as mi
+import numpy as np
+
+from .renderer import RigidAnimator, ensure_mitsuba_variant
+
+
+def _wave(u: float, cycles: float) -> float:
+    """Smooth [0, 1] cosine ease curve starting at 0.0."""
+    return float(0.5 * (1.0 - np.cos(2.0 * np.pi * cycles * u)))
+
+
+def _cycles(long_cycles: float, num_frames: int) -> float:
+    """Keep single half-cycle on short clips (<=40f) and scale smoothly for 120f sequences."""
+    return 0.5 if num_frames <= 40 else float(long_cycles) * (num_frames / 120.0)
+
+
+def _make_sensor(width: int, height: int, fov: float, origin, target, up=(0.0, 1.0, 0.0)):
+    return {
+        "type": "perspective",
+        "fov": float(fov),
+        "to_world": mi.ScalarTransform4f().look_at(
+            origin=list(origin), target=list(target), up=list(up)
+        ),
+        "sampler": {"type": "independent", "sample_count": 4},
+        "film": {
+            "type": "hdrfilm",
+            "width": int(width),
+            "height": int(height),
+            "rfilter": {"type": "box"},
+        },
+    }
+
+
+def _box_room_dict(
+    width: int,
+    height: int,
+    fov: float = 52.0,
+    cam_origin=(0.0, 2.0, -4.6),
+    cam_target=(0.0, 1.4, 0.5),
+    max_depth: int = 8,
+    floor_bsdf: dict | None = None,
+    back_bsdf: dict | None = None,
+    left_color=(0.76, 0.24, 0.16),
+    right_color=(0.16, 0.52, 0.62),
+    ceil_color=(0.78, 0.77, 0.74),
+) -> dict:
+    """Build an enclosed 6x4x6 room dictionary centered around x=0, y in [0,4], z in [-5.5, 3.0]."""
+    floor_bsdf = floor_bsdf or {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.68, 0.66, 0.62]}}
+    back_bsdf = back_bsdf or {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.72, 0.70, 0.66]}}
+    return {
+        "type": "scene",
+        "integrator": {"type": "path", "max_depth": int(max_depth)},
+        "sensor": _make_sensor(width, height, fov, cam_origin, cam_target),
+        "floor": {
+            "type": "rectangle",
+            "to_world": mi.ScalarTransform4f().translate([0, 0, -1.0]).rotate([1, 0, 0], -90).scale([4.5, 5.0, 1.0]),
+            "bsdf": floor_bsdf,
+        },
+        "ceiling": {
+            "type": "rectangle",
+            "to_world": mi.ScalarTransform4f().translate([0, 4.0, -1.0]).rotate([1, 0, 0], 90).scale([4.5, 5.0, 1.0]),
+            "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": list(ceil_color)}},
+        },
+        "back_wall": {
+            "type": "rectangle",
+            "to_world": mi.ScalarTransform4f().translate([0, 2.0, 3.2]).rotate([0, 1, 0], 180).scale([4.5, 2.2, 1.0]),
+            "bsdf": back_bsdf,
+        },
+        "front_wall": {
+            "type": "rectangle",
+            "to_world": mi.ScalarTransform4f().translate([0, 2.0, -5.8]).scale([4.5, 2.2, 1.0]),
+            "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.55, 0.55, 0.55]}},
+        },
+        "left_wall": {
+            "type": "rectangle",
+            "to_world": mi.ScalarTransform4f().translate([-3.6, 2.0, -1.0]).rotate([0, 1, 0], 90).scale([5.0, 2.2, 1.0]),
+            "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": list(left_color)}},
+        },
+        "right_wall": {
+            "type": "rectangle",
+            "to_world": mi.ScalarTransform4f().translate([3.6, 2.0, -1.0]).rotate([0, 1, 0], -90).scale([5.0, 2.2, 1.0]),
+            "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": list(right_color)}},
+        },
+    }
+
+
+def _scenario_01_indirect_gi(width: int, height: int, num_frames: int):
+    """Enclosed room lit primarily via ceiling/wall indirect bounces + smooth camera pan."""
+    sc = _box_room_dict(
+        width,
+        height,
+        fov=54.0,
+        cam_origin=(-0.9, 1.7, -4.5),
+        cam_target=(0.0, 1.35, 1.0),
+        max_depth=10,
+        floor_bsdf={
+            "type": "diffuse",
+            "reflectance": {
+                "type": "checkerboard",
+                "color0": {"type": "rgb", "value": [0.66, 0.62, 0.56]},
+                "color1": {"type": "rgb", "value": [0.46, 0.43, 0.39]},
+                "to_uv": mi.ScalarTransform4f().scale(6.0),
+            },
+        },
+    )
+    # Upward-facing recessed light + baffle plate so light bounces off ceiling/walls (heavy GI)
+    sc["baffle"] = {
+        "type": "cube",
+        "to_world": mi.ScalarTransform4f().translate([0.0, 3.05, 0.4]).scale([1.4, 0.06, 1.2]),
+        "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.65, 0.63, 0.60]}},
+    }
+    sc["indirect_emitter"] = {
+        "type": "rectangle",
+        "to_world": mi.ScalarTransform4f().translate([0.0, 3.16, 0.4]).rotate([1, 0, 0], -90).scale([0.9, 0.8, 1.0]),
+        "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [42.0, 38.0, 32.0]}},
+    }
+    # Side slit emitter for subtle warm key bounce
+    sc["side_emitter"] = {
+        "type": "rectangle",
+        "to_world": mi.ScalarTransform4f().translate([-3.55, 2.2, 1.6]).rotate([0, 1, 0], 90).scale([0.5, 0.9, 1.0]),
+        "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [8.0, 7.0, 5.5]}},
+    }
+    sc["tall_box"] = {
+        "type": "cube",
+        "to_world": mi.ScalarTransform4f().translate([-1.1, 1.0, 1.2]).rotate([0, 1, 0], 22).scale([0.55, 1.0, 0.55]),
+        "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.76, 0.72, 0.65]}},
+    }
+    sc["short_box"] = {
+        "type": "cube",
+        "to_world": mi.ScalarTransform4f().translate([0.9, 0.55, 0.6]).rotate([0, 1, 0], -18).scale([0.6, 0.55, 0.6]),
+        "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.72, 0.68, 0.60]}},
+    }
+    sc["matte_sphere"] = {
+        "type": "sphere",
+        "to_world": mi.ScalarTransform4f().translate([0.9, 1.5, 0.6]).scale(0.42),
+        "bsdf": {"type": "roughplastic", "alpha": 0.25, "diffuse_reflectance": {"type": "rgb", "value": [0.78, 0.74, 0.68]}},
+    }
+    sc["arch_pillar"] = {
+        "type": "cylinder",
+        "p0": [-0.1, 0.0, 2.1],
+        "p1": [-0.1, 3.0, 2.1],
+        "radius": 0.35,
+        "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.68, 0.65, 0.60]}},
+    }
+    scene = mi.load_dict(sc)
+    anim = RigidAnimator(mi.traverse(scene))
+
+    def update_fn(_sc, _p, t: int):
+        u = t / max(num_frames - 1, 1)
+        w = _wave(u, _cycles(1.5, num_frames))
+        ox = -0.95 + 1.9 * w
+        oz = -4.5 + 0.5 * np.sin(np.pi * w)
+        anim.set_camera(origin=[ox, 1.7, oz], target=[0.1 * (w - 0.5), 1.35, 1.0])
+        return {}
+
+    return scene, update_fn, {"matte_sphere": 0.25}, {
+        "description": "Indirect GI enclosed room with baffled upward emitter and slow camera pan",
+        "challenge": "Multi-bounce indirect GI blotchiness & temporal boiling",
+        "reference_spp": 2048,
+    }
+
+
+def _scenario_02_fast_disocclusion(width: int, height: int, num_frames: int):
+    """Foreground occluder pillars with rapid lateral camera strafe causing continuous disocclusions."""
+    sc = _box_room_dict(
+        width,
+        height,
+        fov=56.0,
+        cam_origin=(-2.0, 1.7, -4.3),
+        cam_target=(0.0, 1.4, 1.2),
+        max_depth=8,
+        back_bsdf={
+            "type": "diffuse",
+            "reflectance": {
+                "type": "checkerboard",
+                "color0": {"type": "rgb", "value": [0.82, 0.78, 0.72]},
+                "color1": {"type": "rgb", "value": [0.22, 0.34, 0.48]},
+                "to_uv": mi.ScalarTransform4f().scale(10.0),
+            },
+        },
+        floor_bsdf={
+            "type": "diffuse",
+            "reflectance": {
+                "type": "checkerboard",
+                "color0": {"type": "rgb", "value": [0.62, 0.60, 0.58]},
+                "color1": {"type": "rgb", "value": [0.28, 0.28, 0.30]},
+                "to_uv": mi.ScalarTransform4f().scale(8.0),
+            },
+        },
+    )
+    sc["ceil_light"] = {
+        "type": "rectangle",
+        "to_world": mi.ScalarTransform4f().translate([0.0, 3.92, -0.5]).rotate([1, 0, 0], 90).scale([2.2, 2.2, 1.0]),
+        "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [14.0, 13.5, 12.8]}},
+    }
+    for idx, (px, pz, col) in enumerate([(-1.15, -1.6, [0.75, 0.25, 0.22]), (0.05, -0.9, [0.22, 0.65, 0.42]), (1.15, -1.5, [0.26, 0.42, 0.78])]):
+        sc[f"pillar_{idx}"] = {
+            "type": "cylinder",
+            "p0": [px, 0.0, pz],
+            "p1": [px, 4.0, pz],
+            "radius": 0.32,
+            "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": col}},
+        }
+    sc["bg_cube1"] = {
+        "type": "cube",
+        "to_world": mi.ScalarTransform4f().translate([-1.3, 0.8, 1.9]).rotate([0, 1, 0], 30).scale([0.55, 0.8, 0.55]),
+        "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.85, 0.68, 0.22]}},
+    }
+    sc["bg_sphere"] = {
+        "type": "sphere",
+        "to_world": mi.ScalarTransform4f().translate([0.9, 0.75, 1.6]).scale(0.65),
+        "bsdf": {"type": "roughplastic", "alpha": 0.15, "diffuse_reflectance": {"type": "rgb", "value": [0.85, 0.3, 0.5]}},
+    }
+    scene = mi.load_dict(sc)
+    anim = RigidAnimator(mi.traverse(scene))
+
+    def update_fn(_sc, _p, t: int):
+        u = t / max(num_frames - 1, 1)
+        w = _wave(u, _cycles(2.5, num_frames))
+        ox = -2.1 + 4.2 * w
+        anim.set_camera(origin=[ox, 1.65 + 0.2 * np.sin(2 * np.pi * w), -4.3], target=[-0.4 + 0.8 * w, 1.35, 1.2])
+        return {}
+
+    return scene, update_fn, {"bg_sphere": 0.15}, {
+        "description": "Foreground pillars with rapid lateral camera strafe",
+        "challenge": "Heavy disocclusion rejection, ghosting trails, and 1-frame fallback",
+        "reference_spp": 1024,
+    }
+
+
+def _scenario_03_moving_light_shadows(width: int, height: int, num_frames: int):
+    """Static camera & geometry with small sweeping area light -> MV=0 moving shadows."""
+    sc = _box_room_dict(
+        width,
+        height,
+        fov=50.0,
+        cam_origin=(0.0, 2.35, -4.7),
+        cam_target=(0.0, 1.0, 0.4),
+        max_depth=8,
+        floor_bsdf={
+            "type": "diffuse",
+            "reflectance": {
+                "type": "checkerboard",
+                "color0": {"type": "rgb", "value": [0.76, 0.73, 0.68]},
+                "color1": {"type": "rgb", "value": [0.34, 0.36, 0.40]},
+                "to_uv": mi.ScalarTransform4f().scale(9.0),
+            },
+        },
+    )
+    # Soft dim ambient fill so shadows aren't pitch black, plus bright moving small area light
+    sc["fill_light"] = {
+        "type": "rectangle",
+        "to_world": mi.ScalarTransform4f().translate([0.0, 3.92, -3.5]).rotate([1, 0, 0], 90).scale([1.8, 1.2, 1.0]),
+        "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [1.8, 1.9, 2.2]}},
+    }
+    sc["moving_light"] = {
+        "type": "sphere",
+        "to_world": mi.ScalarTransform4f().translate([-2.3, 3.0, -0.8]).scale(0.28),
+        "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [68.0, 62.0, 50.0]}},
+    }
+    sc["blocker_tall"] = {
+        "type": "cube",
+        "to_world": mi.ScalarTransform4f().translate([-0.75, 0.95, 0.1]).rotate([0, 1, 0], 25).scale([0.32, 0.95, 0.32]),
+        "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.75, 0.35, 0.25]}},
+    }
+    sc["blocker_cyl"] = {
+        "type": "cylinder",
+        "p0": [0.7, 0.0, -0.3],
+        "p1": [0.7, 1.9, -0.3],
+        "radius": 0.28,
+        "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.25, 0.55, 0.72]}},
+    }
+    sc["blocker_sphere"] = {
+        "type": "sphere",
+        "to_world": mi.ScalarTransform4f().translate([0.0, 0.5, 1.1]).scale(0.5),
+        "bsdf": {"type": "roughplastic", "alpha": 0.12, "diffuse_reflectance": {"type": "rgb", "value": [0.85, 0.78, 0.35]}},
+    }
+    scene = mi.load_dict(sc)
+    anim = RigidAnimator(mi.traverse(scene))
+    anim.register_shape("moving_light")
+
+    def update_fn(_sc, _p, t: int):
+        u = t / max(num_frames - 1, 1)
+        w = _wave(u, _cycles(2.0, num_frames))
+        lx = 4.6 * w  # sweeps from -2.3 to +2.3 relative to initial -2.3
+        lz = 0.7 * np.sin(np.pi * w)
+        delta = mi.ScalarTransform4f().translate([lx, 0.0, lz])
+        mat = anim.apply_delta("moving_light", delta)
+        return {"moving_light": mat}
+
+    return scene, update_fn, {"blocker_sphere": 0.12, "moving_sphere": 0.12}, {
+        "description": "Static camera & geometry with sweeping area light casting moving shadows",
+        "challenge": "Zero-MV temporal shadow ghosting/lag (SVGF) vs flicker (A-SVGF)",
+        "reference_spp": 1024,
+    }
+
+
+def _scenario_04_glossy_reflections(width: int, height: int, num_frames: int):
+    """Mirror/glossy floor and roughness-sweep spheres with moving camera and moving emitters."""
+    sc = _box_room_dict(
+        width,
+        height,
+        fov=52.0,
+        cam_origin=(-0.9, 1.55, -4.3),
+        cam_target=(0.0, 0.85, 0.5),
+        max_depth=10,
+        floor_bsdf={
+            "type": "roughconductor",
+            "distribution": "ggx",
+            "alpha": 0.04,
+            "specular_reflectance": {"type": "rgb", "value": [0.85, 0.86, 0.88]},
+        },
+        back_bsdf={
+            "type": "diffuse",
+            "reflectance": {
+                "type": "checkerboard",
+                "color0": {"type": "rgb", "value": [0.75, 0.72, 0.68]},
+                "color1": {"type": "rgb", "value": [0.18, 0.22, 0.28]},
+                "to_uv": mi.ScalarTransform4f().scale(6.0),
+            },
+        },
+    )
+    sc["ceil_light"] = {
+        "type": "rectangle",
+        "to_world": mi.ScalarTransform4f().translate([0.0, 3.9, 0.0]).rotate([1, 0, 0], 90).scale([1.4, 1.4, 1.0]),
+        "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [12.0, 12.0, 12.0]}},
+    }
+    # Moving bright colorful emitter panels reflected in the glossy floor & spheres
+    sc["neon_panel_1"] = {
+        "type": "rectangle",
+        "to_world": mi.ScalarTransform4f().translate([-2.0, 1.8, 1.5]).scale([0.45, 0.9, 1.0]),
+        "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [28.0, 6.0, 4.0]}},
+    }
+    sc["neon_panel_2"] = {
+        "type": "rectangle",
+        "to_world": mi.ScalarTransform4f().translate([2.0, 1.8, 1.0]).scale([0.45, 0.9, 1.0]),
+        "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [4.0, 16.0, 30.0]}},
+    }
+    alphas = [0.02, 0.08, 0.18, 0.40]
+    rough_ov = {"floor": 0.04}
+    for i, alpha in enumerate(alphas):
+        x = -1.65 + i * 1.1
+        name = f"glossy_sphere_{i}"
+        sc[name] = {
+            "type": "sphere",
+            "to_world": mi.ScalarTransform4f().translate([x, 0.58, 0.3]).scale(0.52),
+            "bsdf": {
+                "type": "roughconductor",
+                "distribution": "ggx",
+                "alpha": alpha,
+                "specular_reflectance": {"type": "rgb", "value": [0.92, 0.88, 0.82]},
+            },
+        }
+        rough_ov[name] = alpha
+
+    scene = mi.load_dict(sc)
+    anim = RigidAnimator(mi.traverse(scene))
+    anim.register_shape("neon_panel_1")
+    anim.register_shape("neon_panel_2")
+
+    def update_fn(_sc, _p, t: int):
+        u = t / max(num_frames - 1, 1)
+        wc = _wave(u, _cycles(1.5, num_frames))
+        wp = _wave(u, _cycles(2.0, num_frames))
+        ox = -0.9 + 1.8 * wc
+        anim.set_camera(origin=[ox, 1.55 - 0.15 * np.sin(np.pi * wc), -4.3], target=[0.0, 0.85, 0.5])
+        m1 = anim.apply_delta("neon_panel_1", mi.ScalarTransform4f().translate([1.8 * wp, 0.3 * np.sin(2 * np.pi * wp), 0.0]))
+        m2 = anim.apply_delta("neon_panel_2", mi.ScalarTransform4f().translate([-1.8 * wp, -0.3 * np.sin(2 * np.pi * wp), 0.0]))
+        return {"neon_panel_1": m1, "neon_panel_2": m2}
+
+    return scene, update_fn, rough_ov, {
+        "description": "Glossy metal floor + roughness-sweep spheres + moving camera & emitters",
+        "challenge": "Specular reflection parallax mismatch (surface MV != reflection motion)",
+        "reference_spp": 1024,
+    }
+
+
+def _scenario_05_moving_objects_contact(width: int, height: int, num_frames: int):
+    """Translating & rotating textured objects casting moving contact shadows onto static floor."""
+    sc = _box_room_dict(
+        width,
+        height,
+        fov=50.0,
+        cam_origin=(0.0, 2.2, -4.6),
+        cam_target=(0.0, 0.9, 0.3),
+        max_depth=8,
+        floor_bsdf={
+            "type": "diffuse",
+            "reflectance": {
+                "type": "checkerboard",
+                "color0": {"type": "rgb", "value": [0.74, 0.72, 0.68]},
+                "color1": {"type": "rgb", "value": [0.38, 0.40, 0.44]},
+                "to_uv": mi.ScalarTransform4f().scale(10.0),
+            },
+        },
+    )
+    sc["key_light"] = {
+        "type": "rectangle",
+        "to_world": mi.ScalarTransform4f().translate([-1.5, 3.85, -1.2]).rotate([1, 0, 0], 78).scale([1.1, 1.1, 1.0]),
+        "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [24.0, 22.0, 19.0]}},
+    }
+    sc["fill_light"] = {
+        "type": "rectangle",
+        "to_world": mi.ScalarTransform4f().translate([2.0, 3.85, -2.0]).rotate([1, 0, 0], 85).scale([1.4, 1.4, 1.0]),
+        "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [5.0, 5.5, 6.5]}},
+    }
+    sc["obj_cube"] = {
+        "type": "cube",
+        "to_world": mi.ScalarTransform4f().translate([-1.5, 0.55, -0.2]).scale(0.52),
+        "bsdf": {
+            "type": "diffuse",
+            "reflectance": {
+                "type": "checkerboard",
+                "color0": {"type": "rgb", "value": [0.90, 0.78, 0.22]},
+                "color1": {"type": "rgb", "value": [0.16, 0.52, 0.32]},
+                "to_uv": mi.ScalarTransform4f().scale(3.0),
+            },
+        },
+    }
+    sc["obj_sphere"] = {
+        "type": "sphere",
+        "to_world": mi.ScalarTransform4f().translate([1.4, 0.55, 0.4]).scale(0.52),
+        "bsdf": {"type": "roughplastic", "alpha": 0.10, "diffuse_reflectance": {"type": "rgb", "value": [0.85, 0.25, 0.22]}},
+    }
+    sc["obj_tall"] = {
+        "type": "cube",
+        "to_world": mi.ScalarTransform4f().translate([0.0, 0.9, 1.3]).scale([0.38, 0.9, 0.38]),
+        "bsdf": {"type": "roughconductor", "alpha": 0.20, "specular_reflectance": {"type": "rgb", "value": [0.88, 0.85, 0.78]}},
+    }
+    scene = mi.load_dict(sc)
+    anim = RigidAnimator(mi.traverse(scene))
+    for nm in ("obj_cube", "obj_sphere", "obj_tall"):
+        anim.register_shape(nm)
+
+    def update_fn(_sc, _p, t: int):
+        u = t / max(num_frames - 1, 1)
+        wc = _wave(u, _cycles(1.5, num_frames))
+        w = _wave(u, _cycles(2.0, num_frames))
+        anim.set_camera(origin=[0.4 * np.sin(np.pi * wc), 2.2, -4.6 + 0.3 * wc], target=[0.0, 0.85, 0.3])
+        m_cube = anim.apply_delta(
+            "obj_cube",
+            mi.ScalarTransform4f().translate([2.6 * w, 0.0, 0.6 * np.sin(2 * np.pi * w)]),
+        )
+        m_sphere = anim.apply_delta(
+            "obj_sphere",
+            mi.ScalarTransform4f().translate([-2.5 * w, abs(0.65 * np.sin(3 * np.pi * w)), -0.4 * w]),
+        )
+        m_tall = anim.apply_delta(
+            "obj_tall",
+            mi.ScalarTransform4f().translate([0.8 * np.sin(2 * np.pi * w), 0.0, -0.5 * w]),
+        )
+        return {"obj_cube": m_cube, "obj_sphere": m_sphere, "obj_tall": m_tall}
+
+    return scene, update_fn, {"obj_sphere": 0.10, "obj_tall": 0.20}, {
+        "description": "Multiple moving rigid objects with moving contact shadows on static floor",
+        "challenge": "Object MV accuracy, sharp moving silhouettes, and contact shadow lag",
+        "reference_spp": 1024,
+    }
+
+
+def _scenario_06_high_freq_thin_geo(width: int, height: int, num_frames: int):
+    """High-frequency checkerboard/stripe textures + thin geometric slats under slow camera pan."""
+    sc = _box_room_dict(
+        width,
+        height,
+        fov=50.0,
+        cam_origin=(-0.6, 1.85, -4.5),
+        cam_target=(0.0, 1.35, 1.0),
+        max_depth=8,
+        floor_bsdf={
+            "type": "diffuse",
+            "reflectance": {
+                "type": "checkerboard",
+                "color0": {"type": "rgb", "value": [0.82, 0.80, 0.76]},
+                "color1": {"type": "rgb", "value": [0.18, 0.20, 0.24]},
+                "to_uv": mi.ScalarTransform4f().scale(22.0),
+            },
+        },
+        back_bsdf={
+            "type": "diffuse",
+            "reflectance": {
+                "type": "checkerboard",
+                "color0": {"type": "rgb", "value": [0.78, 0.72, 0.64]},
+                "color1": {"type": "rgb", "value": [0.28, 0.24, 0.22]},
+                "to_uv": mi.ScalarTransform4f().scale([28.0, 4.0, 1.0]),
+            },
+        },
+    )
+    sc["key_light"] = {
+        "type": "rectangle",
+        "to_world": mi.ScalarTransform4f().translate([1.4, 3.8, -0.8]).rotate([1, 0, 0], 82).scale([0.85, 0.85, 1.0]),
+        "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [32.0, 30.0, 27.0]}},
+    }
+    # Array of thin vertical slats + thin horizontal crossbars (2.5-3.5 cm thick!)
+    for i in range(9):
+        x = -1.6 + i * 0.4
+        sc[f"slat_v_{i}"] = {
+            "type": "cube",
+            "to_world": mi.ScalarTransform4f().translate([x, 1.5, 0.4]).scale([0.025, 1.5, 0.06]),
+            "bsdf": {"type": "roughconductor", "alpha": 0.18, "specular_reflectance": {"type": "rgb", "value": [0.86, 0.82, 0.74]}},
+        }
+    for j in range(4):
+        y = 0.5 + j * 0.65
+        sc[f"slat_h_{j}"] = {
+            "type": "cube",
+            "to_world": mi.ScalarTransform4f().translate([0.0, y, 0.42]).scale([1.75, 0.022, 0.04]),
+            "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.72, 0.34, 0.24]}},
+        }
+    scene = mi.load_dict(sc)
+    anim = RigidAnimator(mi.traverse(scene))
+
+    def update_fn(_sc, _p, t: int):
+        u = t / max(num_frames - 1, 1)
+        w = _wave(u, _cycles(1.5, num_frames))
+        anim.set_camera(origin=[-0.6 + 1.2 * w, 1.85, -4.5 + 0.6 * w], target=[0.0, 1.35, 0.8])
+        return {}
+
+    return scene, update_fn, {}, {
+        "description": "High-frequency checkerboard/stripe textures + thin slatted lattice geometry",
+        "challenge": "Albedo demodulation, over-blurring of thin bars, sub-pixel shimmer",
+        "reference_spp": 1024,
+    }
+
+
+def _scenario_07_glass_caustics_fireflies(width: int, height: int, num_frames: int):
+    """Dielectric glass spheres/cylinder + intense small area light -> caustics & HDR fireflies."""
+    sc = _box_room_dict(
+        width,
+        height,
+        fov=46.0,
+        cam_origin=(-0.7, 1.7, -3.9),
+        cam_target=(0.0, 0.75, 0.4),
+        max_depth=12,
+        floor_bsdf={
+            "type": "roughplastic",
+            "alpha": 0.16,
+            "diffuse_reflectance": {"type": "rgb", "value": [0.58, 0.56, 0.52]},
+        },
+        left_color=(0.52, 0.24, 0.22),
+        right_color=(0.22, 0.38, 0.52),
+    )
+    # Small intense caustic-generating light + soft ambient fill
+    sc["caustic_light"] = {
+        "type": "sphere",
+        "to_world": mi.ScalarTransform4f().translate([1.4, 2.9, 0.5]).scale(0.18),
+        "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [190.0, 175.0, 150.0]}},
+    }
+    sc["soft_fill"] = {
+        "type": "rectangle",
+        "to_world": mi.ScalarTransform4f().translate([-1.8, 3.85, -2.0]).rotate([1, 0, 0], 90).scale([1.4, 1.4, 1.0]),
+        "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [3.5, 3.8, 4.2]}},
+    }
+    sc["glass_big"] = {
+        "type": "sphere",
+        "to_world": mi.ScalarTransform4f().translate([-0.55, 0.72, 0.3]).scale(0.70),
+        "bsdf": {"type": "dielectric", "int_ior": 1.52, "ext_ior": 1.0},
+    }
+    sc["glass_small"] = {
+        "type": "sphere",
+        "to_world": mi.ScalarTransform4f().translate([0.85, 0.52, -0.35]).scale(0.50),
+        "bsdf": {"type": "dielectric", "int_ior": 1.52, "ext_ior": 1.0},
+    }
+    sc["gold_cyl"] = {
+        "type": "cylinder",
+        "p0": [0.25, 0.0, 1.2],
+        "p1": [0.25, 1.6, 1.2],
+        "radius": 0.34,
+        "bsdf": {
+            "type": "roughconductor",
+            "distribution": "ggx",
+            "alpha": 0.08,
+            "specular_reflectance": {"type": "rgb", "value": [0.95, 0.76, 0.42]},
+        },
+    }
+    scene = mi.load_dict(sc)
+    anim = RigidAnimator(mi.traverse(scene))
+
+    def update_fn(_sc, _p, t: int):
+        u = t / max(num_frames - 1, 1)
+        w = _wave(u, _cycles(1.5, num_frames))
+        anim.set_camera(
+            origin=[-0.7 + 1.4 * w, 1.7 + 0.15 * np.sin(np.pi * w), -3.9 + 0.3 * np.cos(np.pi * w)],
+            target=[0.0, 0.75, 0.4],
+        )
+        return {}
+
+    return scene, update_fn, {"floor": 0.16, "glass_big": 0.0, "glass_small": 0.0, "gold_cyl": 0.08}, {
+        "description": "Dielectric glass spheres + gold cylinder + intense small emitter",
+        "challenge": "Heavy-tailed HDR fireflies, refractive caustics, energy-preserving filtering",
+        "reference_spp": 2048,
+    }
+
+
+def _scenario_08_complex_real_scene(width: int, height: int, num_frames: int):
+    """Official Mitsuba 3 Gallery 'veach-ajar' scene with smooth interior walkthrough."""
+    scene_dir = Path("assets/scenes/veach-ajar/veach-ajar")
+    orig_xml = scene_dir / "scene.xml"
+    box_xml = scene_dir / "scene_box.xml"
+    if not box_xml.exists():
+        text = orig_xml.read_text()
+        text = text.replace('<rfilter type="tent" />', '<rfilter type="box" />')
+        box_xml.write_text(text)
+
+    scene = mi.load_file(str(box_xml), resx=width, resy=height, spp=4, max_depth=10)
+    anim = RigidAnimator(mi.traverse(scene))
+    c2w0 = np.array(scene.sensors()[0].world_transform().matrix, dtype=np.float64).reshape(4, 4)
+    origin0 = c2w0[:3, 3]
+    left0 = c2w0[:3, 0]
+    fwd0 = c2w0[:3, 2]
+    target0 = origin0 + 3.2 * fwd0
+
+    def update_fn(_sc, _p, t: int):
+        u = t / max(num_frames - 1, 1)
+        w = _wave(u, _cycles(1.5, num_frames))
+        # Smooth inward dolly + gentle lateral pan strictly along verified collision-free doorway path
+        origin = origin0 + 0.75 * w * fwd0 + (-0.35 + 0.70 * w) * left0
+        target = target0 + 0.15 * (w - 0.5) * left0
+        anim.set_camera(origin=origin, target=target)
+        return {}
+
+    return scene, update_fn, {}, {
+        "description": "Real-world Mitsuba 3 Gallery scene (veach-ajar) with animated walkthrough",
+        "challenge": "Combined indirect GI, glossy checkerboard floor, glass pot, and wood textures",
+        "reference_spp": 2048,
+    }
+
+
+def _scenario_09_subsurface_scattering(width: int, height: int, num_frames: int):
+    """Volumetric subsurface scattering (Stanford Dragon + wax/jade spheres) with moving rim backlight."""
+    dragon_models = Path("assets/scenes/dragon/dragon/models").resolve()
+    sss_warm = {
+        "type": "homogeneous",
+        "scale": 9.0,
+        "sigma_t": {"type": "rgb", "value": [0.42, 0.72, 0.98]},
+        "albedo": {"type": "rgb", "value": [0.96, 0.74, 0.58]},
+        "phase": {"type": "hg", "g": 0.65},
+    }
+    sss_jade = {
+        "type": "homogeneous",
+        "scale": 10.0,
+        "sigma_t": {"type": "rgb", "value": [0.85, 0.45, 0.78]},
+        "albedo": {"type": "rgb", "value": [0.62, 0.94, 0.72]},
+        "phase": {"type": "hg", "g": 0.60},
+    }
+    sss_rose = {
+        "type": "homogeneous",
+        "scale": 8.0,
+        "sigma_t": {"type": "rgb", "value": [0.38, 0.85, 0.75]},
+        "albedo": {"type": "rgb", "value": [0.96, 0.62, 0.72]},
+        "phase": {"type": "hg", "g": 0.65},
+    }
+    sc = _box_room_dict(
+        width,
+        height,
+        fov=46.0,
+        cam_origin=(-0.6, 1.55, -4.3),
+        cam_target=(0.0, 0.80, 0.15),
+        max_depth=16,
+        floor_bsdf={
+            "type": "roughplastic",
+            "alpha": 0.18,
+            "diffuse_reflectance": {"type": "rgb", "value": [0.22, 0.21, 0.20]},
+        },
+        back_bsdf={"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.16, 0.17, 0.19]}},
+        left_color=(0.24, 0.22, 0.26),
+        right_color=(0.22, 0.24, 0.26),
+        ceil_color=(0.22, 0.22, 0.24),
+    )
+    sc["integrator"] = {"type": "volpath", "max_depth": 16}
+    sc["cool_fill"] = {
+        "type": "rectangle",
+        "to_world": mi.ScalarTransform4f().translate([-1.8, 3.6, -2.5]).rotate([1, 0, 0], 70).scale([1.4, 1.2, 1.0]),
+        "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [5.5, 6.2, 7.5]}},
+    }
+    sc["warm_top_key"] = {
+        "type": "rectangle",
+        "to_world": mi.ScalarTransform4f().translate([1.4, 3.85, -1.2]).rotate([1, 0, 0], 80).scale([1.1, 1.1, 1.0]),
+        "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [7.5, 6.5, 5.2]}},
+    }
+    sc["rim_backlight"] = {
+        "type": "rectangle",
+        "to_world": mi.ScalarTransform4f().translate([-1.1, 0.95, 1.75]).rotate([0, 1, 0], 180).scale([0.45, 0.45, 1.0]),
+        "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [34.0, 24.0, 16.0]}},
+    }
+    dragon_tf = mi.ScalarTransform4f().translate([0.0, 0.02, 0.25]).rotate([0, 1, 0], 15).scale(0.088)
+    dragon_bsdf = {"type": "roughdielectric", "int_ior": 1.35, "ext_ior": 1.0, "alpha": 0.12}
+    rough_ov = {"floor": 0.18}
+    for i, mname in enumerate(["Mesh008.obj", "Mesh013.obj", "Mesh014.obj", "Mesh015.obj"]):
+        key = f"dragon_part_{i}"
+        sc[key] = {
+            "type": "obj",
+            "filename": str(dragon_models / mname),
+            "to_world": dragon_tf,
+            "bsdf": dragon_bsdf,
+            "interior": sss_warm,
+        }
+        rough_ov[key] = 0.12
+
+    sc["jade_sphere"] = {
+        "type": "sphere",
+        "to_world": mi.ScalarTransform4f().translate([-1.10, 0.40, -0.35]).scale(0.40),
+        "bsdf": {"type": "roughdielectric", "int_ior": 1.36, "ext_ior": 1.0, "alpha": 0.14},
+        "interior": sss_jade,
+    }
+    sc["rose_sphere"] = {
+        "type": "sphere",
+        "to_world": mi.ScalarTransform4f().translate([1.10, 0.40, -0.35]).scale(0.40),
+        "bsdf": {"type": "roughdielectric", "int_ior": 1.36, "ext_ior": 1.0, "alpha": 0.14},
+        "interior": sss_rose,
+    }
+    rough_ov["jade_sphere"] = 0.14
+    rough_ov["rose_sphere"] = 0.14
+
+    scene = mi.load_dict(sc)
+    anim = RigidAnimator(mi.traverse(scene))
+    anim.register_shape("rim_backlight")
+
+    def update_fn(_sc, _p, t: int):
+        u = t / max(num_frames - 1, 1)
+        wc = _wave(u, _cycles(1.5, num_frames))
+        wl = _wave(u, _cycles(2.0, num_frames))
+        th = -0.30 + 0.60 * wc
+        anim.set_camera(origin=[4.3 * np.sin(th), 1.55 - 0.12 * np.sin(np.pi * wc), -4.3 * np.cos(th)], target=[0.0, 0.80, 0.15])
+        m_light = anim.apply_delta("rim_backlight", mi.ScalarTransform4f().translate([2.2 * wl, 0.15 * np.sin(np.pi * wl), 0.0]))
+        return {"rim_backlight": m_light}
+
+    return scene, update_fn, rough_ov, {
+        "description": "Volumetric subsurface scattering (Stanford Dragon + wax/jade spheres) with moving rim backlight",
+        "challenge": "Multi-bounce subsurface random-walk variance, G-buffer opacity mismatch, warm backlit glow",
+        "reference_spp": 768,
+    }
+
+
+def _scenario_10_hair_strands(width: int, height: int, num_frames: int):
+    """Strand-level hair rendering (official Mitsuba 3 straight-hair) with studio backdrop & orbit."""
+    hair_file = Path("assets/scenes/straight-hair/straight-hair/models/hair.m3hair").resolve()
+    sc = {
+        "type": "scene",
+        "integrator": {"type": "path", "max_depth": 10},
+        "sensor": _make_sensor(
+            width,
+            height,
+            fov=34.0,
+            origin=(-4.5, 14.5, -24.0),
+            target=(0.0, 10.2, -1.5),
+        ),
+        "hair_strands": {
+            "type": "bsplinecurve",
+            "filename": str(hair_file),
+            "bsdf": {"type": "hair", "eumelanin": 0.55, "pheomelanin": 0.30},
+        },
+        "studio_backdrop": {
+            "type": "rectangle",
+            "to_world": mi.ScalarTransform4f().translate([0.0, 10.0, 9.0]).rotate([0, 1, 0], 180).scale([18.0, 14.0, 1.0]),
+            "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.32, 0.34, 0.38]}},
+        },
+        "studio_floor": {
+            "type": "rectangle",
+            "to_world": mi.ScalarTransform4f().translate([0.0, 3.6, 0.0]).rotate([1, 0, 0], -90).scale([18.0, 18.0, 1.0]),
+            "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.36, 0.33, 0.30]}},
+        },
+        "sun_key": {
+            "type": "directional",
+            "direction": [0.25, -0.65, 0.72],
+            "irradiance": {"type": "rgb", "value": [4.5, 4.3, 4.0]},
+        },
+        "rim_light": {
+            "type": "rectangle",
+            "to_world": mi.ScalarTransform4f().translate([7.5, 15.0, 3.5]).look_at(origin=[7.5, 15.0, 3.5], target=[0.0, 10.0, -1.5], up=[0, 1, 0]).scale([3.5, 4.5, 1.0]),
+            "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [45.0, 36.0, 26.0]}},
+        },
+    }
+    scene = mi.load_dict(sc)
+    anim = RigidAnimator(mi.traverse(scene))
+    anim.register_shape("rim_light")
+
+    def update_fn(_sc, _p, t: int):
+        u = t / max(num_frames - 1, 1)
+        wc = _wave(u, _cycles(1.5, num_frames))
+        wl = _wave(u, _cycles(2.0, num_frames))
+        th = -0.28 + 0.56 * wc
+        cx = 23.0 * np.sin(th)
+        cz = -1.5 - 23.0 * np.cos(th)
+        anim.set_camera(origin=[cx, 14.5 - 1.5 * np.sin(np.pi * wc), cz], target=[0.0, 10.2, -1.5])
+        m_rim = anim.apply_delta("rim_light", mi.ScalarTransform4f().translate([-14.0 * wl, 0.0, 0.0]))
+        return {"rim_light": m_rim}
+
+    return scene, update_fn, {"hair_strands": 0.20}, {
+        "description": "Strand-level hair rendering (bsplinecurve + hair BSDF) with studio lighting & orbit",
+        "challenge": "Sub-pixel thin strands, normal/depth aliasing, anisotropic specular glint shimmer",
+        "reference_spp": 768,
+    }
+
+
+def _scenario_11_translucent_frosted(width: int, height: int, num_frames: int):
+    """Frosted roughdielectric & principled translucent panes over moving colorful background objects."""
+    sc = _box_room_dict(
+        width,
+        height,
+        fov=50.0,
+        cam_origin=(-0.75, 1.55, -4.3),
+        cam_target=(0.0, 1.25, 0.3),
+        max_depth=12,
+        floor_bsdf={
+            "type": "diffuse",
+            "reflectance": {
+                "type": "checkerboard",
+                "color0": {"type": "rgb", "value": [0.72, 0.70, 0.66]},
+                "color1": {"type": "rgb", "value": [0.30, 0.32, 0.36]},
+                "to_uv": mi.ScalarTransform4f().scale(8.0),
+            },
+        },
+        back_bsdf={
+            "type": "diffuse",
+            "reflectance": {
+                "type": "checkerboard",
+                "color0": {"type": "rgb", "value": [0.80, 0.78, 0.74]},
+                "color1": {"type": "rgb", "value": [0.22, 0.28, 0.38]},
+                "to_uv": mi.ScalarTransform4f().scale(6.0),
+            },
+        },
+    )
+    sc["integrator"] = {"type": "volpath", "max_depth": 12}
+    sc["ceil_light"] = {
+        "type": "rectangle",
+        "to_world": mi.ScalarTransform4f().translate([0.0, 3.9, 0.2]).rotate([1, 0, 0], 90).scale([2.2, 2.2, 1.0]),
+        "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [14.0, 13.5, 12.8]}},
+    }
+    # Front frosted panes (surface MVs belong to the static panes, while background moves!)
+    sc["frosted_left"] = {
+        "type": "cube",
+        "to_world": mi.ScalarTransform4f().translate([-1.05, 1.25, -0.55]).scale([0.92, 1.10, 0.03]),
+        "bsdf": {"type": "roughdielectric", "int_ior": 1.48, "ext_ior": 1.0, "alpha": 0.20},
+    }
+    sc["translucent_right"] = {
+        "type": "cube",
+        "to_world": mi.ScalarTransform4f().translate([1.05, 1.25, -0.55]).scale([0.92, 1.10, 0.03]),
+        "bsdf": {
+            "type": "principled",
+            "base_color": {"type": "rgb", "value": [0.88, 0.94, 0.98]},
+            "roughness": 0.26,
+            "spec_trans": 0.82,
+            "eta": 1.45,
+        },
+    }
+    # Moving vibrant shapes & glowing light panel BEHIND the frosted panes
+    sc["bg_moving_cube"] = {
+        "type": "cube",
+        "to_world": mi.ScalarTransform4f().translate([-1.6, 0.9, 1.1]).scale(0.55),
+        "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.95, 0.42, 0.12]}},
+    }
+    sc["bg_moving_sphere"] = {
+        "type": "sphere",
+        "to_world": mi.ScalarTransform4f().translate([1.6, 1.4, 1.3]).scale(0.55),
+        "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.15, 0.78, 0.65]}},
+    }
+    sc["bg_glow_panel"] = {
+        "type": "rectangle",
+        "to_world": mi.ScalarTransform4f().translate([0.0, 1.3, 2.5]).rotate([0, 1, 0], 180).scale([0.5, 0.9, 1.0]),
+        "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [24.0, 8.0, 26.0]}},
+    }
+    scene = mi.load_dict(sc)
+    anim = RigidAnimator(mi.traverse(scene))
+    for nm in ("bg_moving_cube", "bg_moving_sphere", "bg_glow_panel"):
+        anim.register_shape(nm)
+
+    def update_fn(_sc, _p, t: int):
+        u = t / max(num_frames - 1, 1)
+        wc = _wave(u, _cycles(1.5, num_frames))
+        wb = _wave(u, _cycles(2.5, num_frames))
+        anim.set_camera(origin=[-0.75 + 1.5 * wc, 1.55, -4.3], target=[0.0, 1.25, 0.3])
+        mc = anim.apply_delta("bg_moving_cube", mi.ScalarTransform4f().translate([3.2 * wb, 0.35 * np.sin(2 * np.pi * wb), 0.0]))
+        ms = anim.apply_delta("bg_moving_sphere", mi.ScalarTransform4f().translate([-3.2 * wb, -0.35 * np.sin(2 * np.pi * wb), 0.0]))
+        mp = anim.apply_delta("bg_glow_panel", mi.ScalarTransform4f().translate([1.6 * np.sin(2 * np.pi * wb), 0.0, 0.0]))
+        return {"bg_moving_cube": mc, "bg_moving_sphere": ms, "bg_glow_panel": mp}
+
+    return scene, update_fn, {"frosted_left": 0.20, "translucent_right": 0.26}, {
+        "description": "Frosted roughdielectric & translucent principled panes over moving colorful objects",
+        "challenge": "Dual-layer refractive parallax (surface MV tracks pane, not transmitted motion)",
+        "reference_spp": 768,
+    }
+
+
+def _scenario_12_volumetric_fog_godrays(width: int, height: int, num_frames: int):
+    """Dark hall with participating fog medium & sweeping slatted volumetric god-rays."""
+    sc = _box_room_dict(
+        width,
+        height,
+        fov=52.0,
+        cam_origin=(-0.55, 1.5, -4.2),
+        cam_target=(0.15, 1.5, 1.0),
+        max_depth=10,
+        floor_bsdf={"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.24, 0.24, 0.26]}},
+        back_bsdf={"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.18, 0.19, 0.22]}},
+        left_color=(0.24, 0.22, 0.24),
+        right_color=(0.22, 0.24, 0.26),
+        ceil_color=(0.20, 0.20, 0.22),
+    )
+    sc["integrator"] = {"type": "volpath", "max_depth": 10}
+    sc["fog_medium"] = {
+        "type": "homogeneous",
+        "scale": 0.18,
+        "albedo": {"type": "rgb", "value": [0.90, 0.88, 0.84]},
+        "phase": {"type": "hg", "g": 0.74},
+    }
+    sc["sensor"]["medium"] = {"type": "ref", "id": "fog_medium"}
+    # Replace back wall with slatted window frame so sun light streams through gaps into the fog
+    del sc["back_wall"]
+    sc["far_back_wall"] = {
+        "type": "rectangle",
+        "to_world": mi.ScalarTransform4f().translate([0, 2.0, 4.6]).rotate([0, 1, 0], 180).scale([5.0, 2.5, 1.0]),
+        "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.12, 0.12, 0.14]}},
+    }
+    sc["window_sill"] = {
+        "type": "cube",
+        "to_world": mi.ScalarTransform4f().translate([0.0, 0.55, 2.2]).scale([3.8, 0.55, 0.15]),
+        "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.22, 0.22, 0.24]}},
+    }
+    for i in range(5):
+        x = -2.0 + i * 1.0
+        sc[f"arch_pillar_{i}"] = {
+            "type": "cube",
+            "to_world": mi.ScalarTransform4f().translate([x, 2.3, 2.2]).scale([0.24, 1.7, 0.18]),
+            "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.20, 0.20, 0.22]}},
+        }
+    sc["foreground_crate"] = {
+        "type": "cube",
+        "to_world": mi.ScalarTransform4f().translate([-0.8, 0.5, -0.5]).rotate([0, 1, 0], 25).scale([0.45, 0.5, 0.45]),
+        "bsdf": {"type": "roughplastic", "alpha": 0.25, "diffuse_reflectance": {"type": "rgb", "value": [0.45, 0.35, 0.28]}},
+    }
+    sc["sun_emitter"] = {
+        "type": "sphere",
+        "to_world": mi.ScalarTransform4f().translate([-1.6, 2.8, 3.7]).scale(0.32),
+        "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [220.0, 185.0, 130.0]}},
+    }
+    sc["ambient_fill"] = {
+        "type": "rectangle",
+        "to_world": mi.ScalarTransform4f().translate([0.0, 3.9, -2.5]).rotate([1, 0, 0], 90).scale([2.0, 1.5, 1.0]),
+        "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [0.9, 1.05, 1.4]}},
+    }
+    scene = mi.load_dict(sc)
+    anim = RigidAnimator(mi.traverse(scene))
+    anim.register_shape("sun_emitter")
+
+    def update_fn(_sc, _p, t: int):
+        u = t / max(num_frames - 1, 1)
+        wc = _wave(u, _cycles(1.5, num_frames))
+        wl = _wave(u, _cycles(2.0, num_frames))
+        anim.set_camera(origin=[-0.55 + 1.1 * wc, 1.5, -4.2 + 0.7 * wc], target=[0.1, 1.5, 1.0])
+        m_sun = anim.apply_delta("sun_emitter", mi.ScalarTransform4f().translate([3.2 * wl, -0.3 * np.sin(np.pi * wl), 0.0]))
+        return {"sun_emitter": m_sun}
+
+    return scene, update_fn, {"foreground_crate": 0.25}, {
+        "description": "Participating fog medium with slatted window and sweeping volumetric god-rays",
+        "challenge": "Mid-air volumetric scattering disconnected from background surface G-buffers",
+        "reference_spp": 768,
+    }
+
+
+def _scenario_13_moving_hair_strands(width: int, height: int, num_frames: int):
+    """Non-rigid wind-swaying bsplinecurve hair strands with exact analytical control-point MVs."""
+    hair_file = Path("assets/scenes/straight-hair/straight-hair/models/hair.m3hair").resolve()
+    sc = {
+        "type": "scene",
+        "integrator": {"type": "path", "max_depth": 10},
+        "sensor": _make_sensor(
+            width,
+            height,
+            fov=34.0,
+            origin=(-3.8, 14.2, -23.5),
+            target=(0.0, 9.8, -1.0),
+        ),
+        "hair_strands": {
+            "type": "bsplinecurve",
+            "filename": str(hair_file),
+            "bsdf": {"type": "hair", "eumelanin": 0.50, "pheomelanin": 0.35},
+        },
+        "studio_backdrop": {
+            "type": "rectangle",
+            "to_world": mi.ScalarTransform4f().translate([0.0, 10.0, 9.0]).rotate([0, 1, 0], 180).scale([18.0, 14.0, 1.0]),
+            "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.30, 0.32, 0.36]}},
+        },
+        "studio_floor": {
+            "type": "rectangle",
+            "to_world": mi.ScalarTransform4f().translate([0.0, 3.6, 0.0]).rotate([1, 0, 0], -90).scale([18.0, 18.0, 1.0]),
+            "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.34, 0.31, 0.28]}},
+        },
+        "sun_key": {
+            "type": "directional",
+            "direction": [0.25, -0.65, 0.72],
+            "irradiance": {"type": "rgb", "value": [4.6, 4.3, 4.0]},
+        },
+        "rim_light": {
+            "type": "rectangle",
+            "to_world": mi.ScalarTransform4f().translate([7.5, 15.0, 3.5]).look_at(origin=[7.5, 15.0, 3.5], target=[0.0, 10.0, -1.5], up=[0, 1, 0]).scale([3.5, 4.5, 1.0]),
+            "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [48.0, 38.0, 28.0]}},
+        },
+    }
+    scene = mi.load_dict(sc)
+    anim = RigidAnimator(mi.traverse(scene))
+    anim.register_shape("rim_light")
+
+    cp0 = np.array(anim.params["hair_strands.control_points"], dtype=np.float32).reshape(-1, 4).copy()
+    y_top = float(cp0[:, 1].max())
+    y_bot = float(cp0[:, 1].min())
+    y_span = max(y_top - y_bot, 1e-4)
+
+    def _wind_disp(y: np.ndarray, frame_idx: int) -> tuple[np.ndarray, np.ndarray]:
+        u = frame_idx / max(num_frames - 1, 1)
+        s = np.clip((y_top - y) / y_span, 0.0, 1.0)
+        amp = s ** 1.7
+        fx = 3.5 if num_frames > 40 else 1.5
+        fz = 2.5 if num_frames > 40 else 1.0
+        dx = 1.6 * amp * np.sin(2.0 * np.pi * fx * u + 2.4 * s)
+        dz = 0.7 * amp * (1.0 - np.cos(2.0 * np.pi * fz * u + 2.4 * s))
+        return dx, dz
+
+    def update_fn(_sc, params, t: int):
+        u = t / max(num_frames - 1, 1)
+        wc = _wave(u, _cycles(1.5, num_frames))
+        wl = _wave(u, _cycles(2.0, num_frames))
+        th = -0.20 + 0.40 * wc
+        cx = 22.8 * np.sin(th)
+        cz = -1.2 - 22.8 * np.cos(th)
+        anim.set_camera(origin=[cx, 14.2 - 1.0 * np.sin(np.pi * wc), cz], target=[0.0, 9.8, -1.0])
+
+        dx, dz = _wind_disp(cp0[:, 1], t)
+        cp_t = cp0.copy()
+        cp_t[:, 0] += dx.astype(np.float32)
+        cp_t[:, 2] += dz.astype(np.float32)
+        params["hair_strands.control_points"] = mi.Float(cp_t.reshape(-1))
+
+        m_rim = anim.apply_delta("rim_light", mi.ScalarTransform4f().translate([-14.0 * wl, 0.0, 0.0]))
+        return {"rim_light": m_rim}
+
+    def custom_prev_pos_fn(t: int, gb: dict, _prev_gb: dict) -> dict[str, np.ndarray]:
+        pos_w = gb["pos_w"].astype(np.float64)
+        y = pos_w[..., 1]
+        dx_t, dz_t = _wind_disp(y, t)
+        dx_p, dz_p = _wind_disp(y, t - 1)
+        prev_pts = pos_w.copy()
+        prev_pts[..., 0] += (dx_p - dx_t)
+        prev_pts[..., 2] += (dz_p - dz_t)
+        return {"hair_strands": prev_pts}
+
+    return scene, update_fn, {"hair_strands": 0.20}, {
+        "description": "Non-rigid wind-swaying hair strands (bsplinecurve + hair BSDF) with exact non-rigid analytical MVs",
+        "challenge": "Moving sub-pixel geometry with continuous self-occlusion & shimmering anisotropic glints",
+        "reference_spp": 768,
+        "custom_prev_pos_fn": custom_prev_pos_fn,
+    }
+
+
+def _scenario_14_realistic_face_sss(width: int, height: int, num_frames: int):
+    """Realistic Lee Perry-Smith human head scan with dermal volpath SSS, normal map, and sweeping backlight."""
+    lps_dir = Path("assets/scenes/lpshead").resolve()
+    sss_dermal = {
+        "type": "homogeneous",
+        "scale": 7.5,
+        "sigma_t": {"type": "rgb", "value": [0.30, 0.62, 0.90]},
+        "albedo": {"type": "rgb", "value": [0.97, 0.76, 0.68]},
+        "phase": {"type": "hg", "g": 0.78},
+    }
+    sc = {
+        "type": "scene",
+        "integrator": {"type": "volpath", "max_depth": 16},
+        "sensor": _make_sensor(
+            width,
+            height,
+            fov=36.0,
+            origin=(-0.7, 1.48, 4.4),
+            target=(0.0, 1.42, 0.0),
+        ),
+        "head_bust": {
+            "type": "obj",
+            "filename": str(lps_dir / "lpshead.obj"),
+            "to_world": mi.ScalarTransform4f().translate([0.0, 1.40, 0.0]).scale(0.30),
+            "bsdf": {
+                "type": "normalmap",
+                "normalmap": {
+                    "type": "bitmap",
+                    "filename": str(lps_dir / "Infinite-Level_02_Tangent_SmoothUV.jpg"),
+                    "raw": True,
+                },
+                "nested": {
+                    "type": "blendbsdf",
+                    "weight": 0.55,
+                    "bsdf_0": {
+                        "type": "roughdielectric",
+                        "int_ior": 1.38,
+                        "ext_ior": 1.0,
+                        "alpha": 0.24,
+                        "specular_transmittance": {
+                            "type": "bitmap",
+                            "filename": str(lps_dir / "Map-COL.jpg"),
+                        },
+                    },
+                    "bsdf_1": {
+                        "type": "roughplastic",
+                        "int_ior": 1.38,
+                        "alpha": 0.28,
+                        "diffuse_reflectance": {
+                            "type": "bitmap",
+                            "filename": str(lps_dir / "Map-COL.jpg"),
+                        },
+                    },
+                },
+            },
+            "interior": sss_dermal,
+        },
+        "backdrop": {
+            "type": "rectangle",
+            "to_world": mi.ScalarTransform4f().translate([0.0, 1.5, -3.5]).scale([8.0, 6.0, 1.0]),
+            "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.09, 0.10, 0.12]}},
+        },
+        "floor": {
+            "type": "rectangle",
+            "to_world": mi.ScalarTransform4f().translate([0.0, 0.2, 0.0]).rotate([1, 0, 0], -90).scale([8.0, 8.0, 1.0]),
+            "bsdf": {"type": "roughplastic", "alpha": 0.35, "diffuse_reflectance": {"type": "rgb", "value": [0.14, 0.14, 0.16]}},
+        },
+        "key_light": {
+            "type": "rectangle",
+            "to_world": mi.ScalarTransform4f().translate([-2.4, 2.8, 3.0]).look_at(origin=[-2.4, 2.8, 3.0], target=[0.0, 1.4, 0.0], up=[0, 1, 0]).scale([1.4, 1.4, 1.0]),
+            "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [7.5, 6.8, 5.8]}},
+        },
+        "fill_light": {
+            "type": "rectangle",
+            "to_world": mi.ScalarTransform4f().translate([2.8, 1.9, 2.6]).look_at(origin=[2.8, 1.9, 2.6], target=[0.0, 1.4, 0.0], up=[0, 1, 0]).scale([1.8, 1.8, 1.0]),
+            "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [2.2, 2.7, 3.6]}},
+        },
+        "ear_rim_backlight": {
+            "type": "sphere",
+            "to_world": mi.ScalarTransform4f().translate([-0.26, 1.76, -0.95]).scale(0.19),
+            "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [55.0, 32.0, 18.0]}},
+        },
+    }
+    scene = mi.load_dict(sc)
+    anim = RigidAnimator(mi.traverse(scene))
+    anim.register_shape("ear_rim_backlight")
+
+    def update_fn(_sc, _p, t: int):
+        u = t / max(num_frames - 1, 1)
+        wc = _wave(u, _cycles(1.5, num_frames))
+        wl = _wave(u, _cycles(2.5, num_frames))
+        th = -0.18 + 0.36 * wc
+        rad = 4.4 - 0.35 * np.sin(np.pi * wc)
+        anim.set_camera(
+            origin=[rad * np.sin(th), 1.48 - 0.08 * np.sin(np.pi * wc), rad * np.cos(th)],
+            target=[0.0, 1.42, 0.0],
+        )
+        m_rim = anim.apply_delta("ear_rim_backlight", mi.ScalarTransform4f().translate([0.52 * wl, 0.06 * np.sin(np.pi * wl), 0.0]))
+        return {"ear_rim_backlight": m_rim}
+
+    return scene, update_fn, {"head_bust": 0.25}, {
+        "description": "Realistic human head scan (LPS Head) with normal-mapped dermal SSS & sweeping backlight",
+        "challenge": "Skin subsurface scattering across thin ears/nose, pore normal detail, and soft translucent shadows",
+        "reference_spp": 1024,
+    }
+
+
+SCENARIOS: dict[str, Callable[[int, int, int], tuple]] = {
+    "01_indirect_gi_interior": _scenario_01_indirect_gi,
+    "02_fast_camera_disocclusion": _scenario_02_fast_disocclusion,
+    "03_moving_light_shadows": _scenario_03_moving_light_shadows,
+    "04_glossy_specular_reflections": _scenario_04_glossy_reflections,
+    "05_moving_objects_contact": _scenario_05_moving_objects_contact,
+    "06_high_freq_textures_thin_geo": _scenario_06_high_freq_thin_geo,
+    "07_glass_caustics_fireflies": _scenario_07_glass_caustics_fireflies,
+    "08_complex_real_scene": _scenario_08_complex_real_scene,
+    "09_subsurface_scattering": _scenario_09_subsurface_scattering,
+    "10_hair_strands_anisotropic": _scenario_10_hair_strands,
+    "11_translucent_frosted_layered": _scenario_11_translucent_frosted,
+    "12_volumetric_fog_godrays": _scenario_12_volumetric_fog_godrays,
+    "13_moving_hair_strands": _scenario_13_moving_hair_strands,
+    "14_realistic_face_sss": _scenario_14_realistic_face_sss,
+}
+
+
+def build_scenario(name: str, width: int = 512, height: int = 512, num_frames: int = 32):
+    ensure_mitsuba_variant()
+    if name not in SCENARIOS:
+        raise ValueError(f"Unknown scenario {name!r}; available: {list(SCENARIOS.keys())}")
+    return SCENARIOS[name](width, height, num_frames)

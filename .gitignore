@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+/data/
+/assets/
+/third_party/
+/results/cache/
+/results/preview_*.png
+*.npz
+*.ckpt
+*.m3hair
+*.obj
+*.zip
+*.so
+*.dylib

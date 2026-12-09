@@ -1,0 +1,81 @@
+"""Generate scaled procedural + real-asset training datasets (RTX 3090 & Apple M4)."""
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from src.rendering.renderer import ensure_mitsuba_variant, render_and_save_sequence
+from src.rendering.train_generator import TRAIN_ARCHETYPES, build_random_training_scene
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out-dir", type=Path, default=Path("data/train"))
+    parser.add_argument("--prefix", type=str, default="train_v2")
+    parser.add_argument("--start-idx", type=int, default=0)
+    parser.add_argument("--num-seqs", type=int, default=32)
+    parser.add_argument("--shard-id", type=int, default=0)
+    parser.add_argument("--num-shards", type=int, default=1)
+    parser.add_argument("--width", type=int, default=256)
+    parser.add_argument("--height", type=int, default=256)
+    parser.add_argument("--frames", type=int, default=16)
+    parser.add_argument("--ref-spp", type=int, default=256)
+    parser.add_argument("--seed-offset", type=int, default=70000)
+    parser.add_argument("--include-8spp", action="store_true")
+    parser.add_argument("--archetype", type=str, default=None, choices=TRAIN_ARCHETYPES)
+    parser.add_argument("--overwrite", action="store_true")
+    args = parser.parse_args()
+
+    variant = ensure_mitsuba_variant()
+    print(f"Generating training sequences using Mitsuba variant: {variant}")
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+
+    indices = [
+        args.start_idx + i
+        for i in range(args.num_seqs)
+        if (args.start_idx + i) % max(1, args.num_shards) == args.shard_id
+    ]
+    pending = []
+    with ThreadPoolExecutor(max_workers=4) as io_pool:
+        for pos, idx in enumerate(indices, start=1):
+            name = f"{args.prefix}_{idx:03d}"
+            npz_file = args.out_dir / f"{name}.npz"
+            if npz_file.exists() and not args.overwrite:
+                print(f"[{pos}/{len(indices)}] Skipping {name} (already exists)")
+                continue
+            seed = args.seed_offset + idx * 173
+            arch = args.archetype or TRAIN_ARCHETYPES[idx % len(TRAIN_ARCHETYPES)]
+            print(f"[{pos}/{len(indices)}] Rendering {name} (archetype={arch}, seed={seed})...")
+            sc, upd, rough_ov, meta = build_random_training_scene(
+                seed=seed,
+                width=args.width,
+                height=args.height,
+                num_frames=args.frames,
+                archetype=arch,
+            )
+            custom_prev_pos_fn = meta.pop("custom_prev_pos_fn", None)
+            fut = render_and_save_sequence(
+                output_dir=args.out_dir,
+                name=name,
+                scene=sc,
+                width=args.width,
+                height=args.height,
+                num_frames=args.frames,
+                reference_spp=args.ref_spp,
+                update_fn=upd,
+                custom_prev_pos_fn=custom_prev_pos_fn,
+                roughness_overrides=rough_ov,
+                base_seed=seed + 7,
+                include_8spp=args.include_8spp,
+                extra_meta=meta,
+                async_executor=io_pool,
+            )
+            pending.append((name, fut))
+        for name, fut in pending:
+            path = fut.result()
+            print(f"  Saved async -> {path} ({path.stat().st_size / (1024*1024):.1f} MB)")
+
+
+if __name__ == "__main__":
+    main()
