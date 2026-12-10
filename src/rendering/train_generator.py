@@ -1,7 +1,8 @@
-"""Scaled RTX 3090-ready procedural + real-asset training sequence generator across 9 optical archetypes."""
+"""Scaled RTX 3090-ready procedural + real-asset training sequence generator across 11 zero-overlap archetypes."""
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Callable
 import numpy as np
 import mitsuba as mi
 
@@ -18,7 +19,76 @@ TRAIN_ARCHETYPES = [
     "caustics_fireflies",
     "glossy_parallax",
     "facial_sss_portrait",
+    "real_production_scenes",
+    "hdri_outdoor_clutter",
 ]
+
+
+def _sample_speed_tier(rng: np.random.Generator) -> str:
+    """Sample diverse camera speed regimes so training covers near-static to whip-pan motion."""
+    return str(rng.choice(["slow", "medium", "fast", "whip_fast"], p=[0.25, 0.35, 0.25, 0.15]))
+
+
+def _sample_motion_curve(rng: np.random.Generator) -> tuple[str, Callable[[float], float]]:
+    """Sample a monotonic [0, 1] -> [0, 1] time-warping profile with accel/decel & zero-velocity holds."""
+    profile = str(
+        rng.choice(
+            [
+                "linear",
+                "ease_in_out",
+                "ease_in",
+                "ease_out",
+                "burst_brake",
+                "hold_then_move",
+                "move_then_hold",
+                "move_pause_move",
+            ],
+            p=[0.14, 0.18, 0.12, 0.12, 0.12, 0.10, 0.10, 0.12],
+        )
+    )
+    sm = lambda x: float(x * x * x * (10.0 - 15.0 * x + 6.0 * x * x))
+
+    if profile == "linear":
+        return profile, lambda u: float(u)
+    if profile == "ease_in_out":
+        return profile, sm
+    p_exp = float(rng.uniform(2.0, 2.8))
+    if profile == "ease_in":
+        return profile, lambda u, p=p_exp: float(u**p)
+    if profile == "ease_out":
+        return profile, lambda u, p=p_exp: float(1.0 - (1.0 - u) ** p)
+    if profile == "hold_then_move":
+        u0 = float(rng.uniform(0.20, 0.42))
+        return profile, lambda u, cut=u0: 0.0 if u <= cut else sm(min(max((u - cut) / (1.0 - cut), 0.0), 1.0))
+    if profile == "move_then_hold":
+        u1 = float(rng.uniform(0.58, 0.80))
+        return profile, lambda u, cut=u1: 1.0 if u >= cut else sm(min(max(u / cut, 0.0), 1.0))
+    if profile == "move_pause_move":
+        u_a = float(rng.uniform(0.24, 0.40))
+        dwell = float(rng.uniform(0.18, 0.32))
+        u_b = min(u_a + dwell, 0.78)
+        s_mid = float(rng.uniform(0.35, 0.65))
+
+        def _pause_mid(u: float, a=u_a, b=u_b, mid=s_mid) -> float:
+            if u <= a:
+                return mid * sm(min(max(u / a, 0.0), 1.0))
+            if u < b:
+                return mid
+            return mid + (1.0 - mid) * sm(min(max((u - b) / (1.0 - b), 0.0), 1.0))
+
+        return profile, _pause_mid
+
+    u_c = float(rng.uniform(0.30, 0.70))
+    k = float(rng.uniform(10.0, 16.0))
+    r0 = 1.0 / (1.0 + np.exp(k * u_c))
+    r1 = 1.0 / (1.0 + np.exp(-k * (1.0 - u_c)))
+    denom = max(r1 - r0, 1e-8)
+
+    def _burst(u: float, uc=u_c, kk=k, rr0=r0, den=denom) -> float:
+        sig = (1.0 / (1.0 + np.exp(-kk * (u - uc))) - rr0) / den
+        return float(0.25 * u + 0.75 * sig)
+
+    return profile, _burst
 
 
 def _write_procedural_hair_m3hair(path: Path, rng: np.random.Generator, center: tuple[float, float, float], n_strands: int = 450) -> Path:
@@ -49,6 +119,83 @@ def _write_procedural_hair_m3hair(path: Path, rng: np.random.Generator, center: 
     return path
 
 
+def _build_real_production_training_scene(
+    rng: np.random.Generator, seed: int, width: int, height: int, num_frames: int
+):
+    """Build a randomized non-looped flythrough over an unused Mitsuba 3 Gallery production scene."""
+    focus_dists = {
+        "car2": 16.5,
+        "coffee": 0.85,
+        "spaceship": 3.8,
+        "volumetric-caustic": 6.8,
+    }
+    candidates = [nm for nm in focus_dists if Path(f"assets/scenes/{nm}/{nm}/scene_box.xml").exists()]
+    if not candidates:
+        candidates = [nm for nm in focus_dists if Path(f"assets/scenes/{nm}/{nm}/scene.xml").exists()]
+    scene_name = str(rng.choice(candidates))
+    xml_path = Path(f"assets/scenes/{scene_name}/{scene_name}/scene_box.xml")
+    if not xml_path.exists():
+        xml_path = Path(f"assets/scenes/{scene_name}/{scene_name}/scene.xml")
+
+    scene = mi.load_file(str(xml_path), resx=width, resy=height, spp=4)
+    anim = RigidAnimator(mi.traverse(scene))
+    c2w0 = np.array(scene.sensors()[0].world_transform().matrix, dtype=np.float64).reshape(4, 4)
+    origin0 = c2w0[:3, 3]
+    left0 = c2w0[:3, 0]
+    up0 = c2w0[:3, 1]
+    fwd0 = c2w0[:3, 2]
+    dist0 = focus_dists[scene_name]
+    target0 = origin0 + dist0 * fwd0
+    back0 = -fwd0 / max(np.linalg.norm(fwd0), 1e-6)
+    right0 = np.cross(up0, back0)
+    right0 /= max(np.linalg.norm(right0), 1e-6)
+    up_orth = np.cross(back0, right0)
+
+    speed_tier = _sample_speed_tier(rng)
+    cam_profile, cam_curve_fn = _sample_motion_curve(rng)
+    mult_map = {"slow": 0.45, "medium": 1.0, "fast": 1.85, "whip_fast": 2.60}
+    speed_mult = min(mult_map[speed_tier], 1.80) if scene_name == "volumetric-caustic" else mult_map[speed_tier]
+
+    d_yaw_base = float(rng.uniform(0.06, 0.14) if scene_name == "volumetric-caustic" else rng.uniform(0.18, 0.40))
+    yaw_span = d_yaw_base * speed_mult
+    sign = float(rng.choice([-1.0, 1.0]))
+    yaw_lim = 0.22 if scene_name == "volumetric-caustic" else 0.55
+    yaw0 = float(np.clip(-0.5 * sign * yaw_span + rng.uniform(-0.08, 0.08), -yaw_lim, yaw_lim))
+    d_yaw = sign * yaw_span
+    dolly0 = float(rng.uniform(-0.04, 0.08) if scene_name == "volumetric-caustic" else rng.uniform(-0.10, 0.12)) * dist0
+    d_dolly = float(rng.uniform(-0.06, 0.06) if scene_name == "volumetric-caustic" else rng.uniform(-0.14, 0.12)) * dist0 * speed_mult
+    lift0 = float(rng.uniform(-0.04, 0.08)) * dist0
+    d_lift = float(rng.uniform(-0.08, 0.10)) * dist0 * speed_mult
+    pan_side = float(rng.uniform(-0.08, 0.08)) * dist0 * speed_mult
+    min_y = 0.08 if scene_name == "coffee" else 0.35
+
+    def update_fn(_sc, _params, t: int):
+        u = t / max(num_frames - 1, 1)
+        s = cam_curve_fn(u)
+        arc = np.sin(np.pi * s)
+        th = yaw0 + d_yaw * s
+        rad = max(0.40 * dist0, dist0 + dolly0 + d_dolly * s + 0.05 * dist0 * speed_mult * arc)
+        elev = lift0 + d_lift * s + 0.04 * dist0 * speed_mult * arc
+        dir_vec = np.cos(th) * back0 + np.sin(th) * right0
+        orig = target0 + rad * dir_vec + elev * up_orth
+        orig[1] = max(min_y, orig[1])
+        tgt = target0 + (pan_side * (s - 0.5)) * left0
+        anim.set_camera(origin=orig, target=tgt)
+        return {}
+
+    return scene, update_fn, {}, {
+        "seed": seed,
+        "archetype": "real_production_scenes",
+        "real_scene": scene_name,
+        "static_cam": False,
+        "cam_speed_tier": speed_tier,
+        "cam_motion_profile": cam_profile,
+        "has_moving_light": False,
+        "moving_hair": False,
+        "custom_prev_pos_fn": None,
+    }
+
+
 def build_random_training_scene(
     seed: int,
     width: int = 256,
@@ -56,7 +203,7 @@ def build_random_training_scene(
     num_frames: int = 16,
     archetype: str | None = None,
 ):
-    """Create a randomized PBR/volumetric/hair/SSS training sequence across 8 optical archetypes."""
+    """Create a randomized PBR/volumetric/hair/SSS/HDRI/production training sequence across 11 zero-overlap archetypes."""
     ensure_mitsuba_variant()
     rng = np.random.default_rng(seed)
     tex_paths = ensure_procedural_textures()
@@ -65,6 +212,9 @@ def build_random_training_scene(
         archetype = TRAIN_ARCHETYPES[seed % len(TRAIN_ARCHETYPES)]
     if archetype not in TRAIN_ARCHETYPES:
         raise ValueError(f"Unknown archetype {archetype!r}; choose from {TRAIN_ARCHETYPES}")
+
+    if archetype == "real_production_scenes":
+        return _build_real_production_training_scene(rng, seed, width, height, num_frames)
 
     def rand_rgb(lo=0.15, hi=0.85):
         return rng.uniform(lo, hi, size=3).round(3).tolist()
@@ -87,15 +237,21 @@ def build_random_training_scene(
     max_depth = 14 if archetype == "facial_sss_portrait" else (12 if use_volpath else 8)
 
     # Floor & walls
+    floor_rough = 1.0
     if archetype == "glossy_parallax":
+        floor_rough = float(rng.uniform(0.03, 0.14))
         floor_bsdf = {
             "type": "roughconductor",
             "distribution": "ggx",
-            "alpha": float(rng.uniform(0.03, 0.14)),
+            "alpha": floor_rough,
             "specular_reflectance": {"type": "rgb", "value": rand_rgb(0.75, 0.94)},
         }
     elif rng.random() < 0.55:
-        floor_bsdf = rand_bitmap_bsdf(3.0, 10.0, rough=float(rng.uniform(0.08, 0.35)) if rng.random() < 0.4 else None)
+        if rng.random() < 0.4:
+            floor_rough = float(rng.uniform(0.08, 0.35))
+            floor_bsdf = rand_bitmap_bsdf(3.0, 10.0, rough=floor_rough)
+        else:
+            floor_bsdf = rand_bitmap_bsdf(3.0, 10.0, rough=None)
     else:
         floor_bsdf = {
             "type": "diffuse",
@@ -127,7 +283,7 @@ def build_random_training_scene(
             "type": "perspective",
             "fov": fov,
             "to_world": mi.ScalarTransform4f().look_at(origin=[cam_x0, cam_y0, cam_z0], target=target0, up=[0, 1, 0]),
-            "sampler": {"type": "independent", "sample_count": 4},
+            "sampler": {"type": "multijitter", "sample_count": 4},
             "film": {"type": "hdrfilm", "width": width, "height": height, "rfilter": {"type": "box"}},
         },
         "floor": {
@@ -163,12 +319,69 @@ def build_random_training_scene(
     }
 
     moving_objs: dict[str, np.ndarray] = {}
-    rough_ov: dict[str, float] = {}
+    rough_ov: dict[str, float] = {"floor": floor_rough}
     moving_light_name: str | None = None
     light_sweep = np.zeros(3)
 
     # Archetype-specific scene setup
-    if archetype == "baffled_gi":
+    if archetype == "hdri_outdoor_clutter":
+        exr_files = sorted(Path("assets/hdris").glob("*.exr"))
+        hdri_yaw = float(rng.uniform(0.0, 360.0))
+        hdri_scale = float(rng.uniform(0.75, 1.75))
+        if exr_files:
+            chosen_exr = str(exr_files[int(rng.integers(0, len(exr_files)))].resolve())
+            sc["env"] = {
+                "type": "envmap",
+                "filename": chosen_exr,
+                "to_world": mi.ScalarTransform4f().rotate([0, 1, 0], hdri_yaw),
+                "scale": hdri_scale,
+            }
+        else:
+            sc["env"] = {"type": "constant", "radiance": {"type": "rgb", "value": [0.7, 0.8, 0.95]}}
+            sc["sun"] = {"type": "directional", "direction": [0.35, -0.75, 0.55], "irradiance": {"type": "rgb", "value": [4.0, 3.8, 3.4]}}
+        for wall_k in ("ceiling", "back_wall", "front_wall", "left_wall", "right_wall"):
+            sc.pop(wall_k, None)
+        hdri_floor_rough = float(rng.uniform(0.18, 0.50))
+        sc["floor"] = {
+            "type": "rectangle",
+            "to_world": mi.ScalarTransform4f().translate([0, 0, 0]).rotate([1, 0, 0], -90).scale([24.0, 24.0, 1.0]),
+            "bsdf": rand_bitmap_bsdf(8.0, 18.0, rough=hdri_floor_rough),
+        }
+        rough_ov["floor"] = hdri_floor_rough
+        n_pillars = int(rng.integers(2, 5))
+        for pi in range(n_pillars):
+            px = float(-2.4 + pi * (4.8 / max(n_pillars - 1, 1)) + rng.uniform(-0.25, 0.25))
+            pz = float(rng.uniform(0.9, 2.8))
+            ph = float(rng.uniform(1.4, 2.8))
+            sc[f"clutter_pillar_{pi}"] = {
+                "type": "cube",
+                "to_world": mi.ScalarTransform4f().translate([px, ph * 0.5, pz]).rotate([0, 1, 0], float(rng.uniform(-20, 20))).scale([0.28, ph * 0.5, 0.28]),
+                "bsdf": rand_bitmap_bsdf(2.0, 5.0),
+            }
+        sc["clutter_beam"] = {
+            "type": "cube",
+            "to_world": mi.ScalarTransform4f().translate([float(rng.uniform(-0.4, 0.4)), float(rng.uniform(2.2, 2.9)), 1.6]).scale([2.8, 0.16, 0.42]),
+            "bsdf": {"type": "roughplastic", "alpha": 0.30, "diffuse_reflectance": {"type": "rgb", "value": rand_rgb(0.30, 0.72)}},
+        }
+        mesh_dir = Path("assets/train_meshes").resolve()
+        avail_meshes = [m for m in ("stanford-bunny.obj", "armadillo.obj", "spot.obj", "max-planck.obj", "nefertiti.obj") if (mesh_dir / m).exists()]
+        if avail_meshes:
+            hero_m = str(rng.choice(avail_meshes))
+            alpha_h = float(rng.uniform(0.10, 0.35))
+            sc["hdri_sculpt"] = {
+                "type": "obj",
+                "filename": str(mesh_dir / hero_m),
+                "to_world": mi.ScalarTransform4f().translate([0.0, 0.01, 0.0]).rotate([0, 1, 0], float(rng.uniform(-45, 45))).scale(float(rng.uniform(1.25, 1.55))),
+                "bsdf": {
+                    "type": "principled",
+                    "base_color": {"type": "rgb", "value": rand_rgb(0.25, 0.86)},
+                    "roughness": alpha_h,
+                    "metallic": float(rng.uniform(0.0, 0.65)),
+                    "clearcoat": float(rng.uniform(0.1, 0.8)),
+                },
+            }
+            rough_ov["hdri_sculpt"] = alpha_h
+    elif archetype == "baffled_gi":
         sc["baffle"] = {
             "type": "cube",
             "to_world": mi.ScalarTransform4f().translate([0.0, 3.05, 0.3]).scale([1.6, 0.06, 1.3]),
@@ -259,43 +472,46 @@ def build_random_training_scene(
         moving_light_name = "light_rim"
         light_sweep = np.array([-2.6, 0.0, 0.0])
     elif archetype == "facial_sss_portrait":
-        lps_dir = Path("assets/scenes/lpshead").resolve()
+        mesh_dir = Path("assets/train_meshes").resolve()
+        bust_name = str(rng.choice(["max-planck.obj", "nefertiti.obj"]))
         yaw = float(rng.uniform(-25.0, 25.0))
-        scale_h = float(rng.uniform(0.24, 0.33))
-        hy = float(rng.uniform(1.15, 1.50))
+        scale_h = float(rng.uniform(1.40, 1.75))
+        pedestal_top = float(rng.uniform(0.45, 0.70))
+        bust_mid_y = pedestal_top + 0.55 * scale_h
+        cam_r = float(rng.uniform(3.1, 3.9))
+        cam_y0 = float(np.clip(bust_mid_y + rng.uniform(-0.22, 0.22), 0.9, 2.2))
+        cam_x0 = cam_r * np.sin(cam_theta0)
+        cam_z0 = -cam_r * np.cos(cam_theta0)
+        target0 = [0.0, float(bust_mid_y), 0.2]
+        sc["sensor"]["to_world"] = mi.ScalarTransform4f().look_at(
+            origin=[cam_x0, cam_y0, cam_z0], target=target0, up=[0, 1, 0]
+        )
+
+        skin_tone = rng.uniform([0.72, 0.50, 0.40], [0.96, 0.80, 0.70]).round(3).tolist()
+        sc["pedestal"] = {
+            "type": "cube",
+            "to_world": mi.ScalarTransform4f().translate([0.0, pedestal_top * 0.5, 0.2]).scale([0.48, pedestal_top * 0.5, 0.48]),
+            "bsdf": {"type": "roughplastic", "alpha": 0.25, "diffuse_reflectance": {"type": "rgb", "value": rand_rgb(0.14, 0.35)}},
+        }
         sc["head_bust"] = {
             "type": "obj",
-            "filename": str(lps_dir / "lpshead.obj"),
-            "to_world": mi.ScalarTransform4f().translate([0.0, hy, 0.2]).rotate([0, 1, 0], 180.0 + yaw).scale(scale_h),
+            "filename": str(mesh_dir / bust_name),
+            "to_world": mi.ScalarTransform4f().translate([0.0, pedestal_top, 0.2]).rotate([0, 1, 0], yaw).scale(scale_h),
             "bsdf": {
-                "type": "normalmap",
-                "normalmap": {
-                    "type": "bitmap",
-                    "filename": str(lps_dir / "Infinite-Level_02_Tangent_SmoothUV.jpg"),
-                    "raw": True,
+                "type": "blendbsdf",
+                "weight": float(rng.uniform(0.45, 0.65)),
+                "bsdf_0": {
+                    "type": "roughdielectric",
+                    "int_ior": 1.38,
+                    "ext_ior": 1.0,
+                    "alpha": float(rng.uniform(0.18, 0.32)),
+                    "specular_transmittance": {"type": "rgb", "value": skin_tone},
                 },
-                "nested": {
-                    "type": "blendbsdf",
-                    "weight": float(rng.uniform(0.45, 0.65)),
-                    "bsdf_0": {
-                        "type": "roughdielectric",
-                        "int_ior": 1.38,
-                        "ext_ior": 1.0,
-                        "alpha": float(rng.uniform(0.18, 0.32)),
-                        "specular_transmittance": {
-                            "type": "bitmap",
-                            "filename": str(lps_dir / "Map-COL.jpg"),
-                        },
-                    },
-                    "bsdf_1": {
-                        "type": "roughplastic",
-                        "int_ior": 1.38,
-                        "alpha": float(rng.uniform(0.20, 0.35)),
-                        "diffuse_reflectance": {
-                            "type": "bitmap",
-                            "filename": str(lps_dir / "Map-COL.jpg"),
-                        },
-                    },
+                "bsdf_1": {
+                    "type": "roughplastic",
+                    "int_ior": 1.38,
+                    "alpha": float(rng.uniform(0.20, 0.35)),
+                    "diffuse_reflectance": {"type": "rgb", "value": skin_tone},
                 },
             },
             "interior": {
@@ -307,31 +523,39 @@ def build_random_training_scene(
             },
         }
         rough_ov["head_bust"] = 0.25
+        side = float(rng.choice([-1.0, 1.0]))
+        key_orig = [side * float(rng.uniform(2.3, 3.1)), float(rng.uniform(2.3, 3.2)), float(rng.uniform(-1.9, -0.7))]
+        fill_orig = [-side * float(rng.uniform(2.3, 3.1)), float(rng.uniform(1.6, 2.5)), float(rng.uniform(-1.9, -0.7))]
         sc["light_key"] = {
             "type": "rectangle",
-            "to_world": mi.ScalarTransform4f().translate([float(rng.uniform(-2.6, 2.6)), float(rng.uniform(2.0, 3.4)), -2.6]).rotate([1, 0, 0], 55).scale([1.4, 1.4, 1.0]),
-            "emitter": {"type": "area", "radiance": {"type": "rgb", "value": (rng.uniform(6.0, 10.0) * rng.uniform(0.85, 1.15, 3)).round(2).tolist()}},
+            "to_world": mi.ScalarTransform4f().look_at(origin=key_orig, target=target0, up=[0, 1, 0]).scale([0.95, 0.95, 1.0]),
+            "emitter": {"type": "area", "radiance": {"type": "rgb", "value": (rng.uniform(10.0, 16.0) * rng.uniform(0.85, 1.15, 3)).round(2).tolist()}},
         }
         sc["light_fill"] = {
             "type": "rectangle",
-            "to_world": mi.ScalarTransform4f().translate([float(rng.uniform(-2.6, 2.6)), 1.8, -2.5]).rotate([1, 0, 0], 25).scale([1.8, 1.8, 1.0]),
-            "emitter": {"type": "area", "radiance": {"type": "rgb", "value": (rng.uniform(2.0, 3.8) * rng.uniform(0.85, 1.15, 3)).round(2).tolist()}},
+            "to_world": mi.ScalarTransform4f().look_at(origin=fill_orig, target=target0, up=[0, 1, 0]).scale([1.1, 1.1, 1.0]),
+            "emitter": {"type": "area", "radiance": {"type": "rgb", "value": (rng.uniform(3.5, 6.0) * rng.uniform(0.85, 1.15, 3)).round(2).tolist()}},
         }
         sc["light_rim"] = {
             "type": "rectangle",
-            "to_world": mi.ScalarTransform4f().translate([-1.3, 1.5, 1.85]).rotate([0, 1, 0], 180).scale([0.55, 0.65, 1.0]),
+            "to_world": mi.ScalarTransform4f().translate([-1.2, float(bust_mid_y + 0.15), 1.65]).rotate([0, 1, 0], 180).scale([0.50, 0.60, 1.0]),
             "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [38.0, 24.0, 15.0]}},
         }
         moving_light_name = "light_rim"
-        light_sweep = np.array([2.6, float(rng.uniform(-0.2, 0.2)), 0.0])
+        light_sweep = np.array([2.4, float(rng.uniform(-0.2, 0.2)), 0.0])
     else:
-        # Standard, SSS, caustics, or glossy parallax lights
-        n_lights = int(rng.integers(1, 3))
+        # Standard, SSS, caustics, glossy parallax lights (hdri_outdoor_clutter uses envmap)
+        n_lights = 0 if archetype == "hdri_outdoor_clutter" else int(rng.integers(1, 3))
         for li in range(n_lights):
             lx = float(rng.uniform(-1.8, 1.8))
-            ly = float(rng.uniform(2.5, 3.9))
+            ly = float(rng.uniform(3.1, 3.9)) if archetype == "volumetric_sss" else float(rng.uniform(2.5, 3.9))
             lz = float(rng.uniform(-1.2, 1.8))
-            lscale = 0.24 if archetype == "caustics_fireflies" and li == 0 else float(rng.uniform(0.45, 1.3))
+            if archetype == "caustics_fireflies" and li == 0:
+                lscale = 0.24
+            elif archetype == "volumetric_sss" and li == 0:
+                lscale = float(rng.uniform(0.32, 0.52))
+            else:
+                lscale = float(rng.uniform(0.45, 1.3))
             mult = 110.0 if archetype == "caustics_fireflies" and li == 0 else (35.0 if archetype == "volumetric_sss" and li == 0 else 22.0)
             rad = (mult / max(lscale, 0.25)) * rng.uniform(0.75, 1.2, 3)
             lname = f"light_{li}"
@@ -350,14 +574,16 @@ def build_random_training_scene(
                 "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [4.5, 5.0, 6.2]}},
             }
 
-    # Add 3-6 randomized objects (plus optional Dragon mesh in SSS / PBR)
-    dragon_mesh = Path("assets/scenes/dragon/dragon/models/Mesh008.obj").resolve()
-    if archetype == "volumetric_sss" and dragon_mesh.exists() and rng.random() < 0.6:
-        sc["sss_dragon"] = {
+    # Add 3-6 randomized objects (plus optional zero-overlap SSS sculpt mesh in volumetric_sss)
+    sss_mesh_name = str(rng.choice(["stanford-bunny.obj", "armadillo.obj", "spot.obj"]))
+    sss_mesh_path = Path("assets/train_meshes").resolve() / sss_mesh_name
+    if archetype == "volumetric_sss" and sss_mesh_path.exists() and rng.random() < 0.85:
+        alpha_m = float(rng.uniform(0.08, 0.22))
+        sc["sss_sculpt"] = {
             "type": "obj",
-            "filename": str(dragon_mesh),
-            "to_world": mi.ScalarTransform4f().translate([0.0, 0.02, 0.25]).rotate([0, 1, 0], float(rng.uniform(-40, 40))).scale(0.08),
-            "bsdf": {"type": "roughdielectric", "int_ior": 1.35, "ext_ior": 1.0, "alpha": float(rng.uniform(0.08, 0.22))},
+            "filename": str(sss_mesh_path),
+            "to_world": mi.ScalarTransform4f().translate([0.0, 0.02, 0.25]).rotate([0, 1, 0], float(rng.uniform(-55, 55))).scale(float(rng.uniform(1.25, 1.65))),
+            "bsdf": {"type": "roughdielectric", "int_ior": 1.35, "ext_ior": 1.0, "alpha": alpha_m},
             "interior": {
                 "type": "homogeneous",
                 "scale": float(rng.uniform(6.0, 13.0)),
@@ -366,7 +592,7 @@ def build_random_training_scene(
                 "phase": {"type": "hg", "g": float(rng.uniform(0.45, 0.75))},
             },
         }
-        rough_ov["sss_dragon"] = 0.14
+        rough_ov["sss_sculpt"] = alpha_m
 
     n_objs = 1 if archetype == "facial_sss_portrait" else int(rng.integers(3, 6))
     for oi in range(n_objs):
@@ -378,6 +604,8 @@ def build_random_training_scene(
         else:
             ox = float(rng.uniform(-2.0, 2.0))
             oz = float(rng.uniform(0.4, 2.0) if archetype == "frosted_translucency" else rng.uniform(-1.3, 1.9))
+            if ("sss_sculpt" in sc or "hdri_sculpt" in sc) and (ox * ox + (oz - 0.15) ** 2) < 1.35:
+                ox = float(np.sign(ox if abs(ox) > 0.1 else 1.0) * rng.uniform(1.15, 2.1))
         rad = float(rng.uniform(0.28, 0.60))
         interior = None
 
@@ -394,7 +622,8 @@ def build_random_training_scene(
             rough_ov[oname] = alpha_s
             kind = "sphere" if rng.random() < 0.7 else "cube"
         elif archetype == "caustics_fireflies" and oi < 2:
-            bsdf = {"type": "dielectric", "int_ior": 1.52, "ext_ior": 1.0}
+            ior = float(round(1.46 + 0.06 * oi + rng.uniform(0.0, 0.04), 4))
+            bsdf = {"type": "dielectric", "int_ior": ior, "ext_ior": 1.0}
             rough_ov[oname] = 0.0
         elif archetype == "glossy_parallax":
             a = float(rng.uniform(0.02, 0.35))
@@ -448,7 +677,32 @@ def build_random_training_scene(
             sc[oname] = entry
 
         if kind != "cylinder" and rng.random() < 0.45:
-            moving_objs[oname] = rng.uniform(-1.3, 1.3, size=3) * np.array([1.0, 0.25, 0.4])
+            vx = float(rng.uniform(-1.05, 1.05))
+            vy = float(rng.uniform(0.0, 0.45))
+            vz = float(rng.uniform(-0.45, 0.45))
+            moving_objs[oname] = np.array([vx, vy, vz])
+
+    # Foreground occluder pillars / thin vertical slats (35% of pbr_textured / hdri_outdoor_clutter)
+    if archetype in ("pbr_textured", "hdri_outdoor_clutter") and rng.random() < 0.35:
+        if rng.random() < 0.5:
+            # Foreground narrow disocclusion pillar(s)
+            for pi in range(int(rng.integers(1, 3))):
+                px = float(rng.uniform(-1.3, 1.3))
+                pz = float(rng.uniform(-1.6, -0.9))
+                sc[f"fg_pillar_{pi}"] = {
+                    "type": "cube",
+                    "to_world": mi.ScalarTransform4f().translate([px, 1.4, pz]).scale([0.16, 1.4, 0.16]),
+                    "bsdf": rand_bitmap_bsdf(2.0, 5.0),
+                }
+        else:
+            # Thin sub-pixel metallic lattice slats
+            for si in range(5):
+                sx = -0.8 + si * 0.4 + float(rng.uniform(-0.05, 0.05))
+                sc[f"fg_slat_{si}"] = {
+                    "type": "cube",
+                    "to_world": mi.ScalarTransform4f().translate([sx, 1.35, -1.05]).scale([0.025, 1.35, 0.045]),
+                    "bsdf": {"type": "roughconductor", "alpha": 0.16, "specular_reflectance": {"type": "rgb", "value": rand_rgb(0.7, 0.94)}},
+                }
 
     scene = mi.load_dict(sc)
     anim = RigidAnimator(mi.traverse(scene))
@@ -457,19 +711,67 @@ def build_random_training_scene(
     for oname in moving_objs:
         anim.register_shape(oname)
 
-    static_cam = bool(rng.random() < 0.25 and moving_light_name is not None)
-    d_theta = 0.0 if static_cam else float(rng.uniform(-0.70, 0.70))
-    d_r = 0.0 if static_cam else float(rng.uniform(-0.6, 0.6))
-    d_y = 0.0 if static_cam else float(rng.uniform(-0.3, 0.3))
+    static_cam = bool(rng.random() < 0.18 and moving_light_name is not None)
+    speed_tier = "static" if static_cam else _sample_speed_tier(rng)
+    cam_profile, cam_curve_fn = ("static", lambda u: 0.0) if static_cam else _sample_motion_curve(rng)
+    dyn_profile, dyn_curve_fn = _sample_motion_curve(rng)
+
+    d_theta = d_r = d_y = arc_r = arc_y = 0.0
+    d_tgt = np.zeros(3)
+    if not static_cam:
+        is_portrait = archetype == "facial_sss_portrait"
+        is_outdoor = archetype == "hdri_outdoor_clutter"
+        sign = float(rng.choice([-1.0, 1.0]))
+        if speed_tier == "slow":
+            d_theta = sign * float(rng.uniform(0.08, 0.28))
+            d_r = float(rng.uniform(-0.25, 0.25))
+            d_y = float(rng.uniform(-0.15, 0.15))
+            arc_r = float(rng.uniform(-0.15, 0.15))
+            arc_y = float(rng.uniform(-0.08, 0.08))
+            d_tgt = np.array([rng.uniform(-0.08, 0.08), rng.uniform(-0.05, 0.05), rng.uniform(-0.05, 0.05)])
+        elif speed_tier == "medium":
+            d_theta = sign * float(rng.uniform(0.35, 0.80))
+            d_r = float(rng.uniform(-0.65, 0.65))
+            d_y = float(rng.uniform(-0.35, 0.35))
+            arc_r = float(rng.uniform(-0.40, 0.40))
+            arc_y = float(rng.uniform(-0.20, 0.20))
+            d_tgt = np.array([rng.uniform(-0.18, 0.18), rng.uniform(-0.10, 0.10), rng.uniform(-0.10, 0.10)])
+        elif speed_tier == "fast":
+            cam_theta0 = -sign * float(rng.uniform(0.28, 0.58 if is_portrait else 0.72))
+            d_theta = sign * float(rng.uniform(0.75, 1.15 if is_portrait else 1.45))
+            if not (is_portrait or is_outdoor):
+                cam_r = min(cam_r, 4.05)
+            d_r = float(rng.uniform(-0.85, 0.85))
+            d_y = float(rng.uniform(-0.50, 0.50))
+            arc_r = float(rng.uniform(-0.45, 0.45))
+            arc_y = float(rng.uniform(-0.25, 0.25))
+            tx = 0.16 if is_portrait else 0.30
+            d_tgt = np.array([rng.uniform(-tx, tx), rng.uniform(-0.15, 0.15), rng.uniform(-0.12, 0.12)])
+        else:  # whip_fast
+            max_th0 = 0.65 if is_portrait else (1.05 if is_outdoor else 0.84)
+            max_dth = 1.35 if is_portrait else (2.20 if is_outdoor else 1.72)
+            cam_theta0 = -sign * float(rng.uniform(0.38, max_th0))
+            d_theta = sign * float(rng.uniform(1.00, max_dth))
+            if not (is_portrait or is_outdoor):
+                cam_r = min(cam_r, 3.95)
+            d_r = float(rng.uniform(-1.05, 1.05))
+            d_y = float(rng.uniform(-0.65, 0.65))
+            arc_r = float(rng.uniform(-0.55, 0.55))
+            arc_y = float(rng.uniform(-0.30, 0.30))
+            tx = 0.18 if is_portrait else 0.42
+            d_tgt = np.array([rng.uniform(-tx, tx), rng.uniform(-0.18, 0.18), rng.uniform(-0.15, 0.15)])
 
     moving_hair = archetype == "hair_strands" and rng.random() < 0.65
     hair_cp0 = None
     hair_y_top = 0.0
     hair_y_span = 1.0
-    hair_amp_x = float(rng.uniform(0.22, 0.50))
-    hair_amp_z = float(rng.uniform(0.12, 0.30))
-    hair_freq = float(rng.uniform(1.0, 2.0))
+    hair_amp_x = float(rng.uniform(0.18, 0.42))
+    hair_amp_z = float(rng.uniform(0.10, 0.26))
+    hair_freq1 = float(rng.uniform(0.85, 1.45))
+    hair_freq2 = float(rng.uniform(1.90, 2.75))
+    hair_drift = float(rng.uniform(0.30, 0.75)) * float(rng.choice([-1.0, 1.0]))
     hair_phase = float(rng.uniform(0.0, 2.0 * np.pi))
+    hair_phase2 = float(rng.uniform(0.0, 2.0 * np.pi))
     if moving_hair:
         hair_cp0 = np.array(anim.params["hair_tuft.control_points"], dtype=np.float32).reshape(-1, 4).copy()
         hair_y_top = float(hair_cp0[:, 1].max())
@@ -479,16 +781,39 @@ def build_random_training_scene(
         u = frame_idx / max(num_frames - 1, 1)
         s = np.clip((hair_y_top - y) / hair_y_span, 0.0, 1.0)
         amp = s ** 1.6
-        dx = hair_amp_x * amp * np.sin(2.0 * np.pi * hair_freq * u + 2.2 * s + hair_phase)
-        dz = hair_amp_z * amp * (np.cos(hair_phase) - np.cos(2.0 * np.pi * hair_freq * u + 2.2 * s + hair_phase))
+        env = 0.45 + 0.75 * u
+        dx = hair_amp_x * amp * env * (
+            np.sin(2.0 * np.pi * hair_freq1 * u + 2.2 * s + hair_phase)
+            + 0.45 * np.sin(2.0 * np.pi * hair_freq2 * u + 1.4 * s + hair_phase2)
+            + hair_drift * u
+        )
+        dz = hair_amp_z * amp * (
+            (np.cos(hair_phase) - np.cos(2.0 * np.pi * hair_freq1 * 0.83 * u + 2.0 * s + hair_phase))
+            + 0.35 * hair_drift * u
+        )
         return dx, dz
 
     def update_fn(_sc, params, t: int):
         u = t / max(num_frames - 1, 1)
-        th = cam_theta0 + d_theta * u
-        rr = cam_r + d_r * u
-        cy = max(0.55, min(3.3, cam_y0 + d_y * u))
-        anim.set_camera(origin=[rr * np.sin(th), cy, -rr * np.cos(th)], target=target0)
+        s_cam = 0.0 if static_cam else cam_curve_fn(u)
+        s_dyn = dyn_curve_fn(u)
+        arc_cam = np.sin(np.pi * s_cam)
+        arc_dyn = np.sin(np.pi * s_dyn)
+        th = cam_theta0 + d_theta * s_cam
+        rr = cam_r + d_r * s_cam + arc_r * arc_cam
+        ox = rr * np.sin(th)
+        oz = -rr * np.cos(th)
+        cy = cam_y0 + d_y * s_cam + arc_y * arc_cam
+        if archetype != "hdri_outdoor_clutter":
+            ox = float(np.clip(ox, -3.35, 3.35))
+            oz = float(np.clip(oz, -5.30, -1.60))
+        cy = float(np.clip(cy, 0.55, 3.30))
+        tgt = [
+            float(target0[0] + d_tgt[0] * (s_cam - 0.5)),
+            float(target0[1] + d_tgt[1] * (s_cam - 0.5)),
+            float(target0[2] + d_tgt[2] * (s_cam - 0.5)),
+        ]
+        anim.set_camera(origin=[ox, cy, oz], target=tgt)
         if moving_hair and hair_cp0 is not None:
             dx, dz = _hair_disp(hair_cp0[:, 1], t)
             cp_t = hair_cp0.copy()
@@ -498,11 +823,13 @@ def build_random_training_scene(
         mats: dict[str, np.ndarray] = {}
         if moving_light_name:
             mats[moving_light_name] = anim.apply_delta(
-                moving_light_name, mi.ScalarTransform4f().translate((light_sweep * u).tolist())
+                moving_light_name, mi.ScalarTransform4f().translate((light_sweep * s_dyn).tolist())
             )
         for oname, vel in moving_objs.items():
+            delta_pos = np.array([vel[0] * s_dyn, abs(vel[1]) * arc_dyn, vel[2] * s_dyn + 0.25 * vel[0] * arc_dyn])
             mats[oname] = anim.apply_delta(
-                oname, mi.ScalarTransform4f().translate((vel * u).tolist())
+                oname,
+                mi.ScalarTransform4f().translate(delta_pos.tolist()),
             )
         return mats
 
@@ -521,6 +848,9 @@ def build_random_training_scene(
         "seed": seed,
         "archetype": archetype,
         "static_cam": static_cam,
+        "cam_speed_tier": speed_tier,
+        "cam_motion_profile": cam_profile,
+        "dyn_motion_profile": dyn_profile,
         "has_moving_light": moving_light_name is not None,
         "moving_hair": moving_hair,
         "custom_prev_pos_fn": custom_prev_pos_fn,

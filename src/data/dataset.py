@@ -7,20 +7,55 @@ import torch
 from torch.utils.data import Dataset
 
 
-def load_sequence_npz(path: Path | str, spp: int = 1) -> dict[str, np.ndarray]:
-    """Load a rendered sequence .npz and return float32 arrays at requested SPP (1, 2, 4, or 8)."""
+def _sample_subset_average(
+    samples: np.ndarray,
+    spp: int,
+    random_subset: bool,
+    rng: np.random.Generator | None = None,
+) -> np.ndarray:
+    """Average `spp` independent 1-spp buffers per frame (random subset without replacement if enabled)."""
+    T, N = samples.shape[:2]
+    if spp < 1 or spp > N:
+        raise ValueError(f"Requested spp={spp} out of bounds for buffer with N={N} samples")
+    if spp == N:
+        return samples.mean(axis=1)
+    if not random_subset:
+        return samples[:, :spp].mean(axis=1)
+
+    gen = rng if rng is not None else np.random.default_rng()
+    out = np.empty((T,) + samples.shape[2:], dtype=np.float32)
+    for t in range(T):
+        idx = gen.choice(N, size=spp, replace=False)
+        out[t] = samples[t, idx].mean(axis=0)
+    return out
+
+
+def load_sequence_npz(
+    path: Path | str,
+    spp: int = 1,
+    random_subset: bool = False,
+    rng: np.random.Generator | None = None,
+) -> dict[str, np.ndarray]:
+    """Load a rendered sequence .npz and return float32 arrays at requested SPP (1..8)."""
     with np.load(path, allow_pickle=False) as d:
-        samples_4 = d["samples_4spp"].astype(np.float32)  # [T, 4, H, W, 3]
-        if spp == 1:
-            noisy = samples_4[:, 0]
-        elif spp == 2:
-            noisy = samples_4[:, :2].mean(axis=1)
-        elif spp == 4:
-            noisy = samples_4.mean(axis=1)
-        elif spp == 8 and "color_8spp" in d:
-            noisy = d["color_8spp"].astype(np.float32)
+        gen = rng if rng is not None else np.random.default_rng()
+        if "samples_8spp" in d:
+            samples_8 = d["samples_8spp"].astype(np.float32)  # [T, 8, H, W, 3]
+            if int(spp) == 4 and random_subset and "color_4spp_qmc" in d and float(gen.random()) < 0.5:
+                noisy = d["color_4spp_qmc"].astype(np.float32)
+            else:
+                noisy = _sample_subset_average(samples_8, spp=int(spp), random_subset=random_subset, rng=gen)
+            samples_4 = samples_8[:, :4]
         else:
-            raise ValueError(f"Unsupported spp={spp} for {path}")
+            samples_4 = d["samples_4spp"].astype(np.float32)  # [T, 4, H, W, 3]
+            if int(spp) == 4 and random_subset and "color_4spp_qmc" in d and float(gen.random()) < 0.5:
+                noisy = d["color_4spp_qmc"].astype(np.float32)
+            elif 1 <= int(spp) <= 4:
+                noisy = _sample_subset_average(samples_4, spp=int(spp), random_subset=random_subset, rng=gen)
+            elif int(spp) == 8 and "color_8spp" in d:
+                noisy = d["color_8spp"].astype(np.float32)
+            else:
+                raise ValueError(f"Unsupported spp={spp} for {path}")
 
         out = {
             "samples_4spp": samples_4,
@@ -37,6 +72,10 @@ def load_sequence_npz(path: Path | str, spp: int = 1) -> dict[str, np.ndarray]:
             "c2w": d["c2w"].astype(np.float32),
             "x_fov": float(d["x_fov"][0]),
         }
+        if "samples_8spp" in d:
+            out["samples_8spp"] = samples_8
+        if "color_4spp_qmc" in d:
+            out["color_4spp_qmc"] = d["color_4spp_qmc"].astype(np.float32)
     return out
 
 
@@ -48,7 +87,7 @@ class SequenceDenoisingDataset(Dataset):
         data_dir: Path | str,
         clip_len: int = 8,
         crop_size: int = 128,
-        spp: int | tuple[int, ...] = (1, 4),
+        spp: int | tuple[int, ...] = (1, 2, 3, 4, 6, 8),
         augment: bool = True,
     ):
         self.files = sorted(Path(data_dir).glob("*.npz"))
@@ -63,8 +102,20 @@ class SequenceDenoisingDataset(Dataset):
         return len(self.files)
 
     def __getitem__(self, idx: int) -> dict[str, torch.Tensor]:
-        spp = int(np.random.choice(self.spp_choices)) if self.augment else self.spp_choices[0]
-        seq = load_sequence_npz(self.files[idx], spp=spp)
+        path = self.files[idx]
+        with np.load(path, allow_pickle=False) as d:
+            if "samples_8spp" in d:
+                valid_choices = tuple(s for s in self.spp_choices if 1 <= int(s) <= 8)
+            else:
+                valid_choices = tuple(
+                    s for s in self.spp_choices if (1 <= int(s) <= 4 or (int(s) == 8 and "color_8spp" in d))
+                )
+        if not valid_choices:
+            valid_choices = (1, 4)
+
+        rng = np.random.default_rng()
+        spp = int(rng.choice(valid_choices)) if self.augment else int(valid_choices[0])
+        seq = load_sequence_npz(path, spp=spp, random_subset=self.augment, rng=rng)
         T, H, W, _ = seq["color"].shape
 
         t0 = int(np.random.randint(0, max(1, T - self.clip_len + 1))) if self.augment else 0

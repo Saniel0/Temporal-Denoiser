@@ -10,16 +10,6 @@ import numpy as np
 from .renderer import RigidAnimator, ensure_mitsuba_variant
 
 
-def _wave(u: float, cycles: float) -> float:
-    """Smooth [0, 1] cosine ease curve starting at 0.0."""
-    return float(0.5 * (1.0 - np.cos(2.0 * np.pi * cycles * u)))
-
-
-def _cycles(long_cycles: float, num_frames: int) -> float:
-    """Keep single half-cycle on short clips (<=40f) and scale smoothly for 120f sequences."""
-    return 0.5 if num_frames <= 40 else float(long_cycles) * (num_frames / 120.0)
-
-
 def _make_sensor(width: int, height: int, fov: float, origin, target, up=(0.0, 1.0, 0.0)):
     return {
         "type": "perspective",
@@ -153,10 +143,13 @@ def _scenario_01_indirect_gi(width: int, height: int, num_frames: int):
 
     def update_fn(_sc, _p, t: int):
         u = t / max(num_frames - 1, 1)
-        w = _wave(u, _cycles(1.5, num_frames))
-        ox = -0.95 + 1.9 * w
-        oz = -4.5 + 0.5 * np.sin(np.pi * w)
-        anim.set_camera(origin=[ox, 1.7, oz], target=[0.1 * (w - 0.5), 1.35, 1.0])
+        ox = -1.6 + 3.25 * u
+        oy = 2.25 - 0.15 * u - 0.82 * np.sin(np.pi * u)
+        oz = -4.7 + 0.30 * u + 1.05 * np.sin(np.pi * u)
+        anim.set_camera(
+            origin=[ox, oy, oz],
+            target=[-0.35 + 0.70 * u, 1.25 + 0.20 * u, 1.1 - 0.30 * u],
+        )
         return {}
 
     return scene, update_fn, {"matte_sphere": 0.25}, {
@@ -222,9 +215,10 @@ def _scenario_02_fast_disocclusion(width: int, height: int, num_frames: int):
 
     def update_fn(_sc, _p, t: int):
         u = t / max(num_frames - 1, 1)
-        w = _wave(u, _cycles(2.5, num_frames))
-        ox = -2.1 + 4.2 * w
-        anim.set_camera(origin=[ox, 1.65 + 0.2 * np.sin(2 * np.pi * w), -4.3], target=[-0.4 + 0.8 * w, 1.35, 1.2])
+        anim.set_camera(
+            origin=[-2.55 + 5.10 * u, 1.35 + 0.80 * u + 0.15 * np.sin(np.pi * u), -4.6 + 1.05 * u],
+            target=[-0.60 + 1.20 * u, 1.35, 1.2],
+        )
         return {}
 
     return scene, update_fn, {"bg_sphere": 0.15}, {
@@ -287,10 +281,10 @@ def _scenario_03_moving_light_shadows(width: int, height: int, num_frames: int):
 
     def update_fn(_sc, _p, t: int):
         u = t / max(num_frames - 1, 1)
-        w = _wave(u, _cycles(2.0, num_frames))
-        lx = 4.6 * w  # sweeps from -2.3 to +2.3 relative to initial -2.3
-        lz = 0.7 * np.sin(np.pi * w)
-        delta = mi.ScalarTransform4f().translate([lx, 0.0, lz])
+        lx = 4.6 * u  # monotonic sweep from -2.3 to +2.3 relative to initial -2.3
+        ly = -0.55 * u
+        lz = -0.6 * u + 1.1 * np.sin(np.pi * u)
+        delta = mi.ScalarTransform4f().translate([lx, ly, lz])
         mat = anim.apply_delta("moving_light", delta)
         return {"moving_light": mat}
 
@@ -366,12 +360,16 @@ def _scenario_04_glossy_reflections(width: int, height: int, num_frames: int):
 
     def update_fn(_sc, _p, t: int):
         u = t / max(num_frames - 1, 1)
-        wc = _wave(u, _cycles(1.5, num_frames))
-        wp = _wave(u, _cycles(2.0, num_frames))
-        ox = -0.9 + 1.8 * wc
-        anim.set_camera(origin=[ox, 1.55 - 0.15 * np.sin(np.pi * wc), -4.3], target=[0.0, 0.85, 0.5])
-        m1 = anim.apply_delta("neon_panel_1", mi.ScalarTransform4f().translate([1.8 * wp, 0.3 * np.sin(2 * np.pi * wp), 0.0]))
-        m2 = anim.apply_delta("neon_panel_2", mi.ScalarTransform4f().translate([-1.8 * wp, -0.3 * np.sin(2 * np.pi * wp), 0.0]))
+        anim.set_camera(
+            origin=[
+                -1.55 + 3.10 * u,
+                2.05 - 0.30 * u - 0.95 * np.sin(np.pi * u),
+                -4.6 + 0.20 * u + 0.70 * np.sin(np.pi * u),
+            ],
+            target=[0.0, 0.85, 0.5],
+        )
+        m1 = anim.apply_delta("neon_panel_1", mi.ScalarTransform4f().translate([2.8 * u, 0.55 * u, 0.0]))
+        m2 = anim.apply_delta("neon_panel_2", mi.ScalarTransform4f().translate([-2.8 * u, -0.45 * u, 0.0]))
         return {"neon_panel_1": m1, "neon_panel_2": m2}
 
     return scene, update_fn, rough_ov, {
@@ -440,20 +438,21 @@ def _scenario_05_moving_objects_contact(width: int, height: int, num_frames: int
 
     def update_fn(_sc, _p, t: int):
         u = t / max(num_frames - 1, 1)
-        wc = _wave(u, _cycles(1.5, num_frames))
-        w = _wave(u, _cycles(2.0, num_frames))
-        anim.set_camera(origin=[0.4 * np.sin(np.pi * wc), 2.2, -4.6 + 0.3 * wc], target=[0.0, 0.85, 0.3])
+        anim.set_camera(
+            origin=[-0.85 + 1.80 * u, 2.55 - 0.90 * u, -4.8 + 0.90 * u],
+            target=[0.0, 0.85, 0.3],
+        )
         m_cube = anim.apply_delta(
             "obj_cube",
-            mi.ScalarTransform4f().translate([2.6 * w, 0.0, 0.6 * np.sin(2 * np.pi * w)]),
+            mi.ScalarTransform4f().translate([2.8 * u, 0.0, 0.9 * np.sin(np.pi * u) - 0.35 * u]),
         )
         m_sphere = anim.apply_delta(
             "obj_sphere",
-            mi.ScalarTransform4f().translate([-2.5 * w, abs(0.65 * np.sin(3 * np.pi * w)), -0.4 * w]),
+            mi.ScalarTransform4f().translate([-2.7 * u, abs(0.75 * (1.0 - 0.4 * u) * np.sin(2.2 * np.pi * u)), -0.65 * u]),
         )
         m_tall = anim.apply_delta(
             "obj_tall",
-            mi.ScalarTransform4f().translate([0.8 * np.sin(2 * np.pi * w), 0.0, -0.5 * w]),
+            mi.ScalarTransform4f().translate([1.0 * u - 0.45 * np.sin(np.pi * u), 0.0, -0.85 * u]),
         )
         return {"obj_cube": m_cube, "obj_sphere": m_sphere, "obj_tall": m_tall}
 
@@ -517,8 +516,10 @@ def _scenario_06_high_freq_thin_geo(width: int, height: int, num_frames: int):
 
     def update_fn(_sc, _p, t: int):
         u = t / max(num_frames - 1, 1)
-        w = _wave(u, _cycles(1.5, num_frames))
-        anim.set_camera(origin=[-0.6 + 1.2 * w, 1.85, -4.5 + 0.6 * w], target=[0.0, 1.35, 0.8])
+        anim.set_camera(
+            origin=[-1.15 + 2.30 * u, 2.35 - 1.00 * u, -4.8 + 1.40 * u],
+            target=[0.0, 1.35, 0.8],
+        )
         return {}
 
     return scene, update_fn, {}, {
@@ -583,9 +584,11 @@ def _scenario_07_glass_caustics_fireflies(width: int, height: int, num_frames: i
 
     def update_fn(_sc, _p, t: int):
         u = t / max(num_frames - 1, 1)
-        w = _wave(u, _cycles(1.5, num_frames))
+        th = -0.58 + 1.16 * u
+        rad = 4.30 - 0.95 * u
+        cy = 2.15 - 0.80 * u
         anim.set_camera(
-            origin=[-0.7 + 1.4 * w, 1.7 + 0.15 * np.sin(np.pi * w), -3.9 + 0.3 * np.cos(np.pi * w)],
+            origin=[rad * np.sin(th), cy, 0.4 - rad * np.cos(th)],
             target=[0.0, 0.75, 0.4],
         )
         return {}
@@ -617,10 +620,9 @@ def _scenario_08_complex_real_scene(width: int, height: int, num_frames: int):
 
     def update_fn(_sc, _p, t: int):
         u = t / max(num_frames - 1, 1)
-        w = _wave(u, _cycles(1.5, num_frames))
-        # Smooth inward dolly + gentle lateral pan strictly along verified collision-free doorway path
-        origin = origin0 + 0.75 * w * fwd0 + (-0.35 + 0.70 * w) * left0
-        target = target0 + 0.15 * (w - 0.5) * left0
+        # Continuous non-repeating inward walkthrough strictly along verified collision-free doorway path
+        origin = origin0 + 0.82 * u * fwd0 + (-0.35 + 0.72 * u) * left0
+        target = target0 + (-0.22 + 0.48 * u) * left0
         anim.set_camera(origin=origin, target=target)
         return {}
 
@@ -723,11 +725,11 @@ def _scenario_09_subsurface_scattering(width: int, height: int, num_frames: int)
 
     def update_fn(_sc, _p, t: int):
         u = t / max(num_frames - 1, 1)
-        wc = _wave(u, _cycles(1.5, num_frames))
-        wl = _wave(u, _cycles(2.0, num_frames))
-        th = -0.30 + 0.60 * wc
-        anim.set_camera(origin=[4.3 * np.sin(th), 1.55 - 0.12 * np.sin(np.pi * wc), -4.3 * np.cos(th)], target=[0.0, 0.80, 0.15])
-        m_light = anim.apply_delta("rim_backlight", mi.ScalarTransform4f().translate([2.2 * wl, 0.15 * np.sin(np.pi * wl), 0.0]))
+        th = -0.52 + 1.04 * u
+        rad = 4.55 - 0.70 * u
+        cy = 1.85 - 0.60 * u
+        anim.set_camera(origin=[rad * np.sin(th), cy, -rad * np.cos(th)], target=[0.0, 0.80, 0.15])
+        m_light = anim.apply_delta("rim_backlight", mi.ScalarTransform4f().translate([2.6 * u, 0.25 * np.sin(np.pi * u), 0.0]))
         return {"rim_backlight": m_light}
 
     return scene, update_fn, rough_ov, {
@@ -782,13 +784,12 @@ def _scenario_10_hair_strands(width: int, height: int, num_frames: int):
 
     def update_fn(_sc, _p, t: int):
         u = t / max(num_frames - 1, 1)
-        wc = _wave(u, _cycles(1.5, num_frames))
-        wl = _wave(u, _cycles(2.0, num_frames))
-        th = -0.28 + 0.56 * wc
-        cx = 23.0 * np.sin(th)
-        cz = -1.5 - 23.0 * np.cos(th)
-        anim.set_camera(origin=[cx, 14.5 - 1.5 * np.sin(np.pi * wc), cz], target=[0.0, 10.2, -1.5])
-        m_rim = anim.apply_delta("rim_light", mi.ScalarTransform4f().translate([-14.0 * wl, 0.0, 0.0]))
+        th = -0.48 + 0.96 * u
+        rad = 24.5 - 4.0 * u
+        cx = rad * np.sin(th)
+        cz = -1.5 - rad * np.cos(th)
+        anim.set_camera(origin=[cx, 16.2 - 3.6 * u, cz], target=[0.0, 10.2, -1.5])
+        m_rim = anim.apply_delta("rim_light", mi.ScalarTransform4f().translate([-15.5 * u, -2.0 * u, 0.0]))
         return {"rim_light": m_rim}
 
     return scene, update_fn, {"hair_strands": 0.20}, {
@@ -872,12 +873,13 @@ def _scenario_11_translucent_frosted(width: int, height: int, num_frames: int):
 
     def update_fn(_sc, _p, t: int):
         u = t / max(num_frames - 1, 1)
-        wc = _wave(u, _cycles(1.5, num_frames))
-        wb = _wave(u, _cycles(2.5, num_frames))
-        anim.set_camera(origin=[-0.75 + 1.5 * wc, 1.55, -4.3], target=[0.0, 1.25, 0.3])
-        mc = anim.apply_delta("bg_moving_cube", mi.ScalarTransform4f().translate([3.2 * wb, 0.35 * np.sin(2 * np.pi * wb), 0.0]))
-        ms = anim.apply_delta("bg_moving_sphere", mi.ScalarTransform4f().translate([-3.2 * wb, -0.35 * np.sin(2 * np.pi * wb), 0.0]))
-        mp = anim.apply_delta("bg_glow_panel", mi.ScalarTransform4f().translate([1.6 * np.sin(2 * np.pi * wb), 0.0, 0.0]))
+        anim.set_camera(
+            origin=[-1.25 + 2.50 * u, 1.95 - 0.70 * u, -4.6 + 0.75 * u],
+            target=[0.0, 1.25, 0.3],
+        )
+        mc = anim.apply_delta("bg_moving_cube", mi.ScalarTransform4f().translate([3.4 * u, 0.45 * np.sin(np.pi * u), 0.0]))
+        ms = anim.apply_delta("bg_moving_sphere", mi.ScalarTransform4f().translate([-3.4 * u, -0.45 * np.sin(np.pi * u), 0.0]))
+        mp = anim.apply_delta("bg_glow_panel", mi.ScalarTransform4f().translate([-1.4 * u + 0.6 * np.sin(np.pi * u), 0.35 * u, 0.0]))
         return {"bg_moving_cube": mc, "bg_moving_sphere": ms, "bg_glow_panel": mp}
 
     return scene, update_fn, {"frosted_left": 0.20, "translucent_right": 0.26}, {
@@ -950,10 +952,11 @@ def _scenario_12_volumetric_fog_godrays(width: int, height: int, num_frames: int
 
     def update_fn(_sc, _p, t: int):
         u = t / max(num_frames - 1, 1)
-        wc = _wave(u, _cycles(1.5, num_frames))
-        wl = _wave(u, _cycles(2.0, num_frames))
-        anim.set_camera(origin=[-0.55 + 1.1 * wc, 1.5, -4.2 + 0.7 * wc], target=[0.1, 1.5, 1.0])
-        m_sun = anim.apply_delta("sun_emitter", mi.ScalarTransform4f().translate([3.2 * wl, -0.3 * np.sin(np.pi * wl), 0.0]))
+        anim.set_camera(
+            origin=[-0.95 + 1.90 * u, 1.85 - 0.50 * u, -4.5 + 1.15 * u],
+            target=[0.1, 1.5, 1.0],
+        )
+        m_sun = anim.apply_delta("sun_emitter", mi.ScalarTransform4f().translate([3.6 * u, -0.45 * u, 0.0]))
         return {"sun_emitter": m_sun}
 
     return scene, update_fn, {"foreground_crate": 0.25}, {
@@ -1015,20 +1018,22 @@ def _scenario_13_moving_hair_strands(width: int, height: int, num_frames: int):
         u = frame_idx / max(num_frames - 1, 1)
         s = np.clip((y_top - y) / y_span, 0.0, 1.0)
         amp = s ** 1.7
-        fx = 3.5 if num_frames > 40 else 1.5
-        fz = 2.5 if num_frames > 40 else 1.0
-        dx = 1.6 * amp * np.sin(2.0 * np.pi * fx * u + 2.4 * s)
-        dz = 0.7 * amp * (1.0 - np.cos(2.0 * np.pi * fz * u + 2.4 * s))
+        env = 0.4 + 0.8 * u
+        dx = amp * env * (
+            1.25 * np.sin(2.0 * np.pi * 1.37 * u + 2.4 * s)
+            + 0.65 * np.sin(2.0 * np.pi * 2.91 * u + 1.5 * s + 0.9)
+            + 0.55 * u
+        )
+        dz = amp * (0.55 * (1.0 - np.cos(2.0 * np.pi * 1.13 * u + 2.1 * s)) + 0.35 * u)
         return dx, dz
 
     def update_fn(_sc, params, t: int):
         u = t / max(num_frames - 1, 1)
-        wc = _wave(u, _cycles(1.5, num_frames))
-        wl = _wave(u, _cycles(2.0, num_frames))
-        th = -0.20 + 0.40 * wc
-        cx = 22.8 * np.sin(th)
-        cz = -1.2 - 22.8 * np.cos(th)
-        anim.set_camera(origin=[cx, 14.2 - 1.0 * np.sin(np.pi * wc), cz], target=[0.0, 9.8, -1.0])
+        th = -0.38 + 0.76 * u
+        rad = 24.0 - 3.6 * u
+        cx = rad * np.sin(th)
+        cz = -1.2 - rad * np.cos(th)
+        anim.set_camera(origin=[cx, 15.4 - 2.8 * u, cz], target=[0.0, 9.8, -1.0])
 
         dx, dz = _wind_disp(cp0[:, 1], t)
         cp_t = cp0.copy()
@@ -1036,7 +1041,7 @@ def _scenario_13_moving_hair_strands(width: int, height: int, num_frames: int):
         cp_t[:, 2] += dz.astype(np.float32)
         params["hair_strands.control_points"] = mi.Float(cp_t.reshape(-1))
 
-        m_rim = anim.apply_delta("rim_light", mi.ScalarTransform4f().translate([-14.0 * wl, 0.0, 0.0]))
+        m_rim = anim.apply_delta("rim_light", mi.ScalarTransform4f().translate([-15.0 * u, 0.0, 0.0]))
         return {"rim_light": m_rim}
 
     def custom_prev_pos_fn(t: int, gb: dict, _prev_gb: dict) -> dict[str, np.ndarray]:
@@ -1136,8 +1141,8 @@ def _scenario_14_realistic_face_sss(width: int, height: int, num_frames: int):
         },
         "ear_rim_backlight": {
             "type": "sphere",
-            "to_world": mi.ScalarTransform4f().translate([-0.26, 1.76, -0.95]).scale(0.19),
-            "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [55.0, 32.0, 18.0]}},
+            "to_world": mi.ScalarTransform4f().translate([0.06, 1.82, -0.52]).scale(0.11),
+            "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [120.0, 68.0, 36.0]}},
         },
     }
     scene = mi.load_dict(sc)
@@ -1146,15 +1151,14 @@ def _scenario_14_realistic_face_sss(width: int, height: int, num_frames: int):
 
     def update_fn(_sc, _p, t: int):
         u = t / max(num_frames - 1, 1)
-        wc = _wave(u, _cycles(1.5, num_frames))
-        wl = _wave(u, _cycles(2.5, num_frames))
-        th = -0.18 + 0.36 * wc
-        rad = 4.4 - 0.35 * np.sin(np.pi * wc)
+        th = -0.36 + 0.72 * u
+        rad = 4.55 - 0.70 * u
+        cy = 1.58 - 0.20 * u
         anim.set_camera(
-            origin=[rad * np.sin(th), 1.48 - 0.08 * np.sin(np.pi * wc), rad * np.cos(th)],
+            origin=[rad * np.sin(th), cy, rad * np.cos(th)],
             target=[0.0, 1.42, 0.0],
         )
-        m_rim = anim.apply_delta("ear_rim_backlight", mi.ScalarTransform4f().translate([0.52 * wl, 0.06 * np.sin(np.pi * wl), 0.0]))
+        m_rim = anim.apply_delta("ear_rim_backlight", mi.ScalarTransform4f().translate([-0.12 * u, 0.04 * np.sin(np.pi * u), 0.0]))
         return {"ear_rim_backlight": m_rim}
 
     return scene, update_fn, {"head_bust": 0.25}, {

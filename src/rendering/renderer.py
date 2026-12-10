@@ -322,14 +322,18 @@ class SequenceRenderer:
         ] | None = None,
         base_seed: int = 42,
         include_8spp: bool = True,
+        save_8spp_samples: bool = False,
+        include_4spp_qmc: bool = False,
         verbose: bool = True,
     ) -> dict[str, np.ndarray]:
         """Render full sequence and return arrays ready for compressed NPZ serialization."""
         H, W = self.height, self.width
         T = int(num_frames)
 
-        samples_4spp = np.zeros((T, 4, H, W, 3), dtype=np.float16)
-        color_8spp = np.zeros((T, H, W, 3), dtype=np.float16) if include_8spp else None
+        samples_8spp = np.zeros((T, 8, H, W, 3), dtype=np.float16) if save_8spp_samples else None
+        samples_4spp = None if save_8spp_samples else np.zeros((T, 4, H, W, 3), dtype=np.float16)
+        color_8spp = np.zeros((T, H, W, 3), dtype=np.float16) if (include_8spp and not save_8spp_samples) else None
+        color_4spp_qmc = np.zeros((T, H, W, 3), dtype=np.float16) if include_4spp_qmc else None
         reference = np.zeros((T, H, W, 3), dtype=np.float16)
         albedo = np.zeros((T, H, W, 3), dtype=np.float16)
         normal = np.zeros((T, H, W, 3), dtype=np.float16)
@@ -440,20 +444,33 @@ class SequenceRenderer:
                     obj_rot_mats=obj_rot_mats,
                 )
 
-            # Render 4 independent 1-spp passes (plus 4 more if 8-spp requested)
+            # Render 4 independent 1-spp passes (plus 4 more if 8-spp or full samples_8spp requested)
             s_acc = np.zeros((H, W, 3), dtype=np.float32)
             for s in range(4):
                 img = mi.render(self.scene, spp=1, seed=base_seed + t * 1000 + s)
                 arr = np.maximum(np.nan_to_num(np.array(img, dtype=np.float32), 0.0, 0.0, 0.0), 0.0)
-                samples_4spp[t, s] = np.clip(arr, 0.0, 65504.0).astype(np.float16)
+                clipped = np.clip(arr, 0.0, 65504.0).astype(np.float16)
+                if samples_8spp is not None:
+                    samples_8spp[t, s] = clipped
+                else:
+                    samples_4spp[t, s] = clipped
                 s_acc += arr
 
-            if include_8spp and color_8spp is not None:
+            if samples_8spp is not None or (include_8spp and color_8spp is not None):
                 for s in range(4, 8):
                     img = mi.render(self.scene, spp=1, seed=base_seed + t * 1000 + s)
                     arr = np.maximum(np.nan_to_num(np.array(img, dtype=np.float32), 0.0, 0.0, 0.0), 0.0)
-                    s_acc += arr
-                color_8spp[t] = np.clip(s_acc / 8.0, 0.0, 65504.0).astype(np.float16)
+                    if samples_8spp is not None:
+                        samples_8spp[t, s] = np.clip(arr, 0.0, 65504.0).astype(np.float16)
+                    else:
+                        s_acc += arr
+                if color_8spp is not None:
+                    color_8spp[t] = np.clip(s_acc / 8.0, 0.0, 65504.0).astype(np.float16)
+
+            if color_4spp_qmc is not None:
+                qmc_img = mi.render(self.scene, spp=4, seed=base_seed + t * 1000 + 500)
+                qmc_arr = np.maximum(np.nan_to_num(np.array(qmc_img, dtype=np.float32), 0.0, 0.0, 0.0), 0.0)
+                color_4spp_qmc[t] = np.clip(qmc_arr, 0.0, 65504.0).astype(np.float16)
 
             # Render high-SPP reference in chunks <= 256 spp to avoid wavefront VRAM OOM
             chunk_max = 256
@@ -481,7 +498,6 @@ class SequenceRenderer:
                 print(f"  Frame {t + 1}/{T} rendered ({elapsed:.1f}s elapsed)")
 
         out = {
-            "samples_4spp": samples_4spp,
             "reference": reference,
             "albedo": albedo,
             "normal": normal,
@@ -494,8 +510,14 @@ class SequenceRenderer:
             "c2w": c2w_seq,
             "x_fov": np.array([x_fov_val], dtype=np.float32),
         }
-        if include_8spp and color_8spp is not None:
-            out["color_8spp"] = color_8spp
+        if samples_8spp is not None:
+            out["samples_8spp"] = samples_8spp
+        else:
+            out["samples_4spp"] = samples_4spp
+            if include_8spp and color_8spp is not None:
+                out["color_8spp"] = color_8spp
+        if color_4spp_qmc is not None:
+            out["color_4spp_qmc"] = color_4spp_qmc
         return out
 
 
@@ -515,6 +537,8 @@ def render_and_save_sequence(
     roughness_overrides: dict[str, float] | None = None,
     base_seed: int = 42,
     include_8spp: bool = True,
+    save_8spp_samples: bool = False,
+    include_4spp_qmc: bool = False,
     extra_meta: dict | None = None,
     async_executor: Executor | None = None,
 ) -> Path | Future[Path]:
@@ -532,6 +556,8 @@ def render_and_save_sequence(
         custom_prev_pos_fn=custom_prev_pos_fn,
         base_seed=base_seed,
         include_8spp=include_8spp,
+        save_8spp_samples=save_8spp_samples,
+        include_4spp_qmc=include_4spp_qmc,
     )
     elapsed = time.perf_counter() - t0
     variant_name = str(mi.variant())

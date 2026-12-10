@@ -4,14 +4,15 @@ Research & engineering foundation for a **cross-platform, temporally stable neur
 
 ## Key Features & Results
 
-- **Comprehensive 120-Frame Benchmark (`data/test/`):** 14 scenarios spanning indirect GI, fast disocclusions, zero-MV moving shadows, glossy parallax, thin geometry, refractive caustics, `veach-ajar`, volumetric SSS, static & **non-rigid wind-swaying hair strands (`bsplinecurve` + exact non-rigid MVs)**, frosted translucency, volumetric god-rays, and a **realistic human head skin-SSS portrait (`Lee Perry-Smith`)**.
-- **8-Baseline Evaluation @ `1 spp` & `4 spp`:** Includes **NVIDIA OptiX AI Temporal Denoiser** (`OPTIX_DENOISER_MODEL_KIND_TEMPORAL_AOV` at **`9.8 ms/frame`** on RTX 3090), **Intel OIDN 2.5.1** via persistent C-API (**`7.4–9.2 ms/frame`**, 38× faster than CLI with zero numerical diff), **NPPD-Small / Large**, **T-OIDN**, **SVGF**, and **A-SVGF**.
-- **Why Mitsuba 3 -> Transfers Cleanly to Blender Cycles:** Generated with Mitsuba 3.9.1 (`cuda_ad_rgb` / `metal_ad_rgb`) for deterministic Python/Dr.Jit control and exact analytical rigid + non-rigid motion vectors; designed so the Stage 4 pure-PyTorch denoiser transfers cleanly to **Blender Cycles** (averaged `Combined`-pass primary input + HDR log-luminance normalization + G-buffer pass adapter).
-- **24-fps Comparison Videos Tracked in Git:** Compact 5-second `1152×768` H.264 grids in [`results/videos/`](results/videos/) (`2.5–9.8 MB` each).
+- **Comprehensive Non-Looped 120-Frame Benchmark (`data/test/`):** 14 unique, non-repeating 5-second trajectories (`5s @ 24 fps`, `512×512`) spanning indirect GI, fast disocclusions, zero-MV moving shadows, glossy parallax, thin geometry, refractive caustics, `veach-ajar`, volumetric SSS, static & **non-rigid wind-swaying hair strands (`bsplinecurve` + exact non-rigid MVs)**, frosted translucency, volumetric god-rays, and a **realistic human head skin-SSS portrait (`Lee Perry-Smith`)**.
+- **8-Baseline Evaluation @ `1 spp` & `4 spp`:** Includes **NVIDIA OptiX AI Temporal Denoiser** (`OPTIX_DENOISER_MODEL_KIND_TEMPORAL_AOV`), **Intel OIDN 2.5.1** via persistent C-API (**38× faster** than CLI with zero numerical diff), **NPPD-Small / Large**, **T-OIDN**, **SVGF**, and **A-SVGF**.
+- **Zero-Overlap 11-Archetype Training Generator (`src/rendering/train_generator.py`):** Pre-renders `32`-frame `@ 384×384` sequences at **constant `1024 spp` `multijitter` QMC reference** + **`samples_8spp`** (`8` independent `1-spp` buffers) + **`color_4spp_qmc`** (`1` stratified `4-spp` QMC pass), with strict zero 3D-mesh overlap against `data/test/` (using `stanford-bunny`, `armadillo`, `spot`, `max-planck`, `nefertiti`, 4 held-out Mitsuba scenes `car2`/`coffee`/`spaceship`/`volumetric-caustic`, and 6 Poly Haven CC0 1k HDRIs).
+- **All 28 Comparison Videos Tracked in Git:** Compact 5-second `1152×768` 24-fps H.264 grids in [`results/videos/`](results/videos/) covering all **14 scenarios × `{1 spp, 4 spp}`**.
 
 ## Repository Structure
 
 ```text
+├── AGENTS.md                              # AI agent onboarding: constraints, conventions, pitfalls & server rules
 ├── docs/
 │   ├── 01_project_definition.md           # Stage 1: Problem formulation, cross-platform rule & metrics
 │   ├── 02_sota_survey.md                  # Stage 2: Industry & 2017–2026 academic SOTA survey
@@ -19,12 +20,12 @@ Research & engineering foundation for a **cross-platform, temporally stable neur
 │   └── ARCHITECTURE_AND_HANDOFF.md        # Technical spec, Blender transfer guide & RTX-3090 handoff
 ├── src/
 │   ├── rendering/
-│   │   ├── renderer.py                    # Mitsuba 3 renderer, chunked 256-spp ref, async .npz, non-rigid MV hook
-│   │   ├── scenarios.py                   # 14 stress-test scenarios (120f multi-cycle motion, SSS, moving hair, face)
+│   │   ├── renderer.py                    # Mitsuba 3 renderer, chunked 256-spp ref, samples_8spp + 4spp_qmc, async .npz
+│   │   ├── scenarios.py                   # 14 stress-test scenarios (120f unique non-looped motion, SSS, hair, face)
 │   │   ├── textures.py                    # Procedural wood, marble, plaster, tile, metal, weave bitmaps
-│   │   └── train_generator.py             # 9-archetype scaled generator (incl. facial_sss_portrait & moving hair)
+│   │   └── train_generator.py             # 11-archetype zero-overlap generator (multijitter QMC + HDRIs + 4 real scenes)
 │   ├── data/
-│   │   └── dataset.py                     # PyTorch SequenceDenoisingDataset loader (ready for Stage 4)
+│   │   └── dataset.py                     # PyTorch SequenceDenoisingDataset (random 1-8 spp subsets + 4spp_qmc mix)
 │   ├── metrics/
 │   │   └── evaluator.py                   # HDR-FLIP, LDR-FLIP, FovVideoVDP (CUDA 24fps), tWarp_gt, tFlicker
 │   └── baselines/
@@ -38,16 +39,17 @@ Research & engineering foundation for a **cross-platform, temporally stable neur
 │   ├── verify_metrics.py                  # Unit tests for spatial & temporal metrics
 │   ├── verify_baselines.py                # Sanity check across baselines
 │   ├── generate_test_suite.py             # Render all 14 scenarios (120f @ 512x512, sharded + async .npz)
-│   ├── generate_train_set.py              # Scaled 9-archetype training generator (sharding/prefix/async)
+│   ├── generate_train_set.py              # Scaled 11-archetype training generator (samples_8spp + 4spp_qmc)
 │   ├── setup_rtx3090.sh                   # Linux RTX 3090 CUDA environment setup
-│   ├── rtx3090_generate_train.sh          # Dual-shard RTX 3090 generator: 300 x 32f @ 384x384 (ref=384)
-│   ├── run_benchmarks.py                  # Benchmark all 8 baselines at 1 spp & 4 spp (CUDA FovVideoVDP)
+│   ├── rtx3090_render_test_suite.sh       # 4-shard time-balanced RTX 3090 test-suite launcher (isolated caches)
+│   ├── rtx3090_generate_train.sh          # Configurable N-shard (default 4) RTX 3090 train generator (1024-spp ref)
+│   ├── run_benchmarks.py                  # Benchmark all 8 baselines at 1 spp & 4 spp (caches all 28 sequences)
 │   └── generate_visuals.py                # Pareto/heatmaps/crops + multi-core raw-pipe 24fps MP4s
-├── data/                                  # Gitignored datasets (test: 14x120f ~20GB; train: 40 starter + train_rtx3090)
+├── data/                                  # Gitignored datasets (test: 14x120f ~20GB; train_rtx3090: 286x32f ~88-91GB)
 └── results/
     ├── baseline_benchmark.csv / .json     # Full 14-scenario x 9-method x 2-spp (252 rows) benchmark table
     ├── figures/                           # 7 diagnostic plots & failure-mode crop sheets
-    └── videos/                            # 12 compact 5s 24-fps H.264 comparison MP4s (tracked in Git)
+    └── videos/                            # 28 compact 5s 24-fps H.264 comparison MP4s (14 x {1spp, 4spp}, 157 MB)
 ```
 
 ## Quick Start (macOS Apple Silicon or Linux RTX 3090)

@@ -23,6 +23,8 @@ def main():
     parser.add_argument("--ref-spp", type=int, default=256)
     parser.add_argument("--seed-offset", type=int, default=70000)
     parser.add_argument("--include-8spp", action="store_true")
+    parser.add_argument("--save-8spp-samples", action="store_true", help="Store all 8 independent 1-spp buffers per frame")
+    parser.add_argument("--include-4spp-qmc", action="store_true", help="Store an extra correlated 4-spp QMC pass per frame")
     parser.add_argument("--archetype", type=str, default=None, choices=TRAIN_ARCHETYPES)
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()
@@ -68,6 +70,8 @@ def main():
                 roughness_overrides=rough_ov,
                 base_seed=seed + 7,
                 include_8spp=args.include_8spp,
+                save_8spp_samples=args.save_8spp_samples,
+                include_4spp_qmc=args.include_4spp_qmc,
                 extra_meta=meta,
                 async_executor=io_pool,
             )

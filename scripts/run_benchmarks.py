@@ -46,6 +46,7 @@ def main():
     parser.add_argument("--only", nargs="*", default=None)
     parser.add_argument("--methods", nargs="*", default=None, help="Optional subset of methods to run")
     parser.add_argument("--append", action="store_true", help="Merge with existing CSV/JSON rows")
+    parser.add_argument("--no-cache", action="store_true", help="Skip saving per-method prediction caches")
     args = parser.parse_args()
 
     seq_files = sorted(args.data_dir.glob("*.npz"))
@@ -161,10 +162,7 @@ def main():
                     f"tFlicker={metrics['tFlicker']:.4f} | PSNR={metrics['PSNR']:.2f}"
                 )
 
-            should_cache = (spp == 4 and sc_name in CACHE_4SPP_SCENARIOS) or (
-                spp == 1 and sc_name in CACHE_1SPP_SCENARIOS
-            )
-            if should_cache:
+            if not args.no_cache:
                 cache_file = cache_dir / f"{sc_name}_{spp}spp.npz"
                 cache_payload = {}
                 if args.append and cache_file.exists():
