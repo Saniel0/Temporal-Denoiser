@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# 4-shard time-balanced RTX 3090 render launcher for the 14 x 120-frame test suite.
+# 4-shard time-balanced RTX 3090 render launcher for the 15 x 120-frame test suite.
 # Isolates DRJIT_CACHE_DIR / OPTIX_CACHE_PATH per shard and balances volpath/hair costs
 # so all 4 shards finish close together while keeping GPU SMs saturated.
 
@@ -27,8 +27,12 @@ PID2=$!
 
 PYTHONPATH=. DRJIT_CACHE_DIR=/tmp/drjit_test_s3 OPTIX_CACHE_PATH=/tmp/optix_test_s3 \
 .venv/bin/python -u scripts/generate_test_suite.py --frames 120 "${EXTRA_ARGS[@]}" \
-    --only 14_realistic_face_sss 10_hair_strands_anisotropic &
+    --only 14_realistic_face_sss 10_hair_strands_anisotropic 15_kinetic_mirror_gallery &
 PID3=$!
 
-wait $PID0 $PID1 $PID2 $PID3
+result=0
+for pid in "$PID0" "$PID1" "$PID2" "$PID3"; do
+    wait "$pid" || result=1
+done
+if (( result )); then exit 1; fi
 echo "All 4 test shards finished."

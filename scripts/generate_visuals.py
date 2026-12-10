@@ -3,10 +3,17 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import multiprocessing
+import shutil
+import subprocess
+import tempfile
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import nullcontext
 from pathlib import Path
+
+import imageio_ffmpeg
+from PIL import Image, ImageDraw
 
 import flip_evaluator
 import matplotlib
@@ -16,10 +23,10 @@ import numpy as np
 import torch
 
 from src.baselines import ASVGFDenoiser, NPPDDenoiser, OIDNDenoiser, OptiXTemporalDenoiser, SpatialAtrousDenoiser
-from src.data.dataset import load_sequence_npz
+from src.data.dataset import albedo_guide_version, compatible_prediction_cache, load_sequence_npz
 from src.metrics.evaluator import auto_exposure_for_reference, hdr_to_srgb
 from temporal_denoiser.inference import Stage4Denoiser
-from temporal_denoiser.scripts.preview_stage4 import encode
+from temporal_denoiser.scripts.preview_stage4 import encode, video_label_font
 
 METHODS_ORDER = ["Noisy", "OIDN-2.5-Fast", "OIDN-2.5-High", "SVGF", "A-SVGF", "T-OIDN", "OptiX-Temporal", "NPPD-Small", "NPPD-Large"]
 METHOD_COLORS = {
@@ -224,13 +231,94 @@ def _render_crop_sheet(
     plt.close(fig)
 
 
-def _encode_one_video(task: tuple[Path, int, Path, Path, bool]) -> None:
-    scene, spp, cache_dir, video_dir, overwrite = task
+def _panel_labels(spp, reference_spp, reference_sampler=None):
+    # Counts of learned weights and biases for the exact shipped checkpoint/configuration.
+    nppd = ("NPPD-Small  |  Temporal  |  15,593,341 params" if spp == 1
+            else "NPPD-Large  |  Temporal  |  33,446,525 params")
+    ref_label = f"Reference  |  {reference_spp:,} spp"
+    if reference_sampler == "multijitter":
+        ref_label += " QMC"
+    return [
+        f"Noisy input  |  {spp} spp",
+        "à-trous  |  Spatial",
+        "A-SVGF  |  Temporal",
+        "OIDN-High  |  Spatial  |  3,848,387 params",
+        nppd,
+        "OptiX  |  Temporal  |  ~6.0M params (est.)",
+        "Fine-tuned model  |  Temporal  |  4,299,902 params",
+        ref_label,
+    ]
+
+
+def _refresh_video(source, out, labels, reference, exposure):
+    """Reuse the seven display panels, preserving their exposure and native YUV samples before encoding."""
+    frames, h, w, _ = reference.shape
+    header = 30
+    reader = imageio_ffmpeg.read_frames(str(source))
+    try:
+        meta = next(reader)
+    finally:
+        reader.close()
+    if meta["size"] != (4*w, 2*(h+header)) or meta["fps"] != 24:
+        raise ValueError(f"Unexpected source grid for {source}: {meta}")
+    if imageio_ffmpeg.count_frames_and_secs(str(source))[0] != frames:
+        raise ValueError(f"Source frame count differs for {source}")
+    if source.resolve() == out.resolve():
+        raise ValueError("Supply the original comparisons in a separate directory")
+
+    with tempfile.TemporaryDirectory(dir=out.parent) as tmp:
+        tmp = Path(tmp)
+        labels_image = Image.new("RGB", (4*w, 2*header), (22, 23, 24))
+        draw = ImageDraw.Draw(labels_image)
+        font = video_label_font()
+        for i, label in enumerate(labels):
+            draw.text((i%4*w+10, i//4*header+4), label, font=font)
+        labels_image.save(tmp / "labels.png")
+        filters = (f"[2:v]split=2[a][b];[a]crop=iw:{header}:0:0[top];[b]crop=iw:{header}:0:{header}[bottom];"
+                   f"[0:v][top]overlay=0:0[t];[t][bottom]overlay=0:{h+header}[headers];"
+                   f"[headers][1:v]overlay={3*w}:{h+2*header}:shortest=1[out]")
+        output = tmp / out.name
+        cmd = [shutil.which("ffmpeg") or imageio_ffmpeg.get_ffmpeg_exe(), "-hide_banner", "-loglevel", "error",
+               "-threads", "2", "-i", str(source), "-f", "rawvideo", "-pixel_format", "rgb24",
+               "-video_size", f"{w}x{h}", "-framerate", "24", "-i", "pipe:0", "-i", str(tmp/"labels.png"),
+               "-filter_complex_threads", "2", "-filter_complex", filters, "-map", "[out]", "-frames:v", str(frames),
+               "-c:v", "libx264", "-preset", "slow", "-crf", "12", "-threads", "5", "-pix_fmt", "yuv420p",
+               "-movflags", "+faststart", str(output)]
+        with subprocess.Popen(cmd, stdin=subprocess.PIPE) as proc:
+            for frame in reference:
+                if not np.isfinite(frame).all():
+                    raise ValueError("Non-finite reference")
+                rgb = np.rint(255*hdr_to_srgb(frame.astype(np.float32), exposure)).astype(np.uint8)
+                proc.stdin.write(rgb.tobytes())
+            proc.stdin.close()
+            if proc.wait():
+                raise RuntimeError(f"FFmpeg failed for {out}")
+        if imageio_ffmpeg.count_frames_and_secs(str(output))[0] != frames:
+            raise RuntimeError(f"Incomplete output for {out}")
+        output.replace(out)
+
+
+def _encode_one_video(task: tuple[Path, int, Path, Path, bool, Path | None]) -> None:
+    scene, spp, cache_dir, video_dir, overwrite, reuse_video_dir = task
     out = video_dir / f"{scene.stem}_{spp}spp.mp4"
     if not overwrite and out.is_file() and out.stat().st_size > 100_000:
         return
+    meta = json.loads(scene.with_suffix(".json").read_text())
+    labels = _panel_labels(spp, meta["reference_spp"], meta.get("reference_sampler"))
+    source = reuse_video_dir / out.name if reuse_video_dir else None
+    with np.load(scene, allow_pickle=False) as archive:
+        version = albedo_guide_version(archive)
+        # Source MP4s have no material-guide provenance. Recompute all guided panels
+        # for corrected archives, including learned denoisers.
+        if source is not None and source.is_file() and version == 1:
+            exposure = float(archive["comparison_exposure"].item())
+            _refresh_video(source, out, labels, archive["reference"], exposure)
+            print(f"Refreshed {out}", flush=True)
+            return
     seq = load_sequence_npz(scene, spp=spp)
-    exposure = auto_exposure_for_reference(seq["reference"])
+    with np.load(scene, allow_pickle=False) as archive:
+        exposure = (float(archive["comparison_exposure"].item()) if "comparison_exposure" in archive
+                    else auto_exposure_for_reference(seq["reference"]))
     device = "cpu"
     if torch.cuda.is_available():
         device = "cuda"
@@ -249,22 +337,16 @@ def _encode_one_video(task: tuple[Path, int, Path, Path, bool]) -> None:
     ]
     baseline = {}
     cache_file = cache_dir / f"{out.stem}.npz"
-    cached_predictions = np.load(cache_file, allow_pickle=False) if cache_file.is_file() else nullcontext({})
+    cached_predictions = (np.load(cache_file, allow_pickle=False)
+                          if compatible_prediction_cache(cache_file, version) else nullcontext({}))
     with cached_predictions as cache:
         for label, key, run in methods:
             baseline[label] = cache[key] if key in cache else run()
 
-    panels = [
-        (f"Noisy input  |  {spp} spp", seq["color"]),
-        (SpatialAtrousDenoiser.name, SpatialAtrousDenoiser(device=device).denoise_sequence(seq)),
-        ("A-SVGF", baseline["A-SVGF"]),
-        ("OIDN-High", baseline["OIDN-High"]),
-        (nppd_name, baseline[nppd_name]),
-        ("OptiX-Temporal", baseline["OptiX-Temporal"]),
-        ("Temporal denoiser  |  fine-tuned", prediction),
-        ("Reference", seq["reference"]),
-    ]
-    encode(out, panels, exposure, crf=13, columns=4)
+    images = [seq["color"], SpatialAtrousDenoiser(device=device).denoise_sequence(seq),
+              baseline["A-SVGF"], baseline["OIDN-High"], baseline[nppd_name], baseline["OptiX-Temporal"],
+              prediction, seq["reference"]]
+    encode(out, list(zip(labels, images, strict=True)), exposure, crf=13, columns=4)
     print(f"Saved {out}", flush=True)
 
 
@@ -276,6 +358,7 @@ def generate_crop_sheets_and_videos(
     overwrite_videos: bool = False,
     data_dir: Path = Path("data/test"),
     video_workers: int = 2,
+    reuse_video_dir: Path | None = None,
 ) -> None:
     vid_dir.mkdir(parents=True, exist_ok=True)
     if not videos_only:
@@ -348,7 +431,7 @@ def generate_crop_sheets_and_videos(
     scenes = sorted(data_dir.glob("*.npz"))
     if not scenes:
         raise FileNotFoundError(f"No test archives in {data_dir}")
-    tasks = [(scene, spp, cache_dir, vid_dir, overwrite_videos) for scene in scenes for spp in (1, 4)]
+    tasks = [(scene, spp, cache_dir, vid_dir, overwrite_videos, reuse_video_dir) for scene in scenes for spp in (1, 4)]
     if video_workers < 1:
         raise ValueError("video_workers must be positive")
     with ProcessPoolExecutor(max_workers=min(video_workers, len(tasks)),
@@ -362,6 +445,7 @@ def main():
     parser.add_argument("--overwrite", action="store_true")
     parser.add_argument("--data-dir", type=Path, default=Path("data/test"))
     parser.add_argument("--video-workers", type=int, default=2, help="Concurrent inference and encoding processes")
+    parser.add_argument("--reuse-video-dir", type=Path, help="Reuse matching native 2x4 videos at the saved comparison exposure")
     args = parser.parse_args()
 
     out_dir = Path("results")
@@ -380,6 +464,7 @@ def main():
         overwrite_videos=args.overwrite,
         data_dir=args.data_dir,
         video_workers=args.video_workers,
+        reuse_video_dir=args.reuse_video_dir,
     )
     print(f"Generated all diagnostic figures in {fig_dir} and videos in {vid_dir}")
 

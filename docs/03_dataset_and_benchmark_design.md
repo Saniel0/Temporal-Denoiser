@@ -1,6 +1,6 @@
 # Stage 3: Dataset Design, Verification & 14-Scenario Benchmark Results
 
-This document details the Mitsuba 3 rendering pipeline, **why Mitsuba 3 was chosen over Blender (and how Stage 4 ensures smooth Blender Cycles transfer)**, the **14-scenario 120-frame (5s @ 24 fps, unique non-looped motion) stress-test benchmark suite** (including non-rigid aperiodic wind-swaying hair strands and the realistic Lee Perry-Smith human head SSS portrait), the upgraded **11-archetype zero-overlap RTX 3090 training generator**, RTX 3090 4-shard performance engineering findings, and quantitative + visual findings across all **8 baselines** (`Noisy`, `OIDN-2.5-Fast`, `OIDN-2.5-High`, `SVGF`, `A-SVGF`, `T-OIDN`, `OptiX-Temporal`, `NPPD-Small`, `NPPD-Large`) at **1 spp** and **4 spp**.
+This document details the Mitsuba 3 rendering pipeline, **why Mitsuba 3 was chosen over Blender (and how Stage 4 ensures smooth Blender Cycles transfer)**, the **15-scenario 120-frame (5s @ 24 fps, unique non-looped motion) stress-test benchmark suite** (including non-rigid aperiodic wind-swaying hair strands and the realistic Lee Perry-Smith human head SSS portrait), the upgraded **11-archetype zero-overlap RTX 3090 training generator**, RTX 3090 4-shard performance engineering findings, and quantitative + visual findings across all **8 baselines** (`Noisy`, `OIDN-2.5-Fast`, `OIDN-2.5-High`, `SVGF`, `A-SVGF`, `T-OIDN`, `OptiX-Temporal`, `NPPD-Small`, `NPPD-Large`) at **1 spp** and **4 spp**.
 
 ---
 
@@ -42,32 +42,38 @@ To ensure the Stage 4 neural denoiser generalizes cleanly when dropped into **Bl
 
 ## 3. Benchmark & Training Datasets
 
-### 3.1 Fourteen Stress-Test Benchmark Scenarios (`data/test/*.npz`, 120 Frames @ `512×512`)
-Each sequence contains **120 unique, non-looped frames (`5s @ 24 fps`) @ `512×512`** (`~20 GB` total compressed `.npz`).
+### 3.1 Fifteen stress-test scenes
 
-| Scenario | Integrator | Ref SPP | Size (MB) | Render Time | Primary Stress Target |
-| :--- | :---: | :---: | :---: | :---: | :--- |
-| `01_indirect_gi_interior` | `path` | 2048 | 1503.0 | 693.9s | Multi-bounce indirect GI blotchiness & temporal boiling |
-| `02_fast_camera_disocclusion` | `path` | 1024 | 1554.7 | 500.9s | Rapid lateral strafe, heavy disocclusions, ghosting |
-| `03_moving_light_shadows` | `path` | 1024 | 1297.8 | 399.9s | Static camera/geo + moving light (`MV=0` shadow lag vs flicker) |
-| `04_glossy_specular_reflections` | `path` | 1024 | 1433.2 | 516.6s | Glossy floor + roughness sweep + moving emitters (parallax) |
-| `05_moving_objects_contact` | `path` | 1024 | 1450.5 | 468.7s | Rigid object motion vectors + moving contact shadows (`MV=0` floor) |
-| `06_high_freq_textures_thin_geo` | `path` | 1024 | 1474.9 | 265.3s | High-freq checkerboards + 2.5 cm thin slats (albedo/aliasing) |
-| `07_glass_caustics_fireflies` | `path` | 2048 | 1542.8 | 1387.9s | Dielectric glass + intense small emitter (HDR fireflies & caustics) |
-| `08_complex_real_scene` | `path` | 2048 | 848.4 | 1049.9s | Official Mitsuba 3 `veach-ajar` interior walkthrough |
-| `09_subsurface_scattering` | `volpath` | 768 | 1477.6 | 4729.3s | Stanford Dragon + wax/jade SSS (`homogeneous` + `roughdielectric`) |
-| `10_hair_strands_anisotropic` | `path` | 768 | 1481.1 | 2340.6s | Official Mitsuba 3 `straight-hair` (`bsplinecurve` + `hair` BSDF) |
-| `11_translucent_frosted_layered` | `volpath` | 768 | 1439.1 | 1206.4s | Frosted `roughdielectric` & `principled` panes over moving objects |
-| `12_volumetric_fog_godrays` | `volpath` | 768 | 1451.0 | 3903.6s | Participating fog medium + slatted window sweeping god-rays |
-| `13_moving_hair_strands` | `path` | 768 | 1492.2 | 4041.3s | Non-rigid wind-swaying `bsplinecurve` hair + analytical non-rigid MVs |
-| `14_realistic_face_sss` | `volpath` | 1024 | 1477.0 | 4602.6s | Realistic Lee Perry-Smith head scan: pore normal map + dermal SSS |
+Each test sequence contains 120 non-looped frames at 512 × 512 with a 1,024-spp reference. Each reference frame uses the training reference sampler: four separately seeded Mitsuba multijitter passes, each with a 16 × 16 stratification (256 spp). Their linear HDR radiance is averaged in float32 and stored as float16. Reference rendering uses a separate camera with the same projection, film, pose and participating medium. The low-spp samples keep their original sequence and sampler. The historical numerical benchmark and seven figures use the original 14 scenes with references ranging from 768 to 2,048 spp.
 
-The 28 comparison videos cover all 14 test scenes at 1 and 4 spp. Each has 120 synchronized frames at 24 fps and shares one reference-derived exposure across the eight panels. The H.264 encodes use CRF 13, matching the six-way previews. Each 2048 × 1084 frame holds eight native 512 × 512 images and two 30-pixel label bars. A player that fits the full grid to a smaller window scales it during playback. [Watch the comparisons](../results/videos/)
+| Scene | Integrator | Stress target |
+|---|---|---|
+| `01_indirect_gi_interior` | `path` | Multi-bounce indirect GI blotchiness & temporal boiling |
+| `02_fast_camera_disocclusion` | `path` | Rapid lateral strafe, heavy disocclusions, ghosting |
+| `03_moving_light_shadows` | `path` | Static camera/geo + moving light (`MV=0` shadow lag vs flicker) |
+| `04_glossy_specular_reflections` | `path` | Glossy floor + roughness sweep + moving emitters (parallax) |
+| `05_moving_objects_contact` | `path` | Rigid object motion vectors + moving contact shadows (`MV=0` floor) |
+| `06_high_freq_textures_thin_geo` | `path` | High-freq checkerboards + 2.5 cm thin slats (albedo/aliasing) |
+| `07_glass_caustics_fireflies` | `path` | Dielectric glass + intense small emitter (HDR fireflies & caustics) |
+| `08_complex_real_scene` | `path` | Official Mitsuba 3 `veach-ajar` interior walkthrough |
+| `09_subsurface_scattering` | `volpath` | Stanford Dragon + wax/jade SSS (`homogeneous` + `roughdielectric`) |
+| `10_hair_strands_anisotropic` | `path` | Official Mitsuba 3 `straight-hair` (`bsplinecurve` + `hair` BSDF) |
+| `11_translucent_frosted_layered` | `volpath` | Frosted `roughdielectric` & `principled` panes over moving objects |
+| `12_volumetric_fog_godrays` | `volpath` | Participating fog medium + slatted window sweeping god-rays |
+| `13_moving_hair_strands` | `path` | Non-rigid wind-swaying `bsplinecurve` hair + analytical non-rigid MVs |
+| `14_realistic_face_sss` | `volpath` | Realistic Lee Perry-Smith head scan: pore normal map + dermal SSS |
+| `15_kinetic_mirror_gallery` | `path` | Three rotating metal and enamel rings reflected in three angled aluminum mirrors. A stationary camera isolates reflected motion before a lateral dolly introduces parallax. |
+
+The 30 comparison videos in `results/videos/` on the compute server cover all 15 scenes at 1 and 4 spp. Each 2048 × 1084 frame holds eight native 512 × 512 panels and two 30-pixel label bars. Scenes with corrected albedo guides run all six denoisers again on the saved rays and encode from linear HDR at CRF 13. Scenes whose guides already agree retain the reference-only refresh at CRF 12. The comparison exposure is fixed per scene. [Video generation instructions](../README.md)
 
 | Row | Column 1 | Column 2 | Column 3 | Column 4 |
 |---|---|---|---|---|
 | Top | Noisy input | Spatial à-trous | A-SVGF | OIDN-High |
 | Bottom | NPPD-Small (1 spp) or NPPD-Large (4 spp) | OptiX-Temporal | Fine-tuned temporal denoiser | High-spp reference |
+
+Each denoiser header identifies whether inference uses a single frame (Spatial) or frame history (Temporal). The headers also count learned weights and biases. OIDN 2.5.1 High uses the large HDR network for clean albedo and normal guides (3,848,387). NPPD-Small has 15,593,341, NPPD-Large has 33,446,525, and our fine-tune has 4,299,902. The two hand-coded filters have no learned weights. [Count the parameters](../scripts/count_video_parameters.py) · [Intel's network selection](https://github.com/RenderKit/oidn/blob/v2.5.1/core/unet_filter.cpp)
+
+**OptiX-Temporal is estimated at approximately 6.0 million parameters on this RTX 3090.** Driver 620.85.02 contains two temporal CNN entries with the configuration `rgb-albedo-normal3-flow`. Each has 37 convolution records. Summing output channels × input channels × kernel height × kernel width plus one bias per output channel gives 5,985,040 and 5,953,936. For each packed tensor the size also matches a 16-byte shape header followed by two bytes per scalar. Enabling both guides increases the public temporal-AOV state allocation by 55,296 bytes over RGB/flow alone, matching the first candidate's increase in coefficient storage. NVIDIA's API reports workspace sizes and does not identify this internal entry. The video gives the rounded estimate, scoped to this driver. Reproduce with `PYTHONPATH=. .venv/bin/python scripts/count_video_parameters.py --optix-bundle /usr/share/nvidia/nvoptix.bin`. [NVIDIA memory API](https://raytracing-docs.nvidia.com/optix7/api/struct_optix_denoiser_sizes.html)
 
 The NPPD panel uses the authors' pretrained weights. At 4 spp the benchmark passes four separate radiance samples and repeats each pixel's albedo, normal and depth across them, since the archive stores one geometry guide per pixel. The published encoder takes per-sample radiance and geometry before averaging the features. At 1 spp the distinction between one radiance sample and its mean disappears. The numerical table reports both NPPD variants at both budgets. At 4 spp Small has a slightly better mean HDR-FLIP than the Large variant shown in the videos. [NPPD paper, §5.1](https://balint.io/nppd/nppd_paper.pdf#page=5) · [Benchmark wrapper](../src/baselines/nppd_wrapper.py)
 
@@ -81,6 +87,34 @@ We chose one spatial configuration for both sample budgets by mean HDR-FLIP. Fro
 | Non-local means, selected bandwidth | 0.44372 | 0.27921 | 0.36147 |
 | Spatial à-trous, selected setting | 0.25027 | 0.21845 | 0.23436 |
 
+
+#### Reflection guides and checkpoint transfer
+
+The audit found affected pixels in scenes 04–11, 13 and 15. All six denoisers in the presentation grid use the corrected guide in both SPP videos for those ten scenes. Scenes 01–03, 12 and 14 already matched the material convention.
+
+The original Mitsuba guide can contain a false highlight on a uniformly metallic surface. Its reflectance estimate can evaluate the full BSDF toward the local normal. The renderer now checks the actual first-hit scattering flags and writes zero diffuse albedo on surfaces with no diffuse-reflection lobe. This handles both the metal spheres in scene 04 and the aluminum mirrors in scene 15 without classifying objects by roughness. The sculpture in scene 15 has real physical rings. An additional thin arc on the mirror was present in denoised output, strongest for the hand-coded filters.
+
+Run `PYTHONPATH=. .venv/bin/python scripts/refresh_test_albedo.py` from the server checkout to migrate archived test scenes. The script replays primary intersections, matches archived surface IDs using depth and normals and preserves the original guide as `legacy_albedo` wherever a correction is needed. It verifies the size and CRC of all original members before replacing the archive. Comparison and benchmark code rejects prediction caches made with a different guide version. The historical benchmark tables and figures belong to the original guides and references. [Mitsuba BSDF API](https://mitsuba.readthedocs.io/en/v3.7.0/src/api_reference.html#mitsuba.BSDF.eval_diffuse_reflectance)
+
+For a fixed-ray diagnostic, we masked the four metal spheres in scene 04 or the three mirror faces in scene 15. We processed frames 0–11, 48–59 and 96–107 as three independent clips, then scored the final six frames of each. The table gives mean absolute log-RGB error on those materials, before and after the guide correction, at 4 spp. Each input and reference uses the same fixed scene exposure before `log1p`.
+
+| Method | Scene 04 original → corrected | Scene 15 original → corrected |
+|---|---:|---:|
+| Spatial à-trous | 0.04776 → 0.03751 | 0.04224 → 0.03679 |
+| A-SVGF | 0.03960 → 0.02681 | 0.03825 → 0.02943 |
+| NPPD-Large | 0.01981 → 0.02184 | 0.02672 → 0.02879 |
+| OptiX-Temporal | 0.01724 → 0.01718 | 0.02048 → 0.02010 |
+| Fine-tuned checkpoint | 0.01700 → 0.01681 | 0.01929 → 0.01942 |
+
+With the complete corrected guide, the trained model's mean error jump across the old red-channel 0.02 contour on those materials fell from 0.01600 to 0.01533 on scene 04 and from 0.01440 to 0.01419 on scene 15 at 4 spp. This localized measure can improve even when the average over the whole mirror worsens slightly.
+
+An independent read-only check used both validation seeds from each of four training families (glossy parallax, frosted translucency, textured PBR and caustics). Each run used frames 8–23 at full resolution, scoring frames 16–23. The 1-spp input used the first archived sample and 4 spp used native QMC. Replacing only the guide in memory changed mean whole-frame log-RGB error from 0.01131 to 0.01143 at 1 spp and 0.00868 to 0.00872 at 4 spp, weighting scenes equally. Six of eight clips had affected pixels. This check supports retaining the released weights and documents a small transfer cost. It does not evaluate Blender Cycles footage.
+
+#### Reading single frames in the comparisons
+
+Scene 04 exposes a material-handling artifact in both hand-coded filters. On the smoothest rough-conductor sphere (roughness 0.02), the recorded first-hit albedo varies radially. The filters switch albedo division on or off near 0.02, then multiply by the local scale after filtering. This produces a sharp circular boundary. In a diagnostic using the same four rays per pixel, setting albedo to one on the metal spheres bypassed that operation. On frame 0, the mean absolute jump in log-RGB error across the threshold fell from 0.403 to 0.018 for spatial à-trous and from 0.283 to 0.022 for A-SVGF. Frame 24 showed the same effect after temporal warm-up. These measurements use horizontal and vertical same-instance neighbors on opposite sides of the red-guide threshold, with error measured against the 1024-spp QMC reference after `log1p(comparison_exposure × RGB)`. The spatial blur remaining after bypassing the guide is visible on the reflected checkerboard. [Guide extraction](../src/rendering/renderer.py) · [Spatial à-trous](../src/baselines/spatial_atrous.py) · [A-SVGF](../src/baselines/svgf.py)
+
+On scene 08, frame 60 (zero-based), 238,692 of 262,144 pixels had exactly zero RGB in the first archived radiance sample. Of those black pixels, 96.3% had a nonzero sample within a centered 9 × 9 neighborhood. The deterministic first-hit passes also retain room geometry and material textures. Spatial à-trous and OIDN-High each produced bit-identical frame-60 outputs when run on frame 60 alone and when run on frames 59–60. This check used the current-frame guides and excluded the reference from inference.
 
 ### 3.2 Zero-Overlap 11-Archetype RTX 3090 Training Generator (`train_generator.py`)
 - **Strict Zero Test-Mesh Overlap:** Training uses **5 distinct normalized open-source sculpts** (`stanford-bunny.obj`, `armadillo.obj`, `spot.obj`, `max-planck.obj`, `nefertiti.obj`), **4 held-out Mitsuba 3 production scenes** (`car2`, `coffee`, `spaceship`, `volumetric-caustic`), and **6 CC0 Poly Haven 1k EXR HDRIs** (`forest_slope`, `kiara_1_dawn`, `kloofendal_48d_partly_cloudy_puresky`, `modern_buildings_2`, `studio_small_08`, `venice_sunset`). All benchmark assets (`veach-ajar`, Stanford Dragon, `straight-hair`, `lpshead.obj`) are strictly held out (`grep` verified zero overlap).

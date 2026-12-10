@@ -7,13 +7,20 @@ import subprocess
 from pathlib import Path
 
 import imageio_ffmpeg
+from matplotlib import get_data_path
 import numpy as np
 import torch
 from PIL import Image, ImageDraw, ImageFont
 
 from src.baselines import NPPDDenoiser, OptiXTemporalDenoiser
+from src.data.dataset import albedo_guide_version, compatible_prediction_cache
 from temporal_denoiser.inference import Stage4Denoiser
 from src.metrics.evaluator import auto_exposure_for_reference, hdr_to_srgb
+
+
+def video_label_font():
+    """Use a bundled font with the accented glyphs in the method names."""
+    return ImageFont.truetype(str(Path(get_data_path()) / "fonts/ttf/DejaVuSans.ttf"), size=17)
 
 
 def encode(path, panels, exposure, crf=16, columns=2):
@@ -22,7 +29,7 @@ def encode(path, panels, exposure, crf=16, columns=2):
     rows = (len(panels) + columns - 1) // columns
     canvas = Image.new("RGB", (columns * w, rows * (h + header)), (22, 23, 24))
     draw = ImageDraw.Draw(canvas)
-    font = ImageFont.load_default(size=17)
+    font = video_label_font()
     for i, (label, images) in enumerate(panels):
         if images.shape != panels[0][1].shape:
             raise ValueError(f"Comparison panel shape differs for {label}")
@@ -121,7 +128,7 @@ def main():
                     continue
                 cache = Path("results/cache") / f"{scene}_{spp}spp.npz"
                 nppd = "NPPD-Large" if spp == 4 else "NPPD-Small"
-                if cache.is_file():
+                if compatible_prediction_cache(cache, albedo_guide_version(archive)):
                     with np.load(cache, allow_pickle=False) as baseline:
                         exposure = float(baseline["exposure"][0])
                         ox = baseline["pred_OptiX_Temporal"]

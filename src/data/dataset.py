@@ -7,6 +7,18 @@ import torch
 from torch.utils.data import Dataset
 
 
+def albedo_guide_version(archive):
+    """Unversioned archives used the original first-hit reflectance estimate."""
+    return int(archive.get("albedo_guide_version", 1))
+
+
+def compatible_prediction_cache(path, version):
+    if not path.is_file():
+        return False
+    with np.load(path, allow_pickle=False) as cache:
+        return albedo_guide_version(cache) == version
+
+
 def _sample_subset_average(
     samples: np.ndarray,
     spp: int,

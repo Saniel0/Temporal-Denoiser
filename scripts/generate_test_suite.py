@@ -1,4 +1,4 @@
-"""Generate all 8 stress-test benchmark scenarios (32 frames @ 512x512)."""
+"""Generate the test suite with 1,024-spp references (120 frames at 512 × 512)."""
 from __future__ import annotations
 
 import argparse
@@ -37,7 +37,7 @@ def main():
             scene, update_fn, rough_ov, meta = build_scenario(
                 name, width=args.width, height=args.height, num_frames=args.frames
             )
-            ref_spp = int(meta.pop("reference_spp", 512))
+            ref_spp = int(meta.pop("reference_spp"))
             custom_prev_pos_fn = meta.pop("custom_prev_pos_fn", None)
             global_idx = list(SCENARIOS.keys()).index(name) + 1
             fut = render_and_save_sequence(
@@ -55,6 +55,7 @@ def main():
                 include_8spp=True,
                 extra_meta=meta,
                 async_executor=io_pool,
+                qmc_reference=True,
             )
             pending.append((name, fut))
         for name, fut in pending:

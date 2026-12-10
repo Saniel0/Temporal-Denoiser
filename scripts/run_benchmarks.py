@@ -17,7 +17,7 @@ from src.baselines import (
     SVGFDenoiser,
     TemporalOIDNDenoiser,
 )
-from src.data.dataset import load_sequence_npz
+from src.data.dataset import albedo_guide_version, compatible_prediction_cache, load_sequence_npz
 from src.metrics.evaluator import SequenceEvaluator, auto_exposure_for_reference
 
 CACHE_4SPP_SCENARIOS = {
@@ -164,11 +164,14 @@ def main():
 
             if not args.no_cache:
                 cache_file = cache_dir / f"{sc_name}_{spp}spp.npz"
+                with np.load(seq_path, allow_pickle=False) as archive:
+                    version = albedo_guide_version(archive)
                 cache_payload = {}
-                if args.append and cache_file.exists():
+                if args.append and compatible_prediction_cache(cache_file, version):
                     with np.load(cache_file) as prev_c:
                         cache_payload = {k: prev_c[k] for k in prev_c.files}
                 cache_payload.update({
+                    "albedo_guide_version": np.int32(version),
                     "reference": ref.astype(np.float16),
                     "exposure": np.array([exp], dtype=np.float32),
                     "motion_vectors": mv.astype(np.float16),

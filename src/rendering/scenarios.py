@@ -1,4 +1,4 @@
-"""Eight diverse Monte Carlo stress-test scenarios for temporal denoiser benchmarking."""
+"""Monte Carlo stress-test scenarios for temporal denoiser benchmarking."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -155,7 +155,6 @@ def _scenario_01_indirect_gi(width: int, height: int, num_frames: int):
     return scene, update_fn, {"matte_sphere": 0.25}, {
         "description": "Indirect GI enclosed room with baffled upward emitter and slow camera pan",
         "challenge": "Multi-bounce indirect GI blotchiness & temporal boiling",
-        "reference_spp": 2048,
     }
 
 
@@ -224,7 +223,6 @@ def _scenario_02_fast_disocclusion(width: int, height: int, num_frames: int):
     return scene, update_fn, {"bg_sphere": 0.15}, {
         "description": "Foreground pillars with rapid lateral camera strafe",
         "challenge": "Heavy disocclusion rejection, ghosting trails, and 1-frame fallback",
-        "reference_spp": 1024,
     }
 
 
@@ -291,7 +289,6 @@ def _scenario_03_moving_light_shadows(width: int, height: int, num_frames: int):
     return scene, update_fn, {"blocker_sphere": 0.12, "moving_sphere": 0.12}, {
         "description": "Static camera & geometry with sweeping area light casting moving shadows",
         "challenge": "Zero-MV temporal shadow ghosting/lag (SVGF) vs flicker (A-SVGF)",
-        "reference_spp": 1024,
     }
 
 
@@ -375,7 +372,6 @@ def _scenario_04_glossy_reflections(width: int, height: int, num_frames: int):
     return scene, update_fn, rough_ov, {
         "description": "Glossy metal floor + roughness-sweep spheres + moving camera & emitters",
         "challenge": "Specular reflection parallax mismatch (surface MV != reflection motion)",
-        "reference_spp": 1024,
     }
 
 
@@ -459,7 +455,6 @@ def _scenario_05_moving_objects_contact(width: int, height: int, num_frames: int
     return scene, update_fn, {"obj_sphere": 0.10, "obj_tall": 0.20}, {
         "description": "Multiple moving rigid objects with moving contact shadows on static floor",
         "challenge": "Object MV accuracy, sharp moving silhouettes, and contact shadow lag",
-        "reference_spp": 1024,
     }
 
 
@@ -525,7 +520,6 @@ def _scenario_06_high_freq_thin_geo(width: int, height: int, num_frames: int):
     return scene, update_fn, {}, {
         "description": "High-frequency checkerboard/stripe textures + thin slatted lattice geometry",
         "challenge": "Albedo demodulation, over-blurring of thin bars, sub-pixel shimmer",
-        "reference_spp": 1024,
     }
 
 
@@ -596,7 +590,6 @@ def _scenario_07_glass_caustics_fireflies(width: int, height: int, num_frames: i
     return scene, update_fn, {"floor": 0.16, "glass_big": 0.0, "glass_small": 0.0, "gold_cyl": 0.08}, {
         "description": "Dielectric glass spheres + gold cylinder + intense small emitter",
         "challenge": "Heavy-tailed HDR fireflies, refractive caustics, energy-preserving filtering",
-        "reference_spp": 2048,
     }
 
 
@@ -629,7 +622,6 @@ def _scenario_08_complex_real_scene(width: int, height: int, num_frames: int):
     return scene, update_fn, {}, {
         "description": "Real-world Mitsuba 3 Gallery scene (veach-ajar) with animated walkthrough",
         "challenge": "Combined indirect GI, glossy checkerboard floor, glass pot, and wood textures",
-        "reference_spp": 2048,
     }
 
 
@@ -735,7 +727,6 @@ def _scenario_09_subsurface_scattering(width: int, height: int, num_frames: int)
     return scene, update_fn, rough_ov, {
         "description": "Volumetric subsurface scattering (Stanford Dragon + wax/jade spheres) with moving rim backlight",
         "challenge": "Multi-bounce subsurface random-walk variance, G-buffer opacity mismatch, warm backlit glow",
-        "reference_spp": 768,
     }
 
 
@@ -795,7 +786,6 @@ def _scenario_10_hair_strands(width: int, height: int, num_frames: int):
     return scene, update_fn, {"hair_strands": 0.20}, {
         "description": "Strand-level hair rendering (bsplinecurve + hair BSDF) with studio lighting & orbit",
         "challenge": "Sub-pixel thin strands, normal/depth aliasing, anisotropic specular glint shimmer",
-        "reference_spp": 768,
     }
 
 
@@ -885,7 +875,6 @@ def _scenario_11_translucent_frosted(width: int, height: int, num_frames: int):
     return scene, update_fn, {"frosted_left": 0.20, "translucent_right": 0.26}, {
         "description": "Frosted roughdielectric & translucent principled panes over moving colorful objects",
         "challenge": "Dual-layer refractive parallax (surface MV tracks pane, not transmitted motion)",
-        "reference_spp": 768,
     }
 
 
@@ -962,7 +951,6 @@ def _scenario_12_volumetric_fog_godrays(width: int, height: int, num_frames: int
     return scene, update_fn, {"foreground_crate": 0.25}, {
         "description": "Participating fog medium with slatted window and sweeping volumetric god-rays",
         "challenge": "Mid-air volumetric scattering disconnected from background surface G-buffers",
-        "reference_spp": 768,
     }
 
 
@@ -1057,7 +1045,6 @@ def _scenario_13_moving_hair_strands(width: int, height: int, num_frames: int):
     return scene, update_fn, {"hair_strands": 0.20}, {
         "description": "Non-rigid wind-swaying hair strands (bsplinecurve + hair BSDF) with exact non-rigid analytical MVs",
         "challenge": "Moving sub-pixel geometry with continuous self-occlusion & shimmering anisotropic glints",
-        "reference_spp": 768,
         "custom_prev_pos_fn": custom_prev_pos_fn,
     }
 
@@ -1164,7 +1151,90 @@ def _scenario_14_realistic_face_sss(width: int, height: int, num_frames: int):
     return scene, update_fn, {"head_bust": 0.25}, {
         "description": "Realistic human head scan (LPS Head) with normal-mapped dermal SSS & sweeping backlight",
         "challenge": "Skin subsurface scattering across thin ears/nose, pore normal detail, and soft translucent shadows",
-        "reference_spp": 1024,
+    }
+
+
+def _gallery_ring(name, radius, tube_radius, color):
+    """Build a smooth tube mesh in the XY plane around the sculpture's axle."""
+    segments, sides = 96, 16
+    u, v = np.meshgrid(np.arange(segments) * (2*np.pi/segments),
+                       np.arange(sides) * (2*np.pi/sides), indexing="ij")
+    radial = radius + tube_radius * np.cos(v)
+    xyz = np.stack((radial*np.cos(u), radial*np.sin(u) + 1.53,
+                    tube_radius*np.sin(v)), axis=-1)
+    normals = np.stack((np.cos(v)*np.cos(u), np.cos(v)*np.sin(u), np.sin(v)), axis=-1)
+    grid = np.arange(segments*sides, dtype=np.uint32).reshape(segments, sides)
+    right, up = np.roll(grid, -1, axis=0), np.roll(grid, -1, axis=1)
+    diag = np.roll(right, -1, axis=1)
+    faces = np.stack((grid, right, diag, grid, diag, up), axis=-1)
+    props = mi.Properties()
+    props["bsdf"] = mi.load_dict({"type": "principled", "base_color": {"type": "rgb", "value": color},
+                                  "metallic": 0.62, "roughness": 0.24})
+    mesh = mi.Mesh(name, segments*sides, 2*segments*sides, props, has_vertex_normals=True)
+    params = mi.traverse(mesh)
+    params["vertex_positions"] = xyz.astype("f4").ravel()
+    params["vertex_normals"] = normals.astype("f4").ravel()
+    params["faces"] = faces.ravel()
+    params.update()
+    return mesh
+
+
+def _scenario_15_kinetic_mirror_gallery(width: int, height: int, num_frames: int):
+    """A rotating armillary sculpture appears in three differently angled mirrors."""
+    T = mi.ScalarTransform4f()
+    sc = _box_room_dict(width, height, fov=46, cam_origin=(-1.05, 1.62, -4.85),
+                        cam_target=(0, 1.45, 0.65), max_depth=10,
+                        left_color=(0.22, 0.28, 0.32), right_color=(0.34, 0.27, 0.23))
+    rough = {}
+    for i, (x, yaw, alpha) in enumerate([(-1.91, -26, .018), (0, 0, .008), (1.91, 26, .075)]):
+        pose = T.translate([x, 1.81, 2.13]).rotate([0, 1, 0], 180+yaw)
+        sc[f"frame_{i}"] = {"type": "cube", "to_world": pose.scale([1.01, 1.58, .053]),
+                            "bsdf": {"type": "diffuse", "reflectance": .085}}
+        name = f"mirror_{i}"
+        sc[name] = {"type": "rectangle",
+                    "to_world": pose.translate([0, 0, .056]).scale([.968, 1.532, 1]),
+                    "bsdf": {"type": "roughconductor", "material": "Al", "alpha": alpha}}
+        rough[name] = alpha
+    for i, x in enumerate((-2.52, -1.90, 1.45, 1.90, 2.35)):
+        sc[f"light_strip_{i}"] = {
+            "type": "rectangle", "to_world": T.translate([x, 1.93, -5.3]).scale([.035, 1.53, 1]),
+            "emitter": {"type": "area", "radiance": {"type": "rgb",
+                        "value": [7, 3.2, 1.3] if x < 0 else [1.4, 4.2, 6]}}}
+    sc["softbox"] = {"type": "rectangle",
+                     "to_world": T.translate([-.8, 3.86, -.9]).rotate([1, 0, 0], 90).scale([1.1, .7, 1]),
+                     "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [8, 7.3, 6.5]}}}
+    sc["plinth"] = {"type": "cube", "to_world": T.translate([0, .27, 0]).scale([.64, .27, .61]),
+                    "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": [.13, .18, .19]}}}
+    sc["axle"] = {"type": "cylinder", "p0": [0, .54, 0], "p1": [0, 1.53, 0], "radius": .035,
+                  "bsdf": {"type": "roughconductor", "material": "Cu", "alpha": .16}}
+    rings = [("enamel_outer", .94, .067, [.05, .61, .68]),
+             ("copper_middle", .69, .082, [.88, .25, .055]),
+             ("ivory_inner", .435, .065, [.86, .77, .43])]
+    for name, radius, tube, color in rings:
+        sc[name] = _gallery_ring(name, radius, tube, color)
+        rough[name] = .24
+    scene = mi.load_dict(sc)
+    anim = RigidAnimator(mi.traverse(scene))
+    for name, *_ in rings:
+        anim.register_shape(name)
+
+    def update_fn(_sc, _p, t):
+        u = t / max(num_frames-1, 1)
+        # The first third isolates the motion of reflections on stationary mirrors.
+        pan = float(np.clip((u-.33)/.67, 0, 1))
+        pan = pan*pan*(3-2*pan)
+        anim.set_camera([-1.05+2.10*pan, 1.62+.23*pan, -4.85+.36*pan], [0, 1.45, .65])
+        transforms = {}
+        for (name, *_), yaw, tilt in zip(rings, (24+124*u, -48-170*u, 77+210*u),
+                                          (12, -32, 54), strict=True):
+            rot = T.translate([0, 1.53, 0]).rotate([0, 1, 0], yaw).rotate([1, 0, 0], tilt)
+            transforms[name] = anim.apply_delta(name, rot.translate([0, -1.53, 0]))
+        anim.params.update()
+        return transforms
+
+    return scene, update_fn, rough, {
+        "description": "Kinetic armillary sculpture in a triptych of angled aluminum mirrors",
+        "challenge": "Independent reflected motion during a camera hold, followed by mirror-edge disocclusions and reflection parallax",
     }
 
 
@@ -1183,6 +1253,7 @@ SCENARIOS: dict[str, Callable[[int, int, int], tuple]] = {
     "12_volumetric_fog_godrays": _scenario_12_volumetric_fog_godrays,
     "13_moving_hair_strands": _scenario_13_moving_hair_strands,
     "14_realistic_face_sss": _scenario_14_realistic_face_sss,
+    "15_kinetic_mirror_gallery": _scenario_15_kinetic_mirror_gallery,
 }
 
 
@@ -1190,4 +1261,5 @@ def build_scenario(name: str, width: int = 512, height: int = 512, num_frames: i
     ensure_mitsuba_variant()
     if name not in SCENARIOS:
         raise ValueError(f"Unknown scenario {name!r}; available: {list(SCENARIOS.keys())}")
-    return SCENARIOS[name](width, height, num_frames)
+    scene, update, roughness, meta = SCENARIOS[name](width, height, num_frames)
+    return scene, update, roughness, {**meta, "reference_spp": 1024, "reference_sampler": "multijitter", "reference_chunk_spp": 256}

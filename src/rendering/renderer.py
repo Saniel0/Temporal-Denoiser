@@ -12,6 +12,7 @@ import drjit as dr
 import mitsuba as mi
 import numpy as np
 
+ALBEDO_GUIDE_VERSION = 2
 
 def ensure_mitsuba_variant() -> str:
     """Select the fastest available Mitsuba 3 variant (CUDA GPU -> Metal GPU -> LLVM -> Scalar)."""
@@ -60,6 +61,44 @@ def build_shape_lookup(scene: mi.Scene, roughness_overrides: dict[str, float] | 
         compact_to_roughness[idx] = rough
 
     return uid_to_compact, uid_to_name, compact_to_roughness
+
+
+def multijitter_reference_sensor(source):
+    """Match the current test camera, including its fog medium and reconstruction filter."""
+    if source.sampler().class_name() == "MultijitterSampler":
+        return source
+    if source.class_name() != "PerspectiveCamera":
+        raise ValueError(f"Unsupported test camera {source.class_name()}")
+    p = mi.traverse(source)
+    def scalar(key):
+        return float(np.asarray(p[key]).item())
+    camera = {
+        "type": "perspective", "film": source.film(),
+        "sampler": {"type": "multijitter", "sample_count": 256},
+        "to_world": mi.ScalarTransform4f(np.asarray(source.world_transform().matrix).reshape(4, 4)),
+        "fov": scalar("x_fov"), "fov_axis": "x", "near_clip": scalar("near_clip"),
+        "far_clip": scalar("far_clip"), "principal_point_offset_x": scalar("principal_point_offset_x"),
+        "principal_point_offset_y": scalar("principal_point_offset_y"), "shutter_open": source.shutter_open(),
+        "shutter_close": source.shutter_open() + source.shutter_open_time(),
+    }
+    if source.get_medium() is not None:
+        camera["medium"] = source.get_medium()
+    return mi.load_dict(camera)
+
+
+def render_reference_frame(scene, width: int, height: int, spp: int, seed: int,
+                           qmc_reference: bool = False) -> np.ndarray:
+    """Accumulate the original independently seeded chunks in linear float32."""
+    if spp <= 0:
+        raise ValueError("Reference SPP must be positive")
+    acc = np.zeros((height, width, 3), dtype=np.float32)
+    sensor = multijitter_reference_sensor(scene.sensors()[0]) if qmc_reference else scene.sensors()[0]
+    for i, start in enumerate(range(0, spp, 256)):
+        count = min(256, spp - start)
+        img = mi.render(scene, sensor=sensor, spp=count, seed=seed + i * 97)
+        arr = np.maximum(np.nan_to_num(np.array(img, dtype=np.float32), 0.0, 0.0, 0.0), 0.0)
+        acc += arr * float(count)
+    return np.clip(acc / float(spp), 0.0, 65504.0).astype(np.float16)
 
 
 def get_camera_matrices(scene: mi.Scene) -> tuple[np.ndarray, np.ndarray, float]:
@@ -264,16 +303,20 @@ class SequenceRenderer:
         nrm_w = np.nan_to_num(np.array(si.sh_frame.n, dtype=np.float32).T.reshape(H, W, 3), nan=0.0, posinf=0.0, neginf=0.0)
         ray_d = np.nan_to_num(np.array(ray.d, dtype=np.float32).T.reshape(H, W, 3), nan=0.0, posinf=0.0, neginf=0.0)
 
-        # Diffuse/base albedo from BSDF (guarded against hair/null/medium BSDFs)
+        # Mitsuba's generic reflectance estimate can include a view-dependent
+        # highlight on a rough conductor. It has no diffuse reflection to divide out.
+        bsdf = si.bsdf(ray)
+        diffuse = np.asarray(mi.has_flag(bsdf.flags(), mi.BSDFFlags.DiffuseReflection), dtype=bool)
+        diffuse = valid & np.broadcast_to(diffuse, (H * W,)).reshape(H, W)
         try:
-            alb = np.array(si.bsdf(ray).eval_diffuse_reflectance(si), dtype=np.float32).T.reshape(
+            alb = np.array(bsdf.eval_diffuse_reflectance(si), dtype=np.float32).T.reshape(
                 H, W, 3
             )
             alb = np.nan_to_num(alb, nan=0.0, posinf=1.0, neginf=0.0)
             alb = np.clip(alb, 0.0, 1.0)
         except Exception:
             alb = np.zeros((H, W, 3), dtype=np.float32)
-        alb[~valid] = 0.0
+        alb[~diffuse] = 0.0
         nrm_w[~valid] = 0.0
         pos_w[~valid] = 0.0
 
@@ -298,6 +341,7 @@ class SequenceRenderer:
 
         return {
             "valid": valid,
+            "has_diffuse_reflection": diffuse,
             "pos_w": pos_w,
             "ray_d": ray_d,
             "normal": nrm_w,
@@ -325,6 +369,7 @@ class SequenceRenderer:
         save_8spp_samples: bool = False,
         include_4spp_qmc: bool = False,
         verbose: bool = True,
+        qmc_reference: bool = False,
     ) -> dict[str, np.ndarray]:
         """Render full sequence and return arrays ready for compressed NPZ serialization."""
         H, W = self.height, self.width
@@ -472,24 +517,9 @@ class SequenceRenderer:
                 qmc_arr = np.maximum(np.nan_to_num(np.array(qmc_img, dtype=np.float32), 0.0, 0.0, 0.0), 0.0)
                 color_4spp_qmc[t] = np.clip(qmc_arr, 0.0, 65504.0).astype(np.float16)
 
-            # Render high-SPP reference in chunks <= 256 spp to avoid wavefront VRAM OOM
-            chunk_max = 256
-            ref_acc = np.zeros((H, W, 3), dtype=np.float32)
-            rem_spp = int(reference_spp)
-            ci = 0
-            while rem_spp > 0:
-                c_spp = min(chunk_max, rem_spp)
-                ref_img = mi.render(
-                    self.scene, spp=c_spp, seed=base_seed + t * 1000 + 999 + ci * 97
-                )
-                c_arr = np.maximum(
-                    np.nan_to_num(np.array(ref_img, dtype=np.float32), 0.0, 0.0, 0.0), 0.0
-                )
-                ref_acc += c_arr * float(c_spp)
-                rem_spp -= c_spp
-                ci += 1
-            ref_arr = ref_acc / float(max(reference_spp, 1))
-            reference[t] = np.clip(ref_arr, 0.0, 65504.0).astype(np.float16)
+            reference[t] = render_reference_frame(
+                self.scene, W, H, reference_spp, base_seed + t * 1000 + 999, qmc_reference=qmc_reference
+            )
 
             dr.eval()
             prev_gb = gb
@@ -500,6 +530,7 @@ class SequenceRenderer:
         out = {
             "reference": reference,
             "albedo": albedo,
+            "albedo_guide_version": np.int32(ALBEDO_GUIDE_VERSION),
             "normal": normal,
             "depth": depth,
             "position": position,
@@ -541,6 +572,7 @@ def render_and_save_sequence(
     include_4spp_qmc: bool = False,
     extra_meta: dict | None = None,
     async_executor: Executor | None = None,
+    qmc_reference: bool = False,
 ) -> Path | Future[Path]:
     """Render a sequence and write compressed NPZ + JSON metadata (optionally async)."""
     out_dir = Path(output_dir)
@@ -558,6 +590,7 @@ def render_and_save_sequence(
         include_8spp=include_8spp,
         save_8spp_samples=save_8spp_samples,
         include_4spp_qmc=include_4spp_qmc,
+        qmc_reference=qmc_reference,
     )
     elapsed = time.perf_counter() - t0
     variant_name = str(mi.variant())
@@ -574,6 +607,7 @@ def render_and_save_sequence(
             "width": int(width),
             "height": int(height),
             "num_frames": int(num_frames),
+            "albedo_guide_version": ALBEDO_GUIDE_VERSION,
             "reference_spp": int(reference_spp),
             "render_seconds": round(elapsed, 2),
             "size_mb": round(npz_path.stat().st_size / (1024 * 1024), 2),

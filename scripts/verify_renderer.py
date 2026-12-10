@@ -8,6 +8,7 @@ import torch
 import torch.nn.functional as F
 
 from src.rendering.renderer import RigidAnimator, SequenceRenderer, ensure_mitsuba_variant
+from src.rendering.scenarios import build_scenario
 
 
 def build_mv_test_scene(width: int = 256, height: int = 256) -> mi.Scene:
@@ -107,6 +108,18 @@ def warp_prev_to_curr(prev_img: np.ndarray, mv_xy: np.ndarray) -> np.ndarray:
 def main():
     variant = ensure_mitsuba_variant()
     print(f"Mitsuba variant: {variant}")
+
+    # A rough metal can return a large view-dependent reflectance estimate despite
+    # having no diffuse lobe. The mirror gradient must never enter the diffuse guide.
+    mirror_scene, update, rough, _ = build_scenario("04_glossy_specular_reflections", 96, 96, 2)
+    test_renderer = SequenceRenderer(mirror_scene, 96, 96, rough)
+    update(mirror_scene, test_renderer.params, 0)
+    test_renderer.params.update()
+    gb = test_renderer._extract_gbuffers({})
+    sphere = gb["instance_id"] == test_renderer.name_to_compact["glossy_sphere_0"]
+    assert sphere.any() and not gb["albedo"][sphere].any()
+    assert not gb["has_diffuse_reflection"][sphere].any()
+    assert gb["albedo"][gb["has_diffuse_reflection"]].max() > 0.1
 
     # 1. Verify analytical motion vectors + disocclusion on 5-frame camera+object motion test
     W, H = 256, 256

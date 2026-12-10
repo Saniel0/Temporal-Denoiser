@@ -22,5 +22,11 @@ __pycache__/
 /temporal_denoiser/runs/**/*.lock
 /temporal_denoiser/runs/**/*.partial
 /temporal_denoiser/runs/**/*.onnx
-/temporal_denoiser/runs/**/*.mp4
-/results/videos/*.partial.mp4
+# Rendered videos stay on the compute server.
+/results/videos/
+*.mp4
+*.m4v
+*.mov
+*.mkv
+*.avi
+*.webm

@@ -19,14 +19,10 @@ FIELDS = (
 )
 
 
-def extract(item):
-    part, index, name = item
+def crop_windows(part, index):
     settings = [(16, 128, 5341 + index), (16, 128, 6377 + index)]
     if part == "validation":
         settings = [(8, 128, 907 + index), (16, 192, 6103 + index)]
-    outputs = [ROOT / part / f"{name}_{j}.npz" for j in range(len(settings))]
-    if all(p.exists() for p in outputs):
-        return
     windows = []
     for length, size, seed in settings:
         rng = np.random.default_rng(seed)
@@ -34,6 +30,15 @@ def extract(item):
             rng.integers(n - s + 1) for n, s in ((32, length), (384, size), (384, size))
         ]
         windows.append((slice(t, t + length), slice(y, y + size), slice(x, x + size)))
+    return windows
+
+
+def extract(item):
+    part, index, name = item
+    windows = crop_windows(part, index)
+    outputs = [ROOT / part / f"{name}_{j}.npz" for j in range(len(windows))]
+    if all(p.exists() for p in outputs):
+        return
     crops = [{}, {}]
     with np.load(
         Path("data/train_rtx3090") / f"{name}.npz", allow_pickle=False
