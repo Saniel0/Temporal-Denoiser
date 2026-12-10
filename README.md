@@ -44,7 +44,8 @@ Research & engineering foundation for a **cross-platform, temporally stable neur
 │   ├── rtx3090_render_test_suite.sh       # 4-shard time-balanced RTX 3090 test-suite launcher (isolated caches)
 │   ├── rtx3090_generate_train.sh          # Configurable N-shard (default 4) RTX 3090 train generator (1024-spp ref)
 │   ├── run_benchmarks.py                  # Benchmark all 8 baselines at 1 spp & 4 spp (caches all 28 sequences)
-│   └── generate_visuals.py                # Pareto/heatmaps/crops + multi-core raw-pipe 24fps MP4s
+│   ├── generate_visuals.py                # Pareto/heatmaps/crops + multi-core raw-pipe 24fps MP4s
+│   └── generate_train_videos.py           # 5-panel MP4 previews of training data (1/4/8 SPP, 4 SPP QMC, Reference)
 ├── data/                                  # Gitignored datasets (test: 14x120f ~20GB; train_rtx3090: 286x32f ~88-91GB)
 └── results/
     ├── baseline_benchmark.csv / .json     # Full 14-scenario x 9-method x 2-spp (252 rows) benchmark table

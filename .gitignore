@@ -6,6 +6,7 @@ __pycache__/
 /assets/
 /third_party/
 /results/cache/
+/results/train_videos/
 /results/preview_*.png
 *.npz
 *.ckpt
