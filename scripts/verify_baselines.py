@@ -1,4 +1,4 @@
-"""Verify all 6 baseline denoisers on a rendered sequence before full benchmarking."""
+"""Verify the comparison denoisers on synthetic invariants and a rendered sequence."""
 from __future__ import annotations
 
 import argparse
@@ -10,10 +10,27 @@ from src.baselines import (
     NPPDDenoiser,
     OIDNDenoiser,
     SVGFDenoiser,
+    SpatialAtrousDenoiser,
     TemporalOIDNDenoiser,
 )
 from src.data.dataset import load_sequence_npz
 from src.metrics.evaluator import SequenceEvaluator, auto_exposure_for_reference
+
+
+def check_spatial_filter(device="cpu"):
+    model = SpatialAtrousDenoiser(device=device)
+    colors = np.random.default_rng(42).random((3, 9, 17, 3), dtype=np.float32)
+    seq = dict(color=colors, normal=np.zeros_like(colors), albedo=np.zeros_like(colors),
+               depth=np.full(colors.shape[:3], 1e4, np.float32))
+    result = model.denoise_sequence(seq)
+    alone = model.denoise_sequence({k: v[1:2] for k, v in seq.items()})
+    np.testing.assert_array_equal(result[1], alone[0])
+    # Distinct constant colors on a zero-normal sky and a surface must survive the boundary.
+    seq["color"][:] = [1, 0.25, 16]
+    seq["color"][:, :, :8] = [0, 3, 0.5]
+    seq["normal"][:, :, :8, 2] = 1
+    seq["depth"][:, :, :8] = 2
+    np.testing.assert_allclose(model.denoise_sequence(seq), seq["color"], rtol=2e-5, atol=1e-6)
 
 
 def main():
@@ -21,6 +38,7 @@ def main():
     parser.add_argument("--seq", type=Path, default=Path("data/test/01_indirect_gi_interior.npz"))
     parser.add_argument("--spp", type=int, default=4)
     args = parser.parse_args()
+    check_spatial_filter()
 
     seq = load_sequence_npz(args.seq, spp=args.spp)
     ref = seq["reference"]

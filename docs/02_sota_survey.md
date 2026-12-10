@@ -21,7 +21,7 @@ MC denoisers fall into four broad families:
   - *C-API Optimization (`src/baselines/oidn_wrapper.py`):* Wrapping `libOpenImageDenoise.so.2.5.1` natively via `ctypes` with a persistent `OIDNDevice(DEFAULT)` and reused `OIDNBuffer`s cuts per-frame latency from **283.8 ms/f (CLI)** down to **`7.4–11.1 ms/f`** (**38× speedup**) with exact **`0.000000e+00`** bit parity!
   - *Strengths:* Exceptional spatial detail preservation on diffuse/textured scenes, robust firefly suppression, zero training needed.
   - *Weaknesses:* **Purely spatial (per-frame)**—produces visible low-frequency temporal shimmering/boiling across frames, especially at 1–4 spp indirect GI, shadows, and sub-pixel hair strands.
-- **OIDN 3.0 (Announced 2026):** Transitions to a temporal kernel-predicting neural architecture with temporal accumulation and up to 3× supersampling support (preview/emerging; v2.5.1 remains the publicly distributed SDK/CLI release).
+- **OIDN 3** was demonstrated with temporal denoising and supersampling in Blender Cycles at BCON26. As of December 10, 2026, Intel's official download and release pages list 2.5.1 as the latest release. A native-resolution, equal-SPP run of OIDN 3's temporal mode would be the most direct new comparison for the Cycles use case. [Intel downloads](https://www.openimagedenoise.org/downloads.html) · [Release history](https://github.com/RenderKit/oidn/releases) · [BCON26 presentation](https://www.youtube.com/watch?v=50x2bgBdz-E)
 
 ### 2.2 NVIDIA OptiX AI Temporal Denoiser (`OptiX-Temporal`, Now Benchmarked!)
 - **Mechanism:** Built into the NVIDIA driver (`libnvoptix.so.1` + `NVIDIA/optix-dev` v9.1 headers, dynamically wrapped in [`src/baselines/optix_bridge.cpp`](../src/baselines/optix_bridge.cpp) & [`src/baselines/optix_wrapper.py`](../src/baselines/optix_wrapper.py)). Uses **`OPTIX_DENOISER_MODEL_KIND_TEMPORAL_AOV`** (`0x2326`) with persistent `previousOutput` + opaque learned `InternalGuideLayer` feedback (`guideAlbedo=1`, `guideNormal=1`, camera-space 3D shading normals, and 2D optical flow).
@@ -104,6 +104,22 @@ We benchmark **8 runnable baselines** spanning classical filters, spatial neural
 6. **`OptiX-Temporal`** (`OPTIX_DENOISER_MODEL_KIND_TEMPORAL_AOV` via `optix_bridge.cpp`): Industry-standard NVIDIA RTX recurrent AI temporal denoiser (~10 ms/f).
 7. **`NPPD-Small`** (`balintio/nppd` official 15M `ConvUNet`, `small_2_spp` / `small_4_spp`): Fast open-source academic SOTA neural temporal partitioning pyramid (~61 ms/f).
 8. **`NPPD-Large`** (`balintio/nppd` official 30M `ConvUNeXt`, `large_8_spp`): Heaviest open-source academic SOTA baseline (~279 ms/f @ 4 spp).
+
+The comparison videos label the spatial OIDN 2.5.1 High output `OIDN-High`. The numerical benchmark also includes `T-OIDN`, this project's motion-compensated accumulation of OIDN 2.5.1 output. Its existing results provide a control for evaluating how much the fine-tune's learned history fusion improves on heuristic accumulation in reflections and fog.
+
+For a future renderer-integrated comparison, NVIDIA NRD's RELAX and REBLUR are strong hand-coded temporal alternatives. Their diffuse/specular evaluation requires separated lighting signals and path hit distances. The saved test archives contain combined radiance and primary-surface depth, so this comparison would require additional render passes. [NRD integration guide](https://github.com/NVIDIA-RTX/NRD)
+
+### Input availability in production renderers
+
+The portability claim concerns the data a compositor receives. The fine-tune consumes a resolved linear HDR beauty image, albedo, normal, depth, roughness and motion vectors. In Cycles, the artist must enable the relevant passes and provide a roughness AOV. Published NPPD processes individual camera samples with a nonlinear feature encoder before averaging the features. At multiple samples per pixel a resolved pixel alone cannot reproduce those features. A renderer integration could encode samples as they are generated. [Blender render passes](https://docs.blender.org/manual/en/latest/render/layers/passes.html) · [NPPD paper, §5.1](https://balint.io/nppd/nppd_paper.pdf#page=5)
+
+| Renderer | Sample access |
+|---|---|
+| Arnold for Maya | The beauty filter combines subpixel samples into a final pixel. An Arnold filter plug-in can iterate individual camera samples and read auxiliary AOVs before the resolve. [Sample filtering](https://help.autodesk.com/cloudhelp/ENU/AR-Core/files/ac-render-settings/ac-sampling/arnold_user_guide_ac_render_settings_ac_sample_filtering_html.html) · [Filter API](https://help.autodesk.com/cloudhelp/ENU/Arnold-API-REF/group__ai__filters.html) |
+| Pixar RenderMan | A sample filter can process shaded samples before pixel filtering. Display filters receive final pixel values. [Sample and display filters](https://renderman.atlassian.net/wiki/spaces/REN28/pages/1390238256/Sample%2Band%2BDisplay%2BFilters) |
+| V-Ray for Maya | Standard render elements are image channels. The Sample Rate channel visualizes how many samples contributed to each pixel. [Render elements](https://documentation.chaos.com/space/VMAYA/111738952/Render%20Elements) |
+
+For a Maya-focused presentation, Arnold's standalone Noice is another relevant offline comparator. It reads variance AOVs and can use neighboring frames, including a future frame. An evaluation should report the variance inputs and which frames each method saw. [Arnold Denoiser](https://help.autodesk.com/cloudhelp/ENU/AR-Core/files/ac-denoising/arnold_user_guide_ac_denoising_ac_arnold_denoiser_html.html)
 
 ### 5.1 Baseline Input-SPP & Reference-SPP Methodology Notes
 - **Target Input Noise Regimes:** `SVGF` & `A-SVGF` are designed explicitly for **`1 spp`**; `NVIDIA OptiX-Temporal` is trained across low-to-multi-spp inputs including QMC/Halton patterns (`1–4+ spp`); `Intel OIDN 2.5` is trained across **`1–1024+ spp`**; and `NPPD` trains dedicated per-SPP checkpoints (`2 / 4 / 8 spp`), which explains why `NPPD-Large` (`large_8_spp`) goes **out-of-distribution at `1 spp`** while remaining competitive at `4 spp`.

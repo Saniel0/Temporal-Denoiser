@@ -1,0 +1,10 @@
+# Temporal denoiser release weights
+
+Both PyTorch checkpoints contain the 4,299,902-parameter hybrid model. Use the fine-tuned checkpoint for inference. The base checkpoint reproduces the frozen first-stage comparison.
+
+| Checkpoint | Selected update | SHA-256 |
+|---|---:|---|
+| [Frozen base](temporal_base.ckpt) | 2,750 in the first joint run | `ee8aa2c6d485d27e490d8f138685e2387f458281e149372536e4dd8bebba9c85` |
+| [Fine-tuned model](temporal_finetuned.ckpt) | 2,800 in the full-model fine-tune | `94f60a6e466ebb29940c207a32313c75d106491cdc778b6164f4f63100adc6ce` |
+
+The spatial branch adapts Intel Open Image Denoise's large clean-guide HDR model (Copyright Intel Corporation) under Apache-2.0. The project's model additions use the MIT license. [Apache-2.0 license](../../temporal_denoiser/model/licenses/OIDN-Apache-2.0.txt) · [MIT license](../../temporal_denoiser/model/LICENSE) · [Training and inference](../../temporal_denoiser/)

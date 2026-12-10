@@ -1,0 +1,14 @@
+{
+  "data": "data/train_rtx3090",
+  "run": "temporal_denoiser/runs/long01",
+  "steps": 20000,
+  "batch": 5,
+  "crop": 256,
+  "frames": 16,
+  "lr": 0.00025,
+  "seed": 403,
+  "validate_every": 250,
+  "extended_validation": true,
+  "clip_workers": 5,
+  "initialize": "temporal_denoiser/runs/hybrid/initial.ckpt"
+}

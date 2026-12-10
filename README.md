@@ -1,13 +1,17 @@
-# Temporally Stable Ray-Tracing Neural Denoiser (Stages 1–3)
+# Temporally Stable Ray-Tracing Neural Denoiser
 
 Research & engineering foundation for a **cross-platform, temporally stable neural denoiser for Monte Carlo path-traced image sequences**, benchmarked across **14 stress-test scenarios (120 frames, 5s @ 24 fps, `512×512`, `768–2048 spp` references)** against **8 SOTA & classical baselines** (`NPPD-Large`, `NPPD-Small`, `NVIDIA OptiX-Temporal`, `T-OIDN`, `Intel OIDN 2.5.1 High / Fast`, `A-SVGF`, `SVGF`).
+
+## Released temporal denoiser
+
+The model accepts averaged HDR radiance, albedo, normals, depth, roughness and backward motion vectors. It carries a recurrent state between frames. The release includes the frozen first-stage checkpoint and the fine-tuned checkpoint selected at update 2,800. Both can run with standard PyTorch operations. [Model and usage](temporal_denoiser/) · [Release weights](results/weights/)
 
 ## Key Features & Results
 
 - **Comprehensive Non-Looped 120-Frame Benchmark (`data/test/`):** 14 unique, non-repeating 5-second trajectories (`5s @ 24 fps`, `512×512`) spanning indirect GI, fast disocclusions, zero-MV moving shadows, glossy parallax, thin geometry, refractive caustics, `veach-ajar`, volumetric SSS, static & **non-rigid wind-swaying hair strands (`bsplinecurve` + exact non-rigid MVs)**, frosted translucency, volumetric god-rays, and a **realistic human head skin-SSS portrait (`Lee Perry-Smith`)**.
 - **8-Baseline Evaluation @ `1 spp` & `4 spp`:** Includes **NVIDIA OptiX AI Temporal Denoiser** (`OPTIX_DENOISER_MODEL_KIND_TEMPORAL_AOV`), **Intel OIDN 2.5.1** via persistent C-API (**38× faster** than CLI with zero numerical diff), **NPPD-Small / Large**, **T-OIDN**, **SVGF**, and **A-SVGF**.
 - **Zero-Overlap 11-Archetype Training Generator (`src/rendering/train_generator.py`):** Pre-renders `32`-frame `@ 384×384` sequences at **constant `1024 spp` `multijitter` QMC reference** + **`samples_8spp`** (`8` independent `1-spp` buffers) + **`color_4spp_qmc`** (`1` stratified `4-spp` QMC pass), with strict zero 3D-mesh overlap against `data/test/` (using `stanford-bunny`, `armadillo`, `spot`, `max-planck`, `nefertiti`, 4 held-out Mitsuba scenes `car2`/`coffee`/`spaceship`/`volumetric-caustic`, and 6 Poly Haven CC0 1k HDRIs).
-- **All 28 Comparison Videos Tracked in Git:** Compact 5-second `1152×768` 24-fps H.264 grids in [`results/videos/`](results/videos/) covering all **14 scenarios × `{1 spp, 4 spp}`**.
+- **28 comparison videos.** Each scene has a 1-spp and a 4-spp video at 24 fps. Each 2048 × 1084 grid preserves all eight 512 × 512 images at native resolution, with 30-pixel label bars. The top row shows noisy input, spatial à-trous, A-SVGF and OIDN-High. The bottom row shows NPPD, OptiX-Temporal, the fine-tuned model and the high-spp reference. [Videos](results/videos/)
 
 ## Repository Structure
 
@@ -34,6 +38,7 @@ Research & engineering foundation for a **cross-platform, temporally stable neur
 │       ├── svgf.py                        # PyTorch CUDA/MPS SVGF (2017) & A-SVGF (2018)
 │       ├── temporal_oidn.py               # Motion-compensated variance-clamped T-OIDN
 │       └── nppd_wrapper.py                # Pretrained NPPD (15M ConvUNet & 30M ConvUNeXt)
+├── temporal_denoiser/                     # Model, training scripts, documentation and run records
 ├── scripts/
 │   ├── verify_renderer.py                 # Analytical MV verification & GPU speed benchmark
 │   ├── verify_metrics.py                  # Unit tests for spatial & temporal metrics
@@ -49,8 +54,9 @@ Research & engineering foundation for a **cross-platform, temporally stable neur
 ├── data/                                  # Gitignored datasets (test: 14x120f ~20GB; train_rtx3090: 286x32f ~88-91GB)
 └── results/
     ├── baseline_benchmark.csv / .json     # Full 14-scenario x 9-method x 2-spp (252 rows) benchmark table
+    ├── weights/                           # Frozen base and selected fine-tune
     ├── figures/                           # 7 diagnostic plots & failure-mode crop sheets
-    └── videos/                            # 28 compact 5s 24-fps H.264 comparison MP4s (14 x {1spp, 4spp}, 157 MB)
+    └── videos/                            # 28 native-panel 5s 24-fps H.264 comparison MP4s (14 x {1spp, 4spp})
 ```
 
 ## Quick Start (macOS Apple Silicon or Linux RTX 3090)
@@ -71,5 +77,7 @@ Reproduce full 14-scenario (120-frame @ 24 fps) benchmark & visuals:
 ```bash
 .venv/bin/python scripts/generate_test_suite.py --frames 120
 .venv/bin/python scripts/run_benchmarks.py --spps 1 4
-.venv/bin/python scripts/generate_visuals.py
+PYTHONPATH=. .venv/bin/python scripts/generate_visuals.py --overwrite
 ```
+
+To rerender just the comparison videos from the existing ray data on the compute server, run `PYTHONPATH=. .venv/bin/python scripts/generate_visuals.py --videos-only --overwrite`. The CSV, JSON and aggregate plots report the original eight-baseline benchmark.

@@ -62,7 +62,25 @@ Each sequence contains **120 unique, non-looped frames (`5s @ 24 fps`) @ `512×5
 | `13_moving_hair_strands` | `path` | 768 | 1492.2 | 4041.3s | Non-rigid wind-swaying `bsplinecurve` hair + analytical non-rigid MVs |
 | `14_realistic_face_sss` | `volpath` | 1024 | 1477.0 | 4602.6s | Realistic Lee Perry-Smith head scan: pore normal map + dermal SSS |
 
-*All 28 benchmark comparison videos (`14 scenarios × {1 spp, 4 spp}`, 120f @ 24 fps, `157 MB` total) are rendered into `results/videos/`.*
+The 28 comparison videos cover all 14 test scenes at 1 and 4 spp. Each has 120 synchronized frames at 24 fps and shares one reference-derived exposure across the eight panels. The H.264 encodes use CRF 13, matching the six-way previews. Each 2048 × 1084 frame holds eight native 512 × 512 images and two 30-pixel label bars. A player that fits the full grid to a smaller window scales it during playback. [Watch the comparisons](../results/videos/)
+
+| Row | Column 1 | Column 2 | Column 3 | Column 4 |
+|---|---|---|---|---|
+| Top | Noisy input | Spatial à-trous | A-SVGF | OIDN-High |
+| Bottom | NPPD-Small (1 spp) or NPPD-Large (4 spp) | OptiX-Temporal | Fine-tuned temporal denoiser | High-spp reference |
+
+The NPPD panel uses the authors' pretrained weights. At 4 spp the benchmark passes four separate radiance samples and repeats each pixel's albedo, normal and depth across them, since the archive stores one geometry guide per pixel. The published encoder takes per-sample radiance and geometry before averaging the features. At 1 spp the distinction between one radiance sample and its mean disappears. The numerical table reports both NPPD variants at both budgets. At 4 spp Small has a slightly better mean HDR-FLIP than the Large variant shown in the videos. [NPPD paper, §5.1](https://balint.io/nppd/nppd_paper.pdf#page=5) · [Benchmark wrapper](../src/baselines/nppd_wrapper.py)
+
+The second and third panels are hand-coded. The spatial filter adapts edge-avoiding à-trous filtering to the archived color, albedo, normal and depth passes. It demodulates by guarded albedo, estimates illumination variance in a 5 × 5 neighborhood and filters at pixel spacings of 1, 2, 4 and 8. Normal and depth differences limit mixing across surfaces. It starts fresh each frame. The project's A-SVGF adaptation compares 9 × 9 smoothed current and reprojected luminance to estimate a temporal gradient. The published method estimates its gradient by resampling shading in the renderer. [Edge-Avoiding À-Trous Wavelet Transform](https://diglib.eg.org/server/api/core/bitstreams/577ad3dc-c7f5-467b-8dce-30e7b5a1f645/content) · [Adaptive Temporal Filtering](https://momentsingraphics.de/Media/HPG2018/Schied2018-AdaptiveTemporalFiltering.pdf)
+
+We chose one spatial configuration for both sample budgets by mean HDR-FLIP. From each of the 11 training-scene families, we used the lower-numbered held-out seed for selection and the other for confirmation. Both sets use frames 2 and 6 (zero-based) of fixed 128 × 128 crops, with equal weight per scene and SPP. The sweep compared 12 wavelet settings and two bandwidths for log-HDR non-local means. Four passes with luminance bandwidth 24 scored lowest on selection (0.21182). The table shows confirmation scores. The 14 test scenes were reserved for the videos. [Reproduce the sweep](../scripts/compare_spatial_filters.py) · [Non-local means](https://www.ipol.im/pub/art/2011/bcm_nlm/)
+
+| Confirmation HDR-FLIP (lower is better) | 1 spp | 4 spp | Mean |
+|---|---:|---:|---:|
+| Noisy input | 0.54667 | 0.35537 | 0.45102 |
+| Non-local means, selected bandwidth | 0.44372 | 0.27921 | 0.36147 |
+| Spatial à-trous, selected setting | 0.25027 | 0.21845 | 0.23436 |
+
 
 ### 3.2 Zero-Overlap 11-Archetype RTX 3090 Training Generator (`train_generator.py`)
 - **Strict Zero Test-Mesh Overlap:** Training uses **5 distinct normalized open-source sculpts** (`stanford-bunny.obj`, `armadillo.obj`, `spot.obj`, `max-planck.obj`, `nefertiti.obj`), **4 held-out Mitsuba 3 production scenes** (`car2`, `coffee`, `spaceship`, `volumetric-caustic`), and **6 CC0 Poly Haven 1k EXR HDRIs** (`forest_slope`, `kiara_1_dawn`, `kloofendal_48d_partly_cloudy_puresky`, `modern_buildings_2`, `studio_small_08`, `venice_sunset`). All benchmark assets (`veach-ajar`, Stanford Dragon, `straight-hair`, `lpshead.obj`) are strictly held out (`grep` verified zero overlap).
@@ -134,4 +152,4 @@ Each sequence contains **120 unique, non-looped frames (`5s @ 24 fps`) @ `512×5
 3. **Static & Wind-Swaying Hair (`10`, `13`):** `OIDN-High` (`0.236 / 0.246`), `SVGF` (`0.244 / 0.254`), `A-SVGF`, and `T-OIDN` leave severe grain & boiling across thin strands (`3.94–5.40 JOD`); `OptiX-Temporal` & `NPPD-Small` jump to `6.60–6.68 JOD` (`0.122–0.129` FLIP), with `OptiX-Temporal` smearing fine strand crispness and `NPPD-Small` retaining better texture.
 4. **Subsurface Scattering (`09` & `14` LPS Head):** `SVGF` & `A-SVGF` create bright error halos on `09` jade/rose spheres (`5.97 / 6.47 JOD`) due to normal/depth edge-stopping and zero-diffuse demodulation; on realistic human face skin (`14`), fine facial stubble/chin and warm backlit ear SSS remain the dominant residual HDR-FLIP error region (`NPPD-Small` leads spatial FLIP at `0.095`, `OptiX-Temporal` leads `FovVideoVDP` at `8.37 JOD`).
 5. **Glossy Parallax & Frosted Translucency (`04`, `11`, `08`):** `SVGF` & `A-SVGF` suffer severe smear errors (`0.207 / 0.152` on `04`, `0.171 / 0.135` on `11`, `0.374 / 0.449` on `08` `veach-ajar`) and multi-order RelMSE spikes because surface MVs disagree with reflected/transmitted motion.
-6. **1-spp Generalization Gap (`NPPD-Large`):** `NPPD-Large` (`8 spp` ckpt) collapses out-of-distribution at `1 spp` (`0.3440 HDR-FLIP, 4.150 JOD`), whereas even `NPPD-Small` still leaves clear room on `08`, `12`, `10`, and `13` (`6.0–6.7 JOD`) — and requires raw 1-spp per-sample rays that standard Cycles animations do not emit.
+6. **1-spp Generalization Gap (`NPPD-Large`).** At `1 spp`, the Large checkpoint trained at `8 spp` reached `0.3440 HDR-FLIP` and `4.150 JOD`. The Small variant performed better overall, with scores of `6.0–6.7 JOD` on scenes `08`, `12`, `10`, and `13`. At this sample budget the benchmark feeds the noisy pixel directly into NPPD's sample encoder.

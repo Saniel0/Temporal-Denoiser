@@ -2,6 +2,7 @@
 from .base import BaseDenoiser
 from .oidn_wrapper import OIDNDenoiser
 from .svgf import ASVGFDenoiser, SVGFDenoiser
+from .spatial_atrous import SpatialAtrousDenoiser
 from .temporal_oidn import TemporalOIDNDenoiser
 from .nppd_wrapper import NPPDDenoiser
 
@@ -15,6 +16,7 @@ __all__ = [
     "OIDNDenoiser",
     "SVGFDenoiser",
     "ASVGFDenoiser",
+    "SpatialAtrousDenoiser",
     "TemporalOIDNDenoiser",
     "NPPDDenoiser",
     "OptiXTemporalDenoiser",

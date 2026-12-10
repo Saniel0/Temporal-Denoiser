@@ -1,0 +1,12 @@
+{
+  "seconds": 49.41699417500058,
+  "samples": 60,
+  "gpu_mean": 78.1,
+  "gpu_median": 96.0,
+  "power_W": 235.49283333333332,
+  "max_used_MiB": 15438.0,
+  "process_disk_read_MiB_s": 0.02031500026984367,
+  "process_cpu_cores": 1.0652205962504675,
+  "seconds_per_update_225_to_250": 0.728,
+  "seconds_per_update_75_to_200_before": 1.4552000000000003
+}

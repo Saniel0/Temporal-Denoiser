@@ -15,3 +15,12 @@ __pycache__/
 *.zip
 *.so
 *.dylib
+!/results/weights/temporal_base.ckpt
+!/results/weights/temporal_finetuned.ckpt
+/temporal_denoiser/cache/
+/temporal_denoiser/runs/**/*.log
+/temporal_denoiser/runs/**/*.lock
+/temporal_denoiser/runs/**/*.partial
+/temporal_denoiser/runs/**/*.onnx
+/temporal_denoiser/runs/**/*.mp4
+/results/videos/*.partial.mp4

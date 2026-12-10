@@ -1,0 +1,24 @@
+{
+  "steps": 3600,
+  "crop": 160,
+  "seed": 8311,
+  "pair_strength": 1.0,
+  "lr_temporal": 0.0001,
+  "lr_prior": 4e-06,
+  "clip_length": 16,
+  "parent_sha256": "ee8aa2c6d485d27e490d8f138685e2387f458281e149372536e4dd8bebba9c85",
+  "weights": [
+    1.0,
+    0.5,
+    0.18,
+    0.3,
+    0.35,
+    0.75,
+    0.5,
+    0.35,
+    0.55,
+    0.8,
+    0.0
+  ],
+  "split_sha256": "b9047922a8c349c5fe37b31679f036b208c3d85684ab5a3ec3d4b005470ca223"
+}

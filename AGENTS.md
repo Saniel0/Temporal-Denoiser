@@ -1,6 +1,6 @@
 # AGENTS.md — AI Agent Onboarding & Technical Rules
 
-This repository implements **Stages 1–3** of a **temporally stable neural denoiser for Monte Carlo ray-traced HDR image sequences (`1–8 spp`)** (NOT camera sensor noise). Every future agent or LLM session should read this file together with `docs/ARCHITECTURE_AND_HANDOFF.md` before modifying code or training models.
+This repository implements **Stages 1–4** of a **temporally stable neural denoiser for Monte Carlo ray-traced HDR image sequences (`1–8 spp`)** (NOT camera sensor noise). Every future agent or LLM session should read this file together with `docs/ARCHITECTURE_AND_HANDOFF.md` before modifying code or training models.
 
 ---
 
@@ -21,10 +21,12 @@ This repository implements **Stages 1–3** of a **temporally stable neural deno
   - **NEVER** commit or write SSH credentials/passwords into any file in the repo or docs.
   - Keep `.npz` datasets, Mitsuba scenes/meshes/HDRIs, `results/cache/`, `.venv/`, and raw logs on the RTX 3090 server (never copy multi-GB datasets or benchmark MP4s to local laptops).
 - **Repository Layout & Tracked Artifacts:**
-  - **Tracked:** `AGENTS.md`, `README.md`, `docs/*.md`, `src/`, `scripts/`, `results/baseline_benchmark.{csv,json}`, `results/figures/` (7 PNGs), and `results/videos/` (28 compact 5s 24-fps H.264 MP4s, `157 MB` total).
+  - **Tracked:** `AGENTS.md`, `README.md`, `docs/*.md`, `src/`, `scripts/`, `results/baseline_benchmark.{csv,json}`, `results/figures/` (7 PNGs), the model workspace in `temporal_denoiser/`, the two release checkpoints in `results/weights/`, and 28 comparison MP4s in `results/videos/`.
   - **Gitignored:** `data/` (`data/test/` ~20 GB, `data/train_rtx3090/` ~88–91 GB), `assets/`, `third_party/`, `results/cache/`, `.venv/`, `*.npz`, `*.so`.
 
 ---
+
+Both training stages and their run records live under `temporal_denoiser/`. Keep working checkpoints, preview videos and derived caches on the server. Publish the frozen base and validation-selected fine-tune under `results/weights/`. See [model workspace](temporal_denoiser/README.md).
 
 ## 3. Documentation Map
 
@@ -62,6 +64,7 @@ This repository implements **Stages 1–3** of a **temporally stable neural deno
 
 ## 5. Current Project Status & Essential Commands
 
+- **Stage 4 release:** The frozen first-stage model and the validation-selected fine-tune are in `results/weights/`. The 28 public videos show a 2 × 4 grid with the manual spatial à-trous and temporal A-SVGF baselines in the first row and the fine-tuned model beside the reference in the second row. See [training and inference](temporal_denoiser/README.md).
 - **Completed:** Stage 1 definition, Stage 2 8-baseline evaluation across **14 unique non-looped 120-frame (`512×512`) test scenarios (`252` benchmark rows)**, **7** diagnostic PNGs, and **28** H.264 comparison videos (`results/videos/`).
 - **Training Dataset (`data/train_rtx3090/`):** **286 × 32-frame `@ 384×384`** sequences (`26 × 11` zero-overlap archetypes, constant `1024 spp` `multijitter` QMC reference + `samples_8spp` + `color_4spp_qmc`, `~88–91 GB` total to remain 100% RAM-resident in `128 GB` DDR4), featuring **4 camera speed tiers** (`slow`, `medium`, `fast`, `whip_fast`), **8 acceleration/deceleration & exact zero-motion hold profiles** (`linear`, `ease_in_out`, `ease_in`, `ease_out`, `burst_brake`, `hold_then_move`, `move_then_hold`, `move_pause_move`), and independent object/light motion curves. Generated safely/resumably via 4 GPU shards:
   ```bash

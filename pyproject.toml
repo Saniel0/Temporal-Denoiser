@@ -1,7 +1,7 @@
 [project]
 name = "temporal-mc-denoiser"
 version = "0.1.0"
-description = "Temporally stable neural denoiser for Monte Carlo ray tracing — Stages 1-3: Definition, SOTA Survey, Datasets & Baseline Benchmarks"
+description = "Recurrent denoising of Monte Carlo ray-traced sequences, with training tools and baseline comparisons"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "torch>=2.5.0",
@@ -25,4 +25,5 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src"]
+packages = ["src", "temporal_denoiser"]
+exclude = ["temporal_denoiser/runs", "temporal_denoiser/cache"]

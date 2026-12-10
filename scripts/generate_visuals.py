@@ -1,13 +1,11 @@
 """Generate publication-quality benchmark plots, failure-mode crop sheets, and MP4 videos."""
 from __future__ import annotations
 
-import csv
 import argparse
-from concurrent.futures import ProcessPoolExecutor
 import csv
-import os
-import shutil
-import subprocess
+import multiprocessing
+from concurrent.futures import ProcessPoolExecutor
+from contextlib import nullcontext
 from pathlib import Path
 
 import flip_evaluator
@@ -15,9 +13,13 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from PIL import Image, ImageDraw
+import torch
 
-from src.metrics.evaluator import hdr_to_srgb
+from src.baselines import ASVGFDenoiser, NPPDDenoiser, OIDNDenoiser, OptiXTemporalDenoiser, SpatialAtrousDenoiser
+from src.data.dataset import load_sequence_npz
+from src.metrics.evaluator import auto_exposure_for_reference, hdr_to_srgb
+from temporal_denoiser.inference import Stage4Denoiser
+from temporal_denoiser.scripts.preview_stage4 import encode
 
 METHODS_ORDER = ["Noisy", "OIDN-2.5-Fast", "OIDN-2.5-High", "SVGF", "A-SVGF", "T-OIDN", "OptiX-Temporal", "NPPD-Small", "NPPD-Large"]
 METHOD_COLORS = {
@@ -222,83 +224,48 @@ def _render_crop_sheet(
     plt.close(fig)
 
 
-def _encode_one_video(task: tuple[Path, Path, str, bool]) -> None:
-    """Render 3x2 labeled 24-fps comparison MP4 via preloaded arrays + raw ffmpeg pipe."""
-    cf, vid_dir, ffmpeg_bin, overwrite = task
-    stem = cf.stem
-    is_1spp = stem.endswith("_1spp")
-    out_mp4 = vid_dir / f"{stem}.mp4"
-    if out_mp4.exists() and not overwrite and out_mp4.stat().st_size > 100_000:
-        print(f"  Skipping existing video -> {out_mp4} ({out_mp4.stat().st_size / (1024 * 1024):.1f} MB)")
+def _encode_one_video(task: tuple[Path, int, Path, Path, bool]) -> None:
+    scene, spp, cache_dir, video_dir, overwrite = task
+    out = video_dir / f"{scene.stem}_{spp}spp.mp4"
+    if not overwrite and out.is_file() and out.stat().st_size > 100_000:
         return
-
-    grid_methods = [
-        ("pred_Noisy", "Noisy 1spp" if is_1spp else "Noisy 4spp"),
-        ("pred_OIDN_2_5_High", "OIDN-High"),
-        ("pred_A_SVGF", "A-SVGF"),
-        ("pred_OptiX_Temporal", "OptiX-Temporal"),
-        ("pred_NPPD_Small" if is_1spp else "pred_NPPD_Large", "NPPD-Small" if is_1spp else "NPPD-Large"),
-        ("reference", "Reference"),
+    seq = load_sequence_npz(scene, spp=spp)
+    exposure = auto_exposure_for_reference(seq["reference"])
+    device = "cpu"
+    if torch.cuda.is_available():
+        device = "cuda"
+    elif torch.backends.mps.is_available():
+        device = "mps"
+    model = Stage4Denoiser("results/weights/temporal_finetuned.ckpt", device)
+    prediction = model.denoise_sequence(seq)
+    variant = "small_2_spp" if spp == 1 else "large_8_spp"
+    nppd_name = "NPPD-Small" if spp == 1 else "NPPD-Large"
+    methods = [
+        ("OIDN-High", "pred_OIDN_2_5_High", lambda: OIDNDenoiser(quality="high").denoise_sequence(seq)),
+        ("A-SVGF", "pred_A_SVGF", lambda: ASVGFDenoiser().denoise_sequence(seq)),
+        ("OptiX-Temporal", "pred_OptiX_Temporal", lambda: OptiXTemporalDenoiser().denoise_sequence(seq)),
+        (nppd_name, "pred_" + nppd_name.replace("-", "_"),
+         lambda: NPPDDenoiser(variant=variant).denoise_sequence(seq, spp=spp)),
     ]
-    with np.load(cf) as d:
-        grid_methods = [
-            (k, lbl) if k in d.files else ("pred_SVGF", "SVGF")
-            for k, lbl in grid_methods
-        ]
-        exp = float(d["exposure"][0])
-        # Preload each method array once (eliminates T x redundant zlib decompression!)
-        arrays = {k: d[k].astype(np.float32) for k, _ in grid_methods}
+    baseline = {}
+    cache_file = cache_dir / f"{out.stem}.npz"
+    cached_predictions = np.load(cache_file, allow_pickle=False) if cache_file.is_file() else nullcontext({})
+    with cached_predictions as cache:
+        for label, key, run in methods:
+            baseline[label] = cache[key] if key in cache else run()
 
-    T = next(iter(arrays.values())).shape[0]
-    tile_w, tile_h = 384, 384
-    canvas_w, canvas_h = tile_w * 3, tile_h * 2
-    proc = subprocess.Popen(
-        [
-            ffmpeg_bin,
-            "-y",
-            "-f",
-            "rawvideo",
-            "-pix_fmt",
-            "rgb24",
-            "-s",
-            f"{canvas_w}x{canvas_h}",
-            "-r",
-            "24",
-            "-i",
-            "-",
-            "-c:v",
-            "libx264",
-            "-pix_fmt",
-            "yuv420p",
-            "-crf",
-            "23",
-            "-threads",
-            "4",
-            str(out_mp4),
-        ],
-        stdin=subprocess.PIPE,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    assert proc.stdin is not None
-    try:
-        for t in range(T):
-            canvas = Image.new("RGB", (canvas_w, canvas_h), (20, 20, 20))
-            draw = ImageDraw.Draw(canvas)
-            for idx, (key, label) in enumerate(grid_methods):
-                srgb = (hdr_to_srgb(arrays[key][t], exposure=exp) * 255.0).clip(0, 255).astype(np.uint8)
-                im = Image.fromarray(srgb).resize((tile_w, tile_h), Image.Resampling.BILINEAR)
-                rx, ry = (idx % 3) * tile_w, (idx // 3) * tile_h
-                canvas.paste(im, (rx, ry))
-                draw.rectangle([rx + 6, ry + 6, rx + 148, ry + 28], fill=(0, 0, 0))
-                draw.text((rx + 12, ry + 10), f"{label} (f={t:02d})", fill=(255, 255, 255))
-            proc.stdin.write(canvas.tobytes())
-        proc.stdin.close()
-    finally:
-        rc = proc.wait()
-        if rc != 0:
-            raise RuntimeError(f"ffmpeg exited with code {rc} for {out_mp4}")
-    print(f"  Saved video -> {out_mp4} ({out_mp4.stat().st_size / (1024 * 1024):.1f} MB)")
+    panels = [
+        (f"Noisy input  |  {spp} spp", seq["color"]),
+        (SpatialAtrousDenoiser.name, SpatialAtrousDenoiser(device=device).denoise_sequence(seq)),
+        ("A-SVGF", baseline["A-SVGF"]),
+        ("OIDN-High", baseline["OIDN-High"]),
+        (nppd_name, baseline[nppd_name]),
+        ("OptiX-Temporal", baseline["OptiX-Temporal"]),
+        ("Temporal denoiser  |  fine-tuned", prediction),
+        ("Reference", seq["reference"]),
+    ]
+    encode(out, panels, exposure, crf=13, columns=4)
+    print(f"Saved {out}", flush=True)
 
 
 def generate_crop_sheets_and_videos(
@@ -307,6 +274,8 @@ def generate_crop_sheets_and_videos(
     vid_dir: Path,
     videos_only: bool = False,
     overwrite_videos: bool = False,
+    data_dir: Path = Path("data/test"),
+    video_workers: int = 2,
 ) -> None:
     vid_dir.mkdir(parents=True, exist_ok=True)
     if not videos_only:
@@ -376,12 +345,14 @@ def generate_crop_sheets_and_videos(
                 fig.savefig(fig_dir / "moving_light_temporal_diff.png", bbox_inches="tight")
                 plt.close(fig)
 
-    import imageio_ffmpeg
-    ffmpeg_bin = shutil.which("ffmpeg") or imageio_ffmpeg.get_ffmpeg_exe()
-    cache_files = sorted(cache_dir.glob("*.npz"))
-    tasks = [(cf, vid_dir, ffmpeg_bin, overwrite_videos) for cf in cache_files]
-    n_workers = min(12, max(1, os.cpu_count() or 4), len(tasks))
-    with ProcessPoolExecutor(max_workers=n_workers) as pool:
+    scenes = sorted(data_dir.glob("*.npz"))
+    if not scenes:
+        raise FileNotFoundError(f"No test archives in {data_dir}")
+    tasks = [(scene, spp, cache_dir, vid_dir, overwrite_videos) for scene in scenes for spp in (1, 4)]
+    if video_workers < 1:
+        raise ValueError("video_workers must be positive")
+    with ProcessPoolExecutor(max_workers=min(video_workers, len(tasks)),
+                             mp_context=multiprocessing.get_context("spawn")) as pool:
         list(pool.map(_encode_one_video, tasks))
 
 
@@ -389,6 +360,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--videos-only", action="store_true")
     parser.add_argument("--overwrite", action="store_true")
+    parser.add_argument("--data-dir", type=Path, default=Path("data/test"))
+    parser.add_argument("--video-workers", type=int, default=2, help="Concurrent inference and encoding processes")
     args = parser.parse_args()
 
     out_dir = Path("results")
@@ -405,6 +378,8 @@ def main():
         vid_dir,
         videos_only=args.videos_only,
         overwrite_videos=args.overwrite,
+        data_dir=args.data_dir,
+        video_workers=args.video_workers,
     )
     print(f"Generated all diagnostic figures in {fig_dir} and videos in {vid_dir}")
 
