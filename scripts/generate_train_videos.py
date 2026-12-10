@@ -42,6 +42,18 @@ def _read_meta(npz_path: Path) -> dict:
         return {}
 
 
+def _format_ref_label(ref_spp: int | None) -> str:
+    if not ref_spp:
+        return "Reference (QMC)"
+    spp = int(ref_spp)
+    if spp > 256 and spp % 256 == 0:
+        return f"Reference {spp} SPP (QMC {spp // 256}x16x16)"
+    g = int(round(spp**0.5))
+    if spp <= 256 and g * g == spp:
+        return f"Reference {spp} SPP (QMC {g}x{g})"
+    return f"Reference {spp} SPP (QMC)"
+
+
 def _extract_panels(d: np.lib.npyio.NpzFile, meta: dict) -> list[tuple[str, np.ndarray]]:
     panels: list[tuple[str, np.ndarray]] = []
     files = set(d.files)
@@ -58,10 +70,9 @@ def _extract_panels(d: np.lib.npyio.NpzFile, meta: dict) -> list[tuple[str, np.n
             panels.append(("8 SPP", d["color_8spp"].astype(np.float32)))
 
     if "color_4spp_qmc" in files:
-        panels.append(("4 SPP QMC (2x2)", d["color_4spp_qmc"].astype(np.float32)))
+        panels.append(("4 SPP (QMC 2x2)", d["color_4spp_qmc"].astype(np.float32)))
 
-    ref_spp = meta.get("reference_spp")
-    ref_label = f"Reference ({ref_spp} SPP)" if ref_spp else "Reference"
+    ref_label = _format_ref_label(meta.get("reference_spp"))
     panels.append((ref_label, d["reference"].astype(np.float32)))
     return panels
 
