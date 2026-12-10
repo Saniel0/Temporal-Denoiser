@@ -50,6 +50,7 @@ This repository implements **Stages 1–3** of a **temporally stable neural deno
   - **Train-only assets** (`src/rendering/train_generator.py`): `stanford-bunny.obj`, `armadillo.obj`, `spot.obj`, `max-planck.obj`, `nefertiti.obj`, 4 held-out Mitsuba scenes (`car2`, `coffee`, `spaceship`, `volumetric-caustic`), and 6 CC0 Poly Haven 1k EXRs.
 - **Mitsuba 3 / RTX 3090 Engineering Gotchas:**
   - **Cache Isolation:** Always give parallel Dr.Jit/Mitsuba shards separate `DRJIT_CACHE_DIR` and `OPTIX_CACHE_PATH` directories (`/tmp/drjit_shard$i`, `/tmp/optix_shard$i`).
+  - **Long-Run Process Recycling:** Rendering >15 heterogeneous scenes in a single Mitsuba/Dr.Jit `cuda_ad_rgb` process can accumulate OptiX/Dr.Jit JIT state and fail with `CUDA_ERROR_ILLEGAL_ADDRESS` (`drjit-core/src/init.cpp:517`) or `optixModuleGetCompilationState 0x2363`. `scripts/rtx3090_generate_train.sh` uses `--max-seqs-per-run 6` (exit code `42`) with `dr.sync_thread()` + `dr.flush_malloc_cache()` so a supervisor restarts each shard cleanly with zero progress loss.
   - **BSDF Deduplication Bug:** Two shapes sharing identical BSDF parameters in `mi.load_dict` get merged into `object_<ptr>`, breaking `RigidAnimator.register_shape`. Give animated refractive/dielectric shapes distinct `int_ior` or BSDF values.
   - **VRAM Headroom:** References above 256 spp must use `renderer.py` chunked `256`-spp `float32` accumulation (never single-shot `>= 512` spp in Mitsuba wavefront mode).
 - **Stage 4 Blender Cycles Transferability Rules:**

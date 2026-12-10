@@ -90,7 +90,7 @@ class SequenceDenoisingDataset(Dataset):
         spp: int | tuple[int, ...] = (1, 2, 3, 4, 6, 8),
         augment: bool = True,
     ):
-        self.files = sorted(Path(data_dir).glob("*.npz"))
+        self.files = [p for p in sorted(Path(data_dir).glob("*.npz")) if not p.name.startswith(".")]
         if not self.files:
             raise FileNotFoundError(f"No .npz sequences found in {data_dir}")
         self.clip_len = int(clip_len)

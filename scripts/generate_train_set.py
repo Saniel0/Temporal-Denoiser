@@ -3,7 +3,11 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import gc
 from pathlib import Path
+import sys
+
+import drjit as dr
 
 from src.rendering.renderer import ensure_mitsuba_variant, render_and_save_sequence
 from src.rendering.train_generator import TRAIN_ARCHETYPES, build_random_training_scene
@@ -26,6 +30,12 @@ def main():
     parser.add_argument("--save-8spp-samples", action="store_true", help="Store all 8 independent 1-spp buffers per frame")
     parser.add_argument("--include-4spp-qmc", action="store_true", help="Store an extra correlated 4-spp QMC pass per frame")
     parser.add_argument("--archetype", type=str, default=None, choices=TRAIN_ARCHETYPES)
+    parser.add_argument(
+        "--max-seqs-per-run",
+        type=int,
+        default=0,
+        help="Cleanly flush writes and exit(42) after N new renders so supervisor can recycle Dr.Jit/OptiX state",
+    )
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()
 
@@ -39,7 +49,9 @@ def main():
         if (args.start_idx + i) % max(1, args.num_shards) == args.shard_id
     ]
     pending = []
-    with ThreadPoolExecutor(max_workers=4) as io_pool:
+    rendered_count = 0
+    more_remaining = False
+    with ThreadPoolExecutor(max_workers=2) as io_pool:
         for pos, idx in enumerate(indices, start=1):
             name = f"{args.prefix}_{idx:03d}"
             npz_file = args.out_dir / f"{name}.npz"
@@ -76,9 +88,39 @@ def main():
                 async_executor=io_pool,
             )
             pending.append((name, fut))
+
+            still_pending = []
+            for p_name, p_fut in pending:
+                if p_fut.done():
+                    path = p_fut.result()
+                    print(f"  Saved async -> {path} ({path.stat().st_size / (1024*1024):.1f} MB)")
+                else:
+                    still_pending.append((p_name, p_fut))
+            pending = still_pending
+
+            del sc, upd, custom_prev_pos_fn, rough_ov, meta
+            gc.collect()
+            dr.sync_thread()
+            dr.flush_malloc_cache()
+
+            rendered_count += 1
+            if args.max_seqs_per_run > 0 and rendered_count >= args.max_seqs_per_run:
+                for rem_idx in indices[pos:]:
+                    rem_file = args.out_dir / f"{args.prefix}_{rem_idx:03d}.npz"
+                    if args.overwrite or not rem_file.exists():
+                        more_remaining = True
+                        break
+                if more_remaining:
+                    break
+
         for name, fut in pending:
             path = fut.result()
             print(f"  Saved async -> {path} ({path.stat().st_size / (1024*1024):.1f} MB)")
+
+    if more_remaining:
+        print(f"[shard {args.shard_id}] Recycled cleanly after {rendered_count} sequences (exit 42)")
+        sys.exit(42)
+    print(f"[shard {args.shard_id}] All assigned sequences complete.")
 
 
 if __name__ == "__main__":
