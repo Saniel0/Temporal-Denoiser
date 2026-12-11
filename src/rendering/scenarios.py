@@ -1179,7 +1179,7 @@ def _gallery_ring(name, radius, tube_radius, color):
     return mesh
 
 
-def _scenario_15_kinetic_mirror_gallery(width: int, height: int, num_frames: int):
+def _scenario_15_kinetic_mirror_gallery(width: int, height: int, num_frames: int, *, load_scene=mi.load_dict):
     """A rotating armillary sculpture appears in three differently angled mirrors."""
     T = mi.ScalarTransform4f()
     sc = _box_room_dict(width, height, fov=46, cam_origin=(-1.05, 1.62, -4.85),
@@ -1213,7 +1213,7 @@ def _scenario_15_kinetic_mirror_gallery(width: int, height: int, num_frames: int
     for name, radius, tube, color in rings:
         sc[name] = _gallery_ring(name, radius, tube, color)
         rough[name] = .24
-    scene = mi.load_dict(sc)
+    scene = load_scene(sc)
     anim = RigidAnimator(mi.traverse(scene))
     for name, *_ in rings:
         anim.register_shape(name)
@@ -1273,7 +1273,7 @@ def _frosted_arch(radius, height, thickness, pose, fog, alpha):
     return mesh
 
 
-def _scenario_16_chromatic_lightwell(width: int, height: int, num_frames: int):
+def _scenario_16_chromatic_lightwell(width: int, height: int, num_frames: int, *, load_scene=mi.load_dict):
     """A chrome and glass still life with traveling colored bounce and a sweeping beam in fog."""
     T = mi.ScalarTransform4f()
     sc = _box_room_dict(
@@ -1334,7 +1334,7 @@ def _scenario_16_chromatic_lightwell(width: int, height: int, num_frames: int):
             "type": "rectangle", "to_world": window.translate([offset, 0, 0]).scale([half_width, 0.84, 1]),
             "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [1.65, 1.5, 1.32]}},
         }
-    scene = mi.load_dict(sc)
+    scene = load_scene(sc)
     # RGB values are emitted linear radiance. Short endpoint holds make lag observable.
     times = (0.0, 0.08, 0.39, 0.51, 0.88, 1.0)
     colors = np.array([amber, amber, cyan, cyan, violet, violet])

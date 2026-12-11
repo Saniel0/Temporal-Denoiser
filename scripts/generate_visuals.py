@@ -5,6 +5,7 @@ import argparse
 import csv
 import json
 import multiprocessing
+from tempfile import NamedTemporaryFile
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import nullcontext
 from pathlib import Path
@@ -17,6 +18,7 @@ import numpy as np
 
 from src.baselines import ASVGFDenoiser, NPPDDenoiser, OIDNDenoiser, OptiXTemporalDenoiser
 from src.baselines.dlss_rr import DLSSRayReconstruction
+from src.baselines.nrd_relax import NRDRelaxDenoiser
 from src.data.dataset import albedo_guide_version, compatible_prediction_cache, load_sequence_npz
 from src.metrics.evaluator import auto_exposure_for_reference, hdr_to_srgb
 from temporal_denoiser.inference import Stage4Denoiser
@@ -233,13 +235,39 @@ def _panel_labels(spp, reference_spp, reference_sampler=None):
     return [
         f"Noisy input  |  {spp} spp",
         "A-SVGF  |  Temporal  |  handcoded",
-        "OIDN-High  |  Spatial  |  3.8M params",
-        "NPPD-Small  |  Temporal  |  15.6M params",
-        "OptiX  |  Temporal  |  ~6.0M params (est.)",
-        "DLSS RR (archive)  |  Temporal  |  ~3.1M params (est.)",
-        "Fine-tuned model  |  Temporal  |  4.3M params",
+        "OIDN-High  |  Spatial  |  3.8M FP16",
+        "NRD RELAX  |  Temporal  |  handcoded",
+        "NPPD-Small  |  Temporal  |  15.6M FP32",
+        "OptiX  |  Temporal  |  ~6.0M FP16",
+        "DLSS RR  |  Temporal  |  ~3.1M FP16",
+        "DaND  |  Temporal  |  4.3M FP16",
+        "DaND-fast  |  Temporal  |  3.9M FP16",
         ref_label,
     ]
+
+
+def _comparison_prediction(cache_dir, scene, spp, method, dependencies, run):
+    """Keep the new linear HDR predictions independently of the encoded videos."""
+    if cache_dir is None:
+        return np.clip(run(), 0, 65504).astype(np.float16)
+    directory = cache_dir / "comparison_predictions" / method
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / f"{scene.stem}_{spp}spp.npz"
+    signature = np.array([(p.stat().st_size, p.stat().st_mtime_ns) for p in (scene, *dependencies)],
+                         dtype=np.int64)
+    if path.is_file():
+        with np.load(path, allow_pickle=False) as cache:
+            if np.array_equal(cache["signature"], signature):
+                return cache["prediction"]
+    prediction = np.clip(run(), 0, 65504).astype(np.float16)
+    with NamedTemporaryFile(dir=directory, suffix=".npz", delete=False) as tmp:
+        tmp_path = Path(tmp.name)
+    try:
+        np.savez(tmp_path, prediction=prediction, signature=signature)
+        tmp_path.replace(path)
+    finally:
+        tmp_path.unlink(missing_ok=True)
+    return prediction
 
 
 def _encode_one_video(task: tuple[Path, int, Path, Path, bool]) -> None:
@@ -249,14 +277,33 @@ def _encode_one_video(task: tuple[Path, int, Path, Path, bool]) -> None:
         return
     meta = json.loads(scene.with_suffix(".json").read_text())
     labels = _panel_labels(spp, meta["reference_spp"], meta.get("reference_sampler"))
-    rr = DLSSRayReconstruction()
     seq = load_sequence_npz(scene, spp=spp)
     with np.load(scene, allow_pickle=False) as archive:
         version = albedo_guide_version(archive)
         exposure = (float(archive["comparison_exposure"].item()) if "comparison_exposure" in archive
                     else auto_exposure_for_reference(seq["reference"]))
-    model = Stage4Denoiser("results/weights/temporal_finetuned.ckpt", "cuda")
+    images = comparison_images(scene, spp, seq, cache_dir, version)
+    encode(out, list(zip(labels, images, strict=True)), exposure, crf=13, columns=5)
+    print(f"Saved {out}", flush=True)
+
+
+def comparison_images(scene, spp, seq, cache_dir=None, version=None):
+    """Run the video lineup on the supplied rays. Alternate samplers bypass archive caches."""
+    rr = DLSSRayReconstruction()
+    model = Stage4Denoiser("temporal_denoiser/runs/precision01/fp16.pt", "cuda")
     prediction = model.denoise_sequence(seq)
+    fast_weights = Path("temporal_denoiser/runs/fast02/fp16.pt")
+    fast = _comparison_prediction(
+        cache_dir, scene, spp, "DaND-fast", [fast_weights, Path("temporal_denoiser/inference.py"),
+                                              Path("temporal_denoiser/model/fast_temporal.py")],
+        lambda: Stage4Denoiser(fast_weights, "cuda").denoise_sequence(seq),
+    )
+    relax = NRDRelaxDenoiser()
+    relaxed = _comparison_prediction(
+        cache_dir, scene, spp, relax.name, [relax.binary, Path("src/baselines/nrd_relax.py"),
+                                             relax.binary.with_name("libNRD.so")],
+        lambda: relax.denoise_sequence(seq),
+    )
     variant = "small_2_spp" if spp == 1 else "small_4_spp"
     methods = [
         ("OIDN-High", "pred_OIDN_2_5_High", lambda: OIDNDenoiser(quality="high").denoise_sequence(seq)),
@@ -266,19 +313,17 @@ def _encode_one_video(task: tuple[Path, int, Path, Path, bool]) -> None:
          lambda: NPPDDenoiser(variant=variant).denoise_sequence(seq, spp=spp)),
     ]
     baseline = {}
-    cache_file = cache_dir / f"{out.stem}.npz"
+    cache_file = cache_dir / f"{scene.stem}_{spp}spp.npz" if cache_dir is not None else None
     cached_predictions = (np.load(cache_file, allow_pickle=False)
-                          if compatible_prediction_cache(cache_file, version) else nullcontext({}))
+                          if cache_file is not None and compatible_prediction_cache(cache_file, version) else nullcontext({}))
     with cached_predictions as cache:
         for label, key, run in methods:
             baseline[label] = cache[key] if key in cache else run()
 
-    images = [
-        seq["color"], baseline["A-SVGF"], baseline["OIDN-High"], baseline["NPPD-Small"],
-        baseline["OptiX-Temporal"], rr.denoise_sequence(seq), prediction, seq["reference"],
+    return [
+        seq["color"], baseline["A-SVGF"], baseline["OIDN-High"], relaxed, baseline["NPPD-Small"],
+        baseline["OptiX-Temporal"], rr.denoise_sequence(seq), prediction, fast, seq["reference"],
     ]
-    encode(out, list(zip(labels, images, strict=True)), exposure, crf=13, columns=4)
-    print(f"Saved {out}", flush=True)
 
 
 def generate_crop_sheets_and_videos(

@@ -8,7 +8,7 @@ import tempfile
 from pathlib import Path
 
 from src.baselines.nppd_wrapper import NPPDDenoiser
-from temporal_denoiser.model.temporal_filter import TemporalFilter
+from temporal_denoiser.inference import Stage4Denoiser
 from temporal_denoiser.scripts.import_stage4_prior import read_tza
 
 
@@ -92,7 +92,9 @@ def main():
         estimate_rr_parameters()
     oidn = read_tza(Path("third_party/oidn-weights/rt_hdr_calb_cnrm_large.tza"))
     print("OIDN-High", sum(weight.numel() for weight in oidn.values()))
-    print("Fine-tuned model", sum(p.numel() for p in TemporalFilter(with_prior=True).parameters()))
+    for weights in ("temporal_denoiser/runs/precision01/fp16.pt", "temporal_denoiser/runs/fast02/fp16.pt"):
+        denoiser = Stage4Denoiser(weights, "cpu")
+        print(denoiser.name, sum(p.numel() for p in denoiser.model.parameters()))
     for name in ("small_2_spp", "small_4_spp", "large_8_spp"):
         model = NPPDDenoiser(name, device="cpu")
         count = sum(p.numel() for m in (model.encoder, model.weight_predictor) for p in m.parameters())

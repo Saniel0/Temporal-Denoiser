@@ -10,7 +10,7 @@ from temporal_denoiser.model.precision import inference_model
 
 
 class Stage4Denoiser(BaseDenoiser):
-    name = "Stage4"
+    name = "DaND"
 
     def __init__(
         self,
@@ -21,6 +21,8 @@ class Stage4Denoiser(BaseDenoiser):
     ):
         self.device = torch.device(device)
         checkpoint = torch.load(weights, map_location="cpu", weights_only=True)
+        if checkpoint.get("architecture") == "fast_temporal_v1":
+            self.name = "DaND-fast"
         self.model = inference_model(
             checkpoint,
             self.device,

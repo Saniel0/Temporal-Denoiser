@@ -67,14 +67,14 @@ Each test sequence contains 120 non-looped frames at 512 × 512 with a 1,024-spp
 
 During frames 0–58 of the 120-frame sequence, the camera and exhibit stay fixed while the colored strip travels along its recess and the spotlight pans. Changes in the exhibit during this interval test temporal lag and boiling at zero surface motion. The cyan interval includes light movement at constant hue. The camera then slides sideways as the wall wash turns violet, exposing different parts of the copper sphere through and around the glass. Frames 109–119 hold both lighting and camera still for a final stability check. Compare lighting phases at one fixed exposure.
 
-The 32 standard comparison videos in `results/videos/` on the compute server cover scenes 01–16 at 1 and 4 spp. Each 2048 × 1084 frame holds eight native 512 × 512 panels and two 30-pixel label bars. The generator encodes both sample counts at CRF 13 from linear HDR inputs and a fixed exposure per scene. It reuses compatible HDR baseline predictions when available. [Video generation instructions](../README.md)
+The 32 standard comparison videos in `results/videos/` on the compute server cover scenes 01–16 at 1 and 4 spp. Each 2560 × 1084 frame holds ten native 512 × 512 panels and two 30-pixel label bars. The generator encodes both sample counts at CRF 13 from linear HDR inputs and a fixed exposure per scene. It reuses compatible HDR baseline predictions when available. [Video generation instructions](../README.md)
 
-| Row | Column 1 | Column 2 | Column 3 | Column 4 |
-|---|---|---|---|---|
-| Top | Noisy input | A-SVGF | OIDN-High | NPPD-Small |
-| Bottom | OptiX-Temporal | DLSS RR (archive guides) | Fine-tuned temporal denoiser | 1,024-spp reference |
+| Row | Column 1 | Column 2 | Column 3 | Column 4 | Column 5 |
+|---|---|---|---|---|---|
+| Top | Noisy input | A-SVGF | OIDN-High | NRD RELAX | NPPD-Small |
+| Bottom | OptiX-Temporal | DLSS RR | DaND | DaND-fast | 1,024-spp reference |
 
-The headers show rounded counts of learned weights and biases. OIDN-High uses the 3.8M-parameter large HDR network for clean albedo and normal guides. NPPD-Small has 15.6M parameters and the released fine-tune has 4.3M. A-SVGF is handcoded. [Parameter count script](../scripts/count_video_parameters.py) · [Intel’s network selection](https://github.com/RenderKit/oidn/blob/v2.5.1/core/unet_filter.cpp)
+Neural panel headers show rounded counts of learned weights and biases and their parameter formats. OIDN-High uses the 3.8M-parameter large HDR network for clean albedo and normal guides. NPPD-Small uses 15.6M FP32 parameters. DaND uses the 4.3M FP16 release from `temporal_denoiser/runs/precision01/fp16.pt`. DaND-fast uses the selected 3.9M FP16 fast02 checkpoint. A-SVGF and RELAX are handcoded. [Parameter count script](../scripts/count_video_parameters.py) · [Intel’s network selection](https://github.com/RenderKit/oidn/blob/v2.5.1/core/unet_filter.cpp)
 
 **DLSS RR is estimated at about 3.1M parameters for this RTX 3090 configuration.** The CUDA profiler recorded 17 host-to-device uploads totaling 6,281,408 bytes when NGX created the native-resolution feature, before it received any frame data. The same 17 sizes appeared at 256 × 256 and 512 × 512. The larger payloads contain predominantly small, signed values consistent with FP16 coefficients. At two bytes per scalar the payload holds about 3.14M FP16 equivalents. Padding, constants, shared weights and coefficients stored elsewhere can change the number of unique learned parameters. This estimate applies to the driver’s default RR preset in `libnvidia-ngx-builtin-dlssd.so.310.9.0`. Reproduce the transfer measurement with `PYTHONPATH=. .venv/bin/python scripts/count_video_parameters.py --dlss-rr`. [Archive inputs and RR limitations](02_sota_survey.md#running-ray-reconstruction-on-the-archived-sequences)
 
@@ -89,7 +89,7 @@ The authors released Small checkpoints trained at 2 and 4 spp and Large checkpoi
 | NPPD-Small | 0.1924 | 0.05574 |
 | NPPD-Large | 0.1857 | 0.05632 |
 | OptiX-Temporal | 0.3026 | 0.05549 |
-| Fine-tuned model | 0.2266 | 0.05502 |
+| DaND (FP32 fine-tune) | 0.2266 | 0.05502 |
 
 As a 4-spp inference check, we ran the authors’ recurrent step and Noisebase guide transformations across all 120 lightwell frames using the archived guides. Compared with the cached float16 predictions, mean absolute RGB differences divided by mean output radiance were 0.0196% for Small and 0.0186% for Large.
 
@@ -109,10 +109,77 @@ We chose one spatial configuration for both sample budgets by mean HDR-FLIP. Fro
 | Non-local means, selected bandwidth | 0.44372 | 0.27921 | 0.36147 |
 | Spatial à-trous, selected setting | 0.25027 | 0.21845 | 0.23436 |
 
+#### NRD RELAX on the test archives
+
+The Vulkan runner calls NVIDIA NRD 4.18.0 `RELAX_DIFFUSE` through the SDK’s NRI integration. The archives supply one combined HDR signal. The adapter divides it by a per-channel albedo factor (`0.02 + 0.98 × albedo`) on surfaces with a diffuse guide and restores that factor after filtering. Zero-guide surfaces use a unit factor and a separate material ID. Misses retain the input color. Specular reflections and transmission travel through the same filter as diffuse illumination. A renderer with separate lobe radiances and secondary hit distances can use a different NRD configuration. [NVIDIA NRD integration guide](https://github.com/NVIDIA-RTX/NRD/tree/v4.18.0) · [Archive adapter](../src/baselines/nrd_relax.py)
+
+The runner disables the diffuse hit-distance prepass and uses the archived world normals, linear view depth, roughness, camera matrices and backward pixel motion. It scales motion by the reciprocal width and height, clears history at each sequence start, and uses 12 frames of main history and two frames of fast history at 24 fps.
+
+Build once on Linux with a Vulkan loader and driver, C++17, CMake 3.30 or later, and Ninja. The build downloads the pinned SDK into `third_party/NRD/`. On the compute server, the local tool environment is `third_party/nrd-tools/bin` and the private Vulkan loader lives in `third_party/NRD/loader/usr/lib`.
+
+```bash
+PATH="$PWD/third_party/nrd-tools/bin:$PATH" bash scripts/build_nrd_relax.sh
+PYTHONPATH=. .venv/bin/python scripts/verify_baselines.py --nrd-only
+PYTHONPATH=. .venv/bin/python scripts/generate_visuals.py --videos-only --overwrite
+```
+
+For numerical evaluation on the current reference revision, run `PYTHONPATH=. .venv/bin/python scripts/run_benchmarks.py --methods NRD-RELAX-Archive --no-cache --out-dir results/cache/relax_metrics`. The historical benchmark tables use their original references.
+
+#### Independent sampling and STBN in the comparison videos
+
+**Dataset decision.** Use independently seeded low-spp paths for the main training and test datasets. Keep STBN as a supplementary evaluation on scenes 15 and 16. The training camera uses Mitsuba’s multijitter sampler. On each separate 1-spp render its grid contains one cell and its jitter is uniform. On the RTX 3090, its 1D and 2D draws matched the independent sampler across 3,981,312 scalar components at three seeds. Training also retains its separately rendered stratified `color_4spp_qmc` input and the high-spp multijitter references. [Training generator](../src/rendering/train_generator.py) · [Mitsuba multijitter implementation](https://github.com/mitsuba-renderer/mitsuba3/blob/v3.9.1/src/samplers/multijitter.cpp#L112-L149)
+
+The standard 1-spp video takes the first of four stored one-path renders per pixel. The 4-spp video averages all four in linear HDR. Mitsuba’s independent PCG32 sampler supplies the uniform variates with a new seed per frame and path. The path tracer still importance-samples lights, scattering directions and media. These are repeatable Monte Carlo samples. The 1,024-spp multijitter references use a separate sample stream. [Test generator](../scripts/generate_test_suite.py) · [Renderer](../src/rendering/renderer.py) · [Test loader](../src/data/dataset.py) · [Mitsuba sampler documentation](https://mitsuba.readthedocs.io/en/stable/src/generated/plugins_samplers.html#independent-sampler-independent)
+
+In scene 16 the original pass seed is `16042 + 1000 × frame + path`, with zero-based frame and path indices. On the CUDA backend the pixel index is `512 × y + x`. Mitsuba applies four rounds of TEA to the pass seed and pixel index to produce the initial PCG state and stream. Two successive uniform draws jitter the perspective camera ray inside the pixel. The film uses a box filter. The volumetric path tracer (maximum depth 14) consumes subsequent draws for light sampling, BSDF and phase-function sampling, medium interactions and path termination. Once the emitter order from the original render was recovered, a fresh PCG replay reproduced every stored FP16 RGB value for all four paths at all pixels of frames 0, 64 and 119. [Mitsuba 3.9.1 seeding](https://github.com/mitsuba-renderer/mitsuba3/blob/v3.9.1/src/render/sampler.cpp#L117-L132) · [Independent sampler](https://github.com/mitsuba-renderer/mitsuba3/blob/v3.9.1/src/samplers/independent.cpp#L80-L88) · [Film sampling](https://github.com/mitsuba-renderer/mitsuba3/blob/v3.9.1/src/render/integrator.cpp#L411-L434) · [Volume integrator](https://github.com/mitsuba-renderer/mitsuba3/blob/v3.9.1/src/integrators/volpath.cpp)
+
+The separate videos under `results/videos/stbn/` replay Kinetic Mirror Gallery (15) and Chromatic Lightwell (16) with the same cameras, guide buffers, 1,024-spp references, exposures, resolutions and denoiser settings. A Mitsuba sampler uses NVIDIA’s 128 × 128 × 64 scalar and two-component spatiotemporal blue-noise masks for the random numbers requested by the path integrators, including subpixel positions and scattering. Each path and sample dimension gets a fixed tile offset for 64 frames, then a different offset on wrap. A second translated lookup fills the low eight bits of each variate. At 4 spp, four paths with distinct offsets are averaged. This represents one STBN construction. [Pinned NVIDIA STBN masks](https://github.com/NVIDIA-RTX/STBN/tree/48b2839e4d8b7f0202ac72c6b0ae720d235a5b8b) · [Sampler](../src/rendering/stbn_sampler.cpp)
+
+Both samplers also ran on the same live scene instance because rebuilding a Mitsuba scene can change its emitter order even with the same seed. The results distinguish the original archive, the newly rendered independent control and STBN. Use the latter two for the sampler comparison. Scores use linear HDR predictions before tonemapping and H.264 compression. HDR-FLIP uses eight frames, spaced 16 apart. Motion-compensated temporal error (`tWarp_gt`) uses all 119 frame pairs and excludes disocclusions. Log-L1 uses all 120 frames and reference-relative flicker uses 118 frame triplets. At 4 spp NPPD receives the four individual ray colors while the other denoisers receive their average. [Measurements for all eight denoisers and the noisy input](../results/stbn_scene15_16.csv)
+
+We checked the CUDA sampler inside a render by reconstructing expected camera directions and subsequent sample dimensions directly from the published PNGs. All four paths on frames 0, 1, 63, 64 and 119 matched exactly, including samples inside a loop with different path lengths per pixel. Over one full 64-frame cycle, the horizontal camera offset put 0.26% of its spatial power below 12 cycles per 128 pixels under STBN versus 2.65% under PCG. The corresponding temporal power in frequency bins 1–4 was 2.01% versus 12.66%, counting both positive and negative frequencies and excluding DC. Fresh scene 16 STBN renders of frames 0, 64 and 119 matched the noisy panels in the 1- and 4-spp videos within 2.53–2.70 mean absolute luma levels on a 0–255 scale. To replay those frames exactly before encoding, the emitter order in this STBN run was shaft, window_1, stripbox, window_0, wall_washer. The original archive used shaft, window_1, stripbox, wall_washer, window_0. [Camera and path verification](../scripts/verify_stbn_sampler.py)
+
+| Scene and budget | DaND HDR-FLIP change | DaND-fast | DLSS RR | NRD RELAX |
+|---|---:|---:|---:|---:|
+| 15 · 1 spp | −1.22% | −1.62% | −0.78% | −1.04% |
+| 15 · 4 spp | −0.73% | −0.38% | −0.47% | −0.04% |
+| 16 · 1 spp | −0.38% | −0.66% | −1.89% | +0.16% |
+| 16 · 4 spp | +0.01% | −0.31% | −0.49% | +0.62% |
+
+Negative values indicate lower spatial error under STBN relative to the matched independent control. At 1 spp, the full eight-denoiser HDR-FLIP ranking was identical across the archive, independent replay and STBN in both scenes. DLSS RR had the lowest motion-compensated temporal error in all four cases with either sampler. DaND’s 1-spp temporal error fell by 3.80% in the mirror gallery and 0.29% in the lightwell. These comparisons cover two scenes and one STBN realization.
+
+On the actual scene 16 videos, the absolute frame-aligned change from independent to STBN averaged 60.4 coded luma levels in the 1-spp noisy tile over all 120 frames. It averaged 1.8 for DaND, 2.6 for DaND-fast, 2.3 for DLSS RR and 2.7 for RELAX. The reference tile, made from the same HDR source, differed by 1.3 levels after separate H.264 encodes. These displayed-pixel differences include compression. The HDR-FLIP and temporal scores above use the uncompressed predictions.
+
+The standard suite measures how each configured denoiser handles the same low-spp paths using the information available in an offline archive. NVIDIA documents white noise as NRD’s baseline and describes cases where blue noise reduces boiling. NVIDIA’s RTXDI integration also describes DLSS RR as expecting temporally uncorrelated noise. The production comparison is limited chiefly by the guides. Here RELAX uses its diffuse filter on combined radiance, including mirror and transmission paths. DLSS RR runs at native resolution with zero global camera jitter, approximate specular albedo and first-hit motion. Reflected-object motion and secondary hit distances would require renderer-side integration. Per-pixel stochastic subpixel positions are distinct from the frame-wide projection jitter supplied to a reconstruction API. [NRD sampling guidance](https://github.com/NVIDIA-RTX/NRD/blob/v4.18.0/README.md#interaction-with-low-discrepancy-samplers-blue-noise) · [NVIDIA RTXDI integration notes](https://github.com/NVIDIA-RTX/RTXDI/blob/main/Doc/RestirPT.md) · [DLSS RR archive integration](02_sota_survey.md#running-ray-reconstruction-on-the-archived-sequences)
+
+The compute server retains two losslessly compressed ray archives in `data/evaluation_stbn/`, named `15_kinetic_mirror_gallery.npz` and `16_chromatic_lightwell.npz`. Each contains `samples_4spp` (STBN) and `matched_independent_4spp` (control). Both arrays are linear HDR FP16 with shape `[120, 4, 512, 512, 3]`. Select path 0 for 1 spp or average all four in FP32 for 4 spp. Load the matching camera, guides, exposure and reference from `data/test/<scene>.npz`. Each evaluation archive also records its scene name, emitter order and the SHA-256 of the STBN asset bundle. The main dataset loaders use their existing directories.
+
+| Retained evaluation archive | SHA-256 |
+|---|---|
+| `15_kinetic_mirror_gallery.npz` | `7ebbb8e133c8232313e89f8f03458a965be72849b9db9e2c628d02e18b23eccb` |
+| `16_chromatic_lightwell.npz` | `4ce8d80052b9d999001f8792cd95304f55c208dc0ce1993084e3327590435a6e` |
+
+To score the retained samples, run `scripts/compare_stbn_tests.py` with the scene and sample budget as shown below. To recreate missing samples, place `Assets/STBN.zip` from the pinned revision in `third_party/stbn/`. The renderer verifies the digest, builds its sampler with a C++17 compiler and nanobind headers, and fixes the emitter order to the one used in the videos. It writes one archive at a time and reuses an existing archive.
+
+```bash
+set -e
+mkdir -p third_party/stbn
+curl -fL https://raw.githubusercontent.com/NVIDIA-RTX/STBN/48b2839e4d8b7f0202ac72c6b0ae720d235a5b8b/Assets/STBN.zip -o third_party/stbn/STBN.zip
+uv pip install --target third_party/stbn/build-deps nanobind==3.1.0
+export PYTHONPATH=.
+for scene in 15_kinetic_mirror_gallery 16_chromatic_lightwell; do
+    .venv/bin/python scripts/render_stbn_tests.py --scenes "$scene"
+    .venv/bin/python scripts/compare_stbn_tests.py --scene "$scene" --spp 1
+    .venv/bin/python scripts/compare_stbn_tests.py --scene "$scene" --spp 4
+done
+.venv/bin/python scripts/verify_stbn_sampler.py
+```
+
+Each comparison writes its scores to `results/cache/stbn_scene15_16/<scene>_<spp>spp.csv` and its video to `results/videos/stbn/`. The evaluation rays live outside the disposable results cache.
 
 #### Reflection guides and checkpoint transfer
 
-The audit found affected pixels in scenes 04–11, 13 and 15. All six denoisers in the presentation grid use the corrected guide in both SPP videos for those ten scenes. Scenes 01–03, 12 and 14 already matched the material convention.
+The audit found affected pixels in scenes 04–11, 13 and 15. All eight denoisers in the presentation grid use the corrected guide in both SPP videos for those ten scenes. Scenes 01–03, 12 and 14 already matched the material convention.
 
 The original Mitsuba guide can contain a false highlight on a uniformly metallic surface. Its reflectance estimate can evaluate the full BSDF toward the local normal. The renderer now checks the actual first-hit scattering flags and writes zero diffuse albedo on surfaces with no diffuse-reflection lobe. This handles both the metal spheres in scene 04 and the aluminum mirrors in scene 15 without classifying objects by roughness. The sculpture in scene 15 has real physical rings. An additional thin arc on the mirror was present in denoised output, strongest for the hand-coded filters.
 

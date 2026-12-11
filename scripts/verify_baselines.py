@@ -13,6 +13,7 @@ from src.baselines import (
     SpatialAtrousDenoiser,
     TemporalOIDNDenoiser,
 )
+from src.baselines.nrd_relax import NRDRelaxDenoiser
 from src.data.dataset import load_sequence_npz
 from src.metrics.evaluator import SequenceEvaluator, auto_exposure_for_reference
 
@@ -33,11 +34,45 @@ def check_spatial_filter(device="cpu"):
     np.testing.assert_allclose(model.denoise_sequence(seq), seq["color"], rtol=2e-5, atol=1e-6)
 
 
+def check_nrd_relax():
+    # Odd dimensions exercise readback pitch. Alternate a diffuse guide with
+    # zero-albedo material, using the same incident light on both surfaces.
+    t, h, w = 5, 65, 91
+    shape = (t, h, w)
+    albedo = np.full((*shape, 3), 0.5, dtype=np.float32)
+    albedo[:, :, w // 2:] = 0
+    factor = np.where(albedo > 0, 0.02 + 0.98 * albedo, 1)
+    target = np.array([0.25, 1.5, 4], dtype=np.float32) * factor
+    normals = np.zeros_like(target)
+    normals[..., 2] = -1
+    seq = dict(color=target, albedo=albedo, normal=normals, depth=np.full(shape, 3, np.float32),
+               roughness=np.ones(shape, np.float32), instance_id=np.ones(shape, np.int32),
+               c2w=np.tile(np.eye(4, dtype=np.float32), (t, 1, 1)), x_fov=55,
+               motion_vectors=np.zeros((*shape, 2), np.float32))
+    relax = NRDRelaxDenoiser()
+    np.testing.assert_allclose(relax.denoise_sequence(seq), target, rtol=0.01, atol=0.005)
+
+    rng = np.random.default_rng(42)
+    seq["color"] = target * rng.uniform(0.2, 1.8, (*shape, 1)).astype(np.float32)
+    seq["instance_id"][:, :, :8] = 0
+    out = relax.denoise_sequence(seq)
+    np.testing.assert_array_equal(out[:, :, :8], seq["color"][:, :, :8])
+    assert np.abs(out - target).mean() < np.abs(seq["color"] - target).mean()
+    # The last frame sees a different history if submitted as a new sequence.
+    last = {key: value[-1:] if isinstance(value, np.ndarray) else value for key, value in seq.items()}
+    assert np.abs(out[-1] - relax.denoise_sequence(last)[0]).mean() > 0.001
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--seq", type=Path, default=Path("data/test/01_indirect_gi_interior.npz"))
     parser.add_argument("--spp", type=int, default=4)
+    parser.add_argument("--nrd-only", action="store_true", help="Verify the optional Vulkan RELAX backend")
     args = parser.parse_args()
+    if args.nrd_only:
+        check_nrd_relax()
+        print("PASS: NRD RELAX HDR, background, pitch and temporal history checks")
+        return
     check_spatial_filter()
 
     seq = load_sequence_npz(args.seq, spp=args.spp)

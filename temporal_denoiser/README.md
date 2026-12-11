@@ -1,6 +1,6 @@
-# Temporal denoiser
+# DaND and DaND-fast
 
-This directory contains the recurrent PyTorch model, both training stages, the Cycles input adapter, evaluation scripts and run records. Run commands from the repository root.
+This directory contains the recurrent PyTorch model, both training stages, the Cycles input adapter, evaluation scripts and run records. DaND is the validation-selected full-model fine-tune. DaND-fast is the selected fast02 student. Run commands from the repository root.
 
 | Location | Contents |
 |---|---|
@@ -21,7 +21,7 @@ The `run01` pilot supplied the temporal weights. The `hybrid` initialization com
 |---|---|
 | [Weight precision and RR inputs](docs/precision01/) | FP16 roughly halved release weight storage. The retired 5.04 MB FP8 and INT8 packs used FP16 convolutions on the 3090 and gave no speedup. The report maps each model input to the corresponding RR guide. |
 | [Same-network FP16 deployment](runs/fp16_speed01/) and [spatial profiling](runs/fp16_speed02/) | Folding the spatial decoder gave 46.75 ms median at native 1080p. Subsequent filter and layout trials saved about 0.5 ms. Full-resolution convolutions dominated runtime. |
-| [Fast student selection](runs/fast02/) | The third-resolution spatial prior retained the best mean test HDR-FLIP of the three sub-10 ms p95 students. Its 3,857,777 parameters include a fine-tuned spatial prior inherited from the release. |
+| [DaND-fast student selection](runs/fast02/) | The third-resolution spatial prior retained the best mean test HDR-FLIP of the three sub-10 ms p95 students. Its 3,857,777 parameters include a fine-tuned spatial prior inherited from the release. |
 | [Native baseline measurements and videos](runs/fast02/native_comparison.md) | Matched scene 15 and 16 timings cover 1 and 4 spp. The report also identifies the full-resolution comparison videos on the compute server. |
 
 ### Inference
@@ -29,9 +29,11 @@ The `run01` pilot supplied the temporal weights. The `hybrid` initialization com
 ```python
 from temporal_denoiser.inference import Stage4Denoiser
 
-denoiser = Stage4Denoiser("results/weights/temporal_finetuned.ckpt", device="cpu")
+denoiser = Stage4Denoiser("temporal_denoiser/runs/precision01/fp16.pt", device="cuda")
 output = denoiser.denoise_sequence(sequence)
 ```
+
+The standard comparisons use the [FP16 DaND release](runs/precision01/) and the [FP16 DaND-fast checkpoint](runs/fast02/). Both retain FP32 recurrent HDR history on CUDA.
 
 Supply linear HDR `color`, `albedo` and world-space `normal` with shape `[T,H,W,3]`, scalar `depth` and `roughness` with shape `[T,H,W]`, and backward pixel-space `motion_vectors` with shape `[T,H,W,2]`. Each call starts a new sequence. For streaming inference, call the underlying model frame by frame and carry its returned state. [Pass conventions](../docs/ARCHITECTURE_AND_HANDOFF.md)
 

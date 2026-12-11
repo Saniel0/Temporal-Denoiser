@@ -18,6 +18,7 @@ from src.baselines import (
     TemporalOIDNDenoiser,
 )
 from src.baselines.dlss_rr import DLSSRayReconstruction
+from src.baselines.nrd_relax import NRDRelaxDenoiser
 from src.data.dataset import albedo_guide_version, compatible_prediction_cache, load_sequence_npz
 from src.metrics.evaluator import SequenceEvaluator, auto_exposure_for_reference
 
@@ -45,7 +46,7 @@ def main():
     parser.add_argument("--out-dir", type=Path, default=Path("results"))
     parser.add_argument("--spps", nargs="+", type=int, default=[1, 4])
     parser.add_argument("--only", nargs="*", default=None)
-    parser.add_argument("--methods", nargs="*", default=None, help="Subset of methods to run. DLSS-RR-Archive is opt-in.")
+    parser.add_argument("--methods", nargs="*", default=None, help="Subset of methods to run. DLSS-RR-Archive and NRD-RELAX-Archive are opt-in.")
     parser.add_argument("--append", action="store_true", help="Merge with existing CSV/JSON rows")
     parser.add_argument("--no-cache", action="store_true", help="Skip saving per-method prediction caches")
     args = parser.parse_args()
@@ -67,7 +68,7 @@ def main():
     selected_methods = set(args.methods) if args.methods else None
     def want(name: str) -> bool:
         if selected_methods is None:
-            return name != DLSSRayReconstruction.name
+            return name not in {DLSSRayReconstruction.name, NRDRelaxDenoiser.name}
         return name in selected_methods
 
     need_oidn_high = want("OIDN-2.5-High") or want("T-OIDN")
@@ -80,6 +81,7 @@ def main():
     nppd_4 = NPPDDenoiser(variant="small_4_spp") if want("NPPD-Small") else None
     nppd_large = NPPDDenoiser(variant="large_8_spp") if want("NPPD-Large") else None
     dlss_rr = DLSSRayReconstruction() if want(DLSSRayReconstruction.name) else None
+    relax = NRDRelaxDenoiser() if want(NRDRelaxDenoiser.name) else None
     optix_t = None
     if want("OptiX-Temporal") and OptiXTemporalDenoiser is not None:
         try:
@@ -151,6 +153,9 @@ def main():
 
             if dlss_rr is not None:
                 outputs[dlss_rr.name] = dlss_rr.denoise_timed(seq)
+
+            if relax is not None:
+                outputs[relax.name] = relax.denoise_timed(seq)
 
             stride = 4 if ref.shape[0] >= 64 else 2
             for method_name, (pred, ms_f) in outputs.items():

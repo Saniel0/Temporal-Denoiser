@@ -67,6 +67,11 @@ def multijitter_reference_sensor(source):
     """Match the current test camera, including its fog medium and reconstruction filter."""
     if source.sampler().class_name() == "MultijitterSampler":
         return source
+    return camera_with_sampler(source, {"type": "multijitter", "sample_count": 256})
+
+
+def camera_with_sampler(source, sampler):
+    """Preserve the animated perspective camera, film and medium when changing samplers."""
     if source.class_name() != "PerspectiveCamera":
         raise ValueError(f"Unsupported test camera {source.class_name()}")
     p = mi.traverse(source)
@@ -74,7 +79,7 @@ def multijitter_reference_sensor(source):
         return float(np.asarray(p[key]).item())
     camera = {
         "type": "perspective", "film": source.film(),
-        "sampler": {"type": "multijitter", "sample_count": 256},
+        "sampler": sampler,
         "to_world": mi.ScalarTransform4f(np.asarray(source.world_transform().matrix).reshape(4, 4)),
         "fov": scalar("x_fov"), "fov_axis": "x", "near_clip": scalar("near_clip"),
         "far_clip": scalar("far_clip"), "principal_point_offset_x": scalar("principal_point_offset_x"),
