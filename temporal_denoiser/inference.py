@@ -17,7 +17,6 @@ class Stage4Denoiser(BaseDenoiser):
         weights: Path | str,
         device: str | torch.device = "cpu",
         *,
-        native_int8: bool = False,
         optimize_fp16: bool = False,
     ):
         self.device = torch.device(device)
@@ -25,7 +24,6 @@ class Stage4Denoiser(BaseDenoiser):
         self.model = inference_model(
             checkpoint,
             self.device,
-            native_int8=native_int8,
             optimize_fp16=optimize_fp16,
         )
 

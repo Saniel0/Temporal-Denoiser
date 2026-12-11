@@ -19,7 +19,7 @@ The `run01` pilot supplied the temporal weights. The `hybrid` initialization com
 
 | Experiment | Finding |
 |---|---|
-| [Weight precision and RR inputs](runs/precision01/) | FP16 roughly halved release weight storage. Calibrated FP8 and INT8 packs occupy 5.04 MB each and use FP16 convolutions on the 3090. The report maps each model input to the corresponding RR guide. |
+| [Weight precision and RR inputs](docs/precision01/) | FP16 roughly halved release weight storage. The retired 5.04 MB FP8 and INT8 packs used FP16 convolutions on the 3090 and gave no speedup. The report maps each model input to the corresponding RR guide. |
 | [Same-network FP16 deployment](runs/fp16_speed01/) and [spatial profiling](runs/fp16_speed02/) | Folding the spatial decoder gave 46.75 ms median at native 1080p. Subsequent filter and layout trials saved about 0.5 ms. Full-resolution convolutions dominated runtime. |
 | [Fast student selection](runs/fast02/) | The third-resolution spatial prior retained the best mean test HDR-FLIP of the three sub-10 ms p95 students. Its 3,857,777 parameters include a fine-tuned spatial prior inherited from the release. |
 | [Native baseline measurements and videos](runs/fast02/native_comparison.md) | Matched scene 15 and 16 timings cover 1 and 4 spp. The report also identifies the full-resolution comparison videos on the compute server. |

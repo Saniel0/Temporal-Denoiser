@@ -13,7 +13,7 @@ import torch
 from temporal_denoiser.inference import Stage4Denoiser
 from temporal_denoiser.model.temporal_filter import reprojection, warp
 
-VARIANTS = ("release", "fp16", "int8", "fp8", "int8_native")
+VARIANTS = ("release", "fp16")
 GUIDES = ("albedo", "normal", "depth", "roughness", "motion_vectors")
 
 
@@ -22,17 +22,13 @@ def load(variant, args):
         from temporal_denoiser.scripts.tensorrt_stage4 import TensorRTFrame
 
         return TensorRTFrame(args.engine)
-    native = variant == "int8_native"
-    storage = {"int8_native": "int8", "fp16_optimized": "fp16"}.get(variant, variant)
-    path = args.weights if variant == "release" else args.packs / f"{storage}.pt"
+    path = args.weights if variant == "release" else args.packs / "fp16.pt"
     if variant != "release":
         pack = torch.load(path, weights_only=True, map_location="cpu")
         parent = pack.get("source_sha256", pack.get("teacher_sha256"))
         if parent != args.source_sha256:
             raise ValueError(f"{path} came from a different release")
-    return Stage4Denoiser(
-        path, "cuda", native_int8=native, optimize_fp16=variant == "fp16_optimized"
-    ).model
+    return Stage4Denoiser(path, "cuda", optimize_fp16=variant == "fp16_optimized").model
 
 
 def latency(args):
@@ -195,7 +191,7 @@ def main():
     parser.add_argument(
         "--variants",
         nargs="+",
-        choices=(*VARIANTS, "int8_fit", "fp8_fit", "fp16_optimized", "trt"),
+        choices=(*VARIANTS, "fp16_optimized", "trt"),
         default=VARIANTS,
     )
     parser.add_argument(
