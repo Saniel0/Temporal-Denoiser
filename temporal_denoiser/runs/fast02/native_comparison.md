@@ -29,7 +29,7 @@ A three-frame regression check compared the timing changes with the original ada
 ```sh
 .venv/bin/python scripts/build_dlss_rr.py
 PYTHONPATH=. .venv/bin/python -m temporal_denoiser.runs.fast02.native_baseline_inputs \
-  "$input_dir" 15_kinetic_mirror_gallery 16_chromatic_lightwell
+  "$input_dir" 13_kinetic_mirror_gallery 14_chromatic_lightwell
 PYTHONPATH=src/baselines:results/cache/fp16_speed01/runtime:. .venv/bin/python \
   -m temporal_denoiser.runs.fast02.native_baselines "$input_dir" --output "$new_csv"
 ```

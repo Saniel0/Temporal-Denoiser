@@ -138,7 +138,7 @@ This command reproduces the two priority scenes from the project root on the ser
 PYTHONPATH=. .venv/bin/python temporal_denoiser/scripts/preview_stage4.py \
   --weights results/weights/temporal_finetuned.ckpt \
   --compare-to results/weights/temporal_base.ckpt \
-  --six-way --scenes 04_glossy_specular_reflections 12_volumetric_fog_godrays --spps 1 4
+  --six-way --scenes 04_glossy_specular_reflections 10_volumetric_fog_godrays --spps 1 4
 ```
 
 ### Corrected-albedo continuation, stopped 11 December 2026

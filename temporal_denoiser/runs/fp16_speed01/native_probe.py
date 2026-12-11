@@ -12,7 +12,7 @@ from temporal_denoiser.inference import Stage4Denoiser
 
 RUN = Path("temporal_denoiser/runs/fp16_speed01")
 CACHE = Path("results/cache/fp16_speed01")
-CLIP = CACHE / "native_scene16.npz"
+CLIP = CACHE / "native_chromatic_lightwell.npz"
 WEIGHTS = Path("temporal_denoiser/runs/precision01/fp16.pt")
 KEYS = ("color", "albedo", "normal", "depth", "roughness", "motion_vectors")
 
@@ -22,7 +22,7 @@ def render():
     from src.rendering.scenarios import build_scenario
 
     scene, update, roughness, _ = build_scenario(
-        "16_chromatic_lightwell", 1920, 1080, 120
+        "14_chromatic_lightwell", 1920, 1080, 120
     )
     renderer = SequenceRenderer(scene, 1920, 1080, roughness_overrides=roughness)
     seq = renderer.render_sequence(

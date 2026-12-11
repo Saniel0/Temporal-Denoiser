@@ -14,10 +14,10 @@ RUNS = Path("temporal_denoiser/runs")
 SCENES = (
     "03_moving_light_shadows",
     "04_glossy_specular_reflections",
-    "12_volumetric_fog_godrays",
-    "13_moving_hair_strands",
-    "15_kinetic_mirror_gallery",
-    "16_chromatic_lightwell",
+    "10_volumetric_fog_godrays",
+    "11_moving_hair_strands",
+    "13_kinetic_mirror_gallery",
+    "14_chromatic_lightwell",
 )
 
 

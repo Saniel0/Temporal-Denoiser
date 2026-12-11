@@ -7,24 +7,8 @@ from typing import Callable
 import mitsuba as mi
 import numpy as np
 
-from .renderer import RigidAnimator, ensure_mitsuba_variant
-
-
-def _make_sensor(width: int, height: int, fov: float, origin, target, up=(0.0, 1.0, 0.0)):
-    return {
-        "type": "perspective",
-        "fov": float(fov),
-        "to_world": mi.ScalarTransform4f().look_at(
-            origin=list(origin), target=list(target), up=list(up)
-        ),
-        "sampler": {"type": "independent", "sample_count": 4},
-        "film": {
-            "type": "hdrfilm",
-            "width": int(width),
-            "height": int(height),
-            "rfilter": {"type": "box"},
-        },
-    }
+from .renderer import RigidAnimator, ensure_mitsuba_variant, make_test_sensor
+from .lighting_scenes import lantern_alley, midnight_medusae
 
 
 def _box_room_dict(
@@ -46,7 +30,7 @@ def _box_room_dict(
     return {
         "type": "scene",
         "integrator": {"type": "path", "max_depth": int(max_depth)},
-        "sensor": _make_sensor(width, height, fov, cam_origin, cam_target),
+        "sensor": make_test_sensor(width, height, fov, cam_origin, cam_target),
         "floor": {
             "type": "rectangle",
             "to_world": mi.ScalarTransform4f().translate([0, 0, -1.0]).rotate([1, 0, 0], -90).scale([4.5, 5.0, 1.0]),
@@ -80,7 +64,7 @@ def _box_room_dict(
     }
 
 
-def _scenario_01_indirect_gi(width: int, height: int, num_frames: int):
+def _scenario_indirect_gi(width: int, height: int, num_frames: int):
     """Enclosed room lit primarily via ceiling/wall indirect bounces + smooth camera pan."""
     sc = _box_room_dict(
         width,
@@ -153,12 +137,13 @@ def _scenario_01_indirect_gi(width: int, height: int, num_frames: int):
         return {}
 
     return scene, update_fn, {"matte_sphere": 0.25}, {
+        "base_seed": 1042,
         "description": "Indirect GI enclosed room with baffled upward emitter and slow camera pan",
         "challenge": "Multi-bounce indirect GI blotchiness & temporal boiling",
     }
 
 
-def _scenario_02_fast_disocclusion(width: int, height: int, num_frames: int):
+def _scenario_fast_disocclusion(width: int, height: int, num_frames: int):
     """Foreground occluder pillars with rapid lateral camera strafe causing continuous disocclusions."""
     sc = _box_room_dict(
         width,
@@ -221,12 +206,13 @@ def _scenario_02_fast_disocclusion(width: int, height: int, num_frames: int):
         return {}
 
     return scene, update_fn, {"bg_sphere": 0.15}, {
+        "base_seed": 2042,
         "description": "Foreground pillars with rapid lateral camera strafe",
         "challenge": "Heavy disocclusion rejection, ghosting trails, and 1-frame fallback",
     }
 
 
-def _scenario_03_moving_light_shadows(width: int, height: int, num_frames: int):
+def _scenario_moving_light_shadows(width: int, height: int, num_frames: int):
     """Static camera & geometry with small sweeping area light -> MV=0 moving shadows."""
     sc = _box_room_dict(
         width,
@@ -287,12 +273,13 @@ def _scenario_03_moving_light_shadows(width: int, height: int, num_frames: int):
         return {"moving_light": mat}
 
     return scene, update_fn, {"blocker_sphere": 0.12, "moving_sphere": 0.12}, {
+        "base_seed": 3042,
         "description": "Static camera & geometry with sweeping area light casting moving shadows",
         "challenge": "Zero-MV temporal shadow ghosting/lag (SVGF) vs flicker (A-SVGF)",
     }
 
 
-def _scenario_04_glossy_reflections(width: int, height: int, num_frames: int):
+def _scenario_glossy_reflections(width: int, height: int, num_frames: int):
     """Mirror/glossy floor and roughness-sweep spheres with moving camera and moving emitters."""
     sc = _box_room_dict(
         width,
@@ -370,95 +357,13 @@ def _scenario_04_glossy_reflections(width: int, height: int, num_frames: int):
         return {"neon_panel_1": m1, "neon_panel_2": m2}
 
     return scene, update_fn, rough_ov, {
+        "base_seed": 4042,
         "description": "Glossy metal floor + roughness-sweep spheres + moving camera & emitters",
         "challenge": "Specular reflection parallax mismatch (surface MV != reflection motion)",
     }
 
 
-def _scenario_05_moving_objects_contact(width: int, height: int, num_frames: int):
-    """Translating & rotating textured objects casting moving contact shadows onto static floor."""
-    sc = _box_room_dict(
-        width,
-        height,
-        fov=50.0,
-        cam_origin=(0.0, 2.2, -4.6),
-        cam_target=(0.0, 0.9, 0.3),
-        max_depth=8,
-        floor_bsdf={
-            "type": "diffuse",
-            "reflectance": {
-                "type": "checkerboard",
-                "color0": {"type": "rgb", "value": [0.74, 0.72, 0.68]},
-                "color1": {"type": "rgb", "value": [0.38, 0.40, 0.44]},
-                "to_uv": mi.ScalarTransform4f().scale(10.0),
-            },
-        },
-    )
-    sc["key_light"] = {
-        "type": "rectangle",
-        "to_world": mi.ScalarTransform4f().translate([-1.5, 3.85, -1.2]).rotate([1, 0, 0], 78).scale([1.1, 1.1, 1.0]),
-        "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [24.0, 22.0, 19.0]}},
-    }
-    sc["fill_light"] = {
-        "type": "rectangle",
-        "to_world": mi.ScalarTransform4f().translate([2.0, 3.85, -2.0]).rotate([1, 0, 0], 85).scale([1.4, 1.4, 1.0]),
-        "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [5.0, 5.5, 6.5]}},
-    }
-    sc["obj_cube"] = {
-        "type": "cube",
-        "to_world": mi.ScalarTransform4f().translate([-1.5, 0.55, -0.2]).scale(0.52),
-        "bsdf": {
-            "type": "diffuse",
-            "reflectance": {
-                "type": "checkerboard",
-                "color0": {"type": "rgb", "value": [0.90, 0.78, 0.22]},
-                "color1": {"type": "rgb", "value": [0.16, 0.52, 0.32]},
-                "to_uv": mi.ScalarTransform4f().scale(3.0),
-            },
-        },
-    }
-    sc["obj_sphere"] = {
-        "type": "sphere",
-        "to_world": mi.ScalarTransform4f().translate([1.4, 0.55, 0.4]).scale(0.52),
-        "bsdf": {"type": "roughplastic", "alpha": 0.10, "diffuse_reflectance": {"type": "rgb", "value": [0.85, 0.25, 0.22]}},
-    }
-    sc["obj_tall"] = {
-        "type": "cube",
-        "to_world": mi.ScalarTransform4f().translate([0.0, 0.9, 1.3]).scale([0.38, 0.9, 0.38]),
-        "bsdf": {"type": "roughconductor", "alpha": 0.20, "specular_reflectance": {"type": "rgb", "value": [0.88, 0.85, 0.78]}},
-    }
-    scene = mi.load_dict(sc)
-    anim = RigidAnimator(mi.traverse(scene))
-    for nm in ("obj_cube", "obj_sphere", "obj_tall"):
-        anim.register_shape(nm)
-
-    def update_fn(_sc, _p, t: int):
-        u = t / max(num_frames - 1, 1)
-        anim.set_camera(
-            origin=[-0.85 + 1.80 * u, 2.55 - 0.90 * u, -4.8 + 0.90 * u],
-            target=[0.0, 0.85, 0.3],
-        )
-        m_cube = anim.apply_delta(
-            "obj_cube",
-            mi.ScalarTransform4f().translate([2.8 * u, 0.0, 0.9 * np.sin(np.pi * u) - 0.35 * u]),
-        )
-        m_sphere = anim.apply_delta(
-            "obj_sphere",
-            mi.ScalarTransform4f().translate([-2.7 * u, abs(0.75 * (1.0 - 0.4 * u) * np.sin(2.2 * np.pi * u)), -0.65 * u]),
-        )
-        m_tall = anim.apply_delta(
-            "obj_tall",
-            mi.ScalarTransform4f().translate([1.0 * u - 0.45 * np.sin(np.pi * u), 0.0, -0.85 * u]),
-        )
-        return {"obj_cube": m_cube, "obj_sphere": m_sphere, "obj_tall": m_tall}
-
-    return scene, update_fn, {"obj_sphere": 0.10, "obj_tall": 0.20}, {
-        "description": "Multiple moving rigid objects with moving contact shadows on static floor",
-        "challenge": "Object MV accuracy, sharp moving silhouettes, and contact shadow lag",
-    }
-
-
-def _scenario_06_high_freq_thin_geo(width: int, height: int, num_frames: int):
+def _scenario_high_freq_thin_geo(width: int, height: int, num_frames: int):
     """High-frequency checkerboard/stripe textures + thin geometric slats under slow camera pan."""
     sc = _box_room_dict(
         width,
@@ -518,12 +423,13 @@ def _scenario_06_high_freq_thin_geo(width: int, height: int, num_frames: int):
         return {}
 
     return scene, update_fn, {}, {
+        "base_seed": 6042,
         "description": "High-frequency checkerboard/stripe textures + thin slatted lattice geometry",
         "challenge": "Albedo demodulation, over-blurring of thin bars, sub-pixel shimmer",
     }
 
 
-def _scenario_07_glass_caustics_fireflies(width: int, height: int, num_frames: int):
+def _scenario_glass_caustics_fireflies(width: int, height: int, num_frames: int):
     """Dielectric glass spheres/cylinder + intense small area light -> caustics & HDR fireflies."""
     sc = _box_room_dict(
         width,
@@ -588,12 +494,13 @@ def _scenario_07_glass_caustics_fireflies(width: int, height: int, num_frames: i
         return {}
 
     return scene, update_fn, {"floor": 0.16, "glass_big": 0.0, "glass_small": 0.0, "gold_cyl": 0.08}, {
+        "base_seed": 7042,
         "description": "Dielectric glass spheres + gold cylinder + intense small emitter",
         "challenge": "Heavy-tailed HDR fireflies, refractive caustics, energy-preserving filtering",
     }
 
 
-def _scenario_08_complex_real_scene(width: int, height: int, num_frames: int):
+def _scenario_complex_real_scene(width: int, height: int, num_frames: int):
     """Official Mitsuba 3 Gallery 'veach-ajar' scene with smooth interior walkthrough."""
     scene_dir = Path("assets/scenes/veach-ajar/veach-ajar")
     orig_xml = scene_dir / "scene.xml"
@@ -620,12 +527,13 @@ def _scenario_08_complex_real_scene(width: int, height: int, num_frames: int):
         return {}
 
     return scene, update_fn, {}, {
+        "base_seed": 8042,
         "description": "Real-world Mitsuba 3 Gallery scene (veach-ajar) with animated walkthrough",
         "challenge": "Combined indirect GI, glossy checkerboard floor, glass pot, and wood textures",
     }
 
 
-def _scenario_09_subsurface_scattering(width: int, height: int, num_frames: int):
+def _scenario_subsurface_scattering(width: int, height: int, num_frames: int):
     """Volumetric subsurface scattering (Stanford Dragon + wax/jade spheres) with moving rim backlight."""
     dragon_models = Path("assets/scenes/dragon/dragon/models").resolve()
     sss_warm = {
@@ -725,71 +633,13 @@ def _scenario_09_subsurface_scattering(width: int, height: int, num_frames: int)
         return {"rim_backlight": m_light}
 
     return scene, update_fn, rough_ov, {
+        "base_seed": 9042,
         "description": "Volumetric subsurface scattering (Stanford Dragon + wax/jade spheres) with moving rim backlight",
         "challenge": "Multi-bounce subsurface random-walk variance, G-buffer opacity mismatch, warm backlit glow",
     }
 
 
-def _scenario_10_hair_strands(width: int, height: int, num_frames: int):
-    """Strand-level hair rendering (official Mitsuba 3 straight-hair) with studio backdrop & orbit."""
-    hair_file = Path("assets/scenes/straight-hair/straight-hair/models/hair.m3hair").resolve()
-    sc = {
-        "type": "scene",
-        "integrator": {"type": "path", "max_depth": 10},
-        "sensor": _make_sensor(
-            width,
-            height,
-            fov=34.0,
-            origin=(-4.5, 14.5, -24.0),
-            target=(0.0, 10.2, -1.5),
-        ),
-        "hair_strands": {
-            "type": "bsplinecurve",
-            "filename": str(hair_file),
-            "bsdf": {"type": "hair", "eumelanin": 0.55, "pheomelanin": 0.30},
-        },
-        "studio_backdrop": {
-            "type": "rectangle",
-            "to_world": mi.ScalarTransform4f().translate([0.0, 10.0, 9.0]).rotate([0, 1, 0], 180).scale([18.0, 14.0, 1.0]),
-            "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.32, 0.34, 0.38]}},
-        },
-        "studio_floor": {
-            "type": "rectangle",
-            "to_world": mi.ScalarTransform4f().translate([0.0, 3.6, 0.0]).rotate([1, 0, 0], -90).scale([18.0, 18.0, 1.0]),
-            "bsdf": {"type": "diffuse", "reflectance": {"type": "rgb", "value": [0.36, 0.33, 0.30]}},
-        },
-        "sun_key": {
-            "type": "directional",
-            "direction": [0.25, -0.65, 0.72],
-            "irradiance": {"type": "rgb", "value": [4.5, 4.3, 4.0]},
-        },
-        "rim_light": {
-            "type": "rectangle",
-            "to_world": mi.ScalarTransform4f().translate([7.5, 15.0, 3.5]).look_at(origin=[7.5, 15.0, 3.5], target=[0.0, 10.0, -1.5], up=[0, 1, 0]).scale([3.5, 4.5, 1.0]),
-            "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [45.0, 36.0, 26.0]}},
-        },
-    }
-    scene = mi.load_dict(sc)
-    anim = RigidAnimator(mi.traverse(scene))
-    anim.register_shape("rim_light")
-
-    def update_fn(_sc, _p, t: int):
-        u = t / max(num_frames - 1, 1)
-        th = -0.48 + 0.96 * u
-        rad = 24.5 - 4.0 * u
-        cx = rad * np.sin(th)
-        cz = -1.5 - rad * np.cos(th)
-        anim.set_camera(origin=[cx, 16.2 - 3.6 * u, cz], target=[0.0, 10.2, -1.5])
-        m_rim = anim.apply_delta("rim_light", mi.ScalarTransform4f().translate([-15.5 * u, -2.0 * u, 0.0]))
-        return {"rim_light": m_rim}
-
-    return scene, update_fn, {"hair_strands": 0.20}, {
-        "description": "Strand-level hair rendering (bsplinecurve + hair BSDF) with studio lighting & orbit",
-        "challenge": "Sub-pixel thin strands, normal/depth aliasing, anisotropic specular glint shimmer",
-    }
-
-
-def _scenario_11_translucent_frosted(width: int, height: int, num_frames: int):
+def _scenario_translucent_frosted(width: int, height: int, num_frames: int):
     """Frosted roughdielectric & principled translucent panes over moving colorful background objects."""
     sc = _box_room_dict(
         width,
@@ -873,12 +723,13 @@ def _scenario_11_translucent_frosted(width: int, height: int, num_frames: int):
         return {"bg_moving_cube": mc, "bg_moving_sphere": ms, "bg_glow_panel": mp}
 
     return scene, update_fn, {"frosted_left": 0.20, "translucent_right": 0.26}, {
+        "base_seed": 11042,
         "description": "Frosted roughdielectric & translucent principled panes over moving colorful objects",
         "challenge": "Dual-layer refractive parallax (surface MV tracks pane, not transmitted motion)",
     }
 
 
-def _scenario_12_volumetric_fog_godrays(width: int, height: int, num_frames: int):
+def _scenario_volumetric_fog_godrays(width: int, height: int, num_frames: int):
     """Dark hall with participating fog medium & sweeping slatted volumetric god-rays."""
     sc = _box_room_dict(
         width,
@@ -949,18 +800,19 @@ def _scenario_12_volumetric_fog_godrays(width: int, height: int, num_frames: int
         return {"sun_emitter": m_sun}
 
     return scene, update_fn, {"foreground_crate": 0.25}, {
+        "base_seed": 12042,
         "description": "Participating fog medium with slatted window and sweeping volumetric god-rays",
         "challenge": "Mid-air volumetric scattering disconnected from background surface G-buffers",
     }
 
 
-def _scenario_13_moving_hair_strands(width: int, height: int, num_frames: int):
+def _scenario_moving_hair_strands(width: int, height: int, num_frames: int):
     """Non-rigid wind-swaying bsplinecurve hair strands with exact analytical control-point MVs."""
     hair_file = Path("assets/scenes/straight-hair/straight-hair/models/hair.m3hair").resolve()
     sc = {
         "type": "scene",
         "integrator": {"type": "path", "max_depth": 10},
-        "sensor": _make_sensor(
+        "sensor": make_test_sensor(
             width,
             height,
             fov=34.0,
@@ -1043,13 +895,14 @@ def _scenario_13_moving_hair_strands(width: int, height: int, num_frames: int):
         return {"hair_strands": prev_pts}
 
     return scene, update_fn, {"hair_strands": 0.20}, {
+        "base_seed": 13042,
         "description": "Non-rigid wind-swaying hair strands (bsplinecurve + hair BSDF) with exact non-rigid analytical MVs",
         "challenge": "Moving sub-pixel geometry with continuous self-occlusion & shimmering anisotropic glints",
         "custom_prev_pos_fn": custom_prev_pos_fn,
     }
 
 
-def _scenario_14_realistic_face_sss(width: int, height: int, num_frames: int):
+def _scenario_realistic_face_sss(width: int, height: int, num_frames: int):
     """Realistic Lee Perry-Smith human head scan with dermal volpath SSS, normal map, and sweeping backlight."""
     lps_dir = Path("assets/scenes/lpshead").resolve()
     sss_dermal = {
@@ -1062,7 +915,7 @@ def _scenario_14_realistic_face_sss(width: int, height: int, num_frames: int):
     sc = {
         "type": "scene",
         "integrator": {"type": "volpath", "max_depth": 16},
-        "sensor": _make_sensor(
+        "sensor": make_test_sensor(
             width,
             height,
             fov=36.0,
@@ -1149,6 +1002,7 @@ def _scenario_14_realistic_face_sss(width: int, height: int, num_frames: int):
         return {"ear_rim_backlight": m_rim}
 
     return scene, update_fn, {"head_bust": 0.25}, {
+        "base_seed": 14042,
         "description": "Realistic human head scan (LPS Head) with normal-mapped dermal SSS & sweeping backlight",
         "challenge": "Skin subsurface scattering across thin ears/nose, pore normal detail, and soft translucent shadows",
     }
@@ -1179,7 +1033,7 @@ def _gallery_ring(name, radius, tube_radius, color):
     return mesh
 
 
-def _scenario_15_kinetic_mirror_gallery(width: int, height: int, num_frames: int, *, load_scene=mi.load_dict):
+def _scenario_kinetic_mirror_gallery(width: int, height: int, num_frames: int, *, load_scene=mi.load_dict):
     """A rotating armillary sculpture appears in three differently angled mirrors."""
     T = mi.ScalarTransform4f()
     sc = _box_room_dict(width, height, fov=46, cam_origin=(-1.05, 1.62, -4.85),
@@ -1233,6 +1087,7 @@ def _scenario_15_kinetic_mirror_gallery(width: int, height: int, num_frames: int
         return transforms
 
     return scene, update_fn, rough, {
+        "base_seed": 15042,
         "description": "Kinetic armillary sculpture in a triptych of angled aluminum mirrors",
         "challenge": "Independent reflected motion during a camera hold, followed by mirror-edge disocclusions and reflection parallax",
     }
@@ -1273,7 +1128,7 @@ def _frosted_arch(radius, height, thickness, pose, fog, alpha):
     return mesh
 
 
-def _scenario_16_chromatic_lightwell(width: int, height: int, num_frames: int, *, load_scene=mi.load_dict):
+def _scenario_chromatic_lightwell(width: int, height: int, num_frames: int, *, load_scene=mi.load_dict):
     """A chrome and glass still life with traveling colored bounce and a sweeping beam in fog."""
     T = mi.ScalarTransform4f()
     sc = _box_room_dict(
@@ -1363,28 +1218,29 @@ def _scenario_16_chromatic_lightwell(width: int, height: int, num_frames: int, *
         return {"wall_washer": np.asarray(translation.matrix, dtype=np.float64)}
 
     return scene, update_fn, {"chrome": 0.018, "copper": 0.14, "frosted_arch": 0.105}, {
+        "base_seed": 16042,
         "description": "Chromatic wall bounce around polished metal, a frosted glass arch and a spotlight in fog",
         "challenge": "Zero-flow relighting followed by specular and refractive parallax in a scattering medium",
     }
 
 
 SCENARIOS: dict[str, Callable[[int, int, int], tuple]] = {
-    "01_indirect_gi_interior": _scenario_01_indirect_gi,
-    "02_fast_camera_disocclusion": _scenario_02_fast_disocclusion,
-    "03_moving_light_shadows": _scenario_03_moving_light_shadows,
-    "04_glossy_specular_reflections": _scenario_04_glossy_reflections,
-    "05_moving_objects_contact": _scenario_05_moving_objects_contact,
-    "06_high_freq_textures_thin_geo": _scenario_06_high_freq_thin_geo,
-    "07_glass_caustics_fireflies": _scenario_07_glass_caustics_fireflies,
-    "08_complex_real_scene": _scenario_08_complex_real_scene,
-    "09_subsurface_scattering": _scenario_09_subsurface_scattering,
-    "10_hair_strands_anisotropic": _scenario_10_hair_strands,
-    "11_translucent_frosted_layered": _scenario_11_translucent_frosted,
-    "12_volumetric_fog_godrays": _scenario_12_volumetric_fog_godrays,
-    "13_moving_hair_strands": _scenario_13_moving_hair_strands,
-    "14_realistic_face_sss": _scenario_14_realistic_face_sss,
-    "15_kinetic_mirror_gallery": _scenario_15_kinetic_mirror_gallery,
-    "16_chromatic_lightwell": _scenario_16_chromatic_lightwell,
+    "01_indirect_gi_interior": _scenario_indirect_gi,
+    "02_fast_camera_disocclusion": _scenario_fast_disocclusion,
+    "03_moving_light_shadows": _scenario_moving_light_shadows,
+    "04_glossy_specular_reflections": _scenario_glossy_reflections,
+    "05_high_freq_textures_thin_geo": _scenario_high_freq_thin_geo,
+    "06_glass_caustics_fireflies": _scenario_glass_caustics_fireflies,
+    "07_complex_real_scene": _scenario_complex_real_scene,
+    "08_subsurface_scattering": _scenario_subsurface_scattering,
+    "09_translucent_frosted_layered": _scenario_translucent_frosted,
+    "10_volumetric_fog_godrays": _scenario_volumetric_fog_godrays,
+    "11_moving_hair_strands": _scenario_moving_hair_strands,
+    "12_realistic_face_sss": _scenario_realistic_face_sss,
+    "13_kinetic_mirror_gallery": _scenario_kinetic_mirror_gallery,
+    "14_chromatic_lightwell": _scenario_chromatic_lightwell,
+    "15_lantern_alley": lantern_alley,
+    "16_midnight_medusae": midnight_medusae,
 }
 
 

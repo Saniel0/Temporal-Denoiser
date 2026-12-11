@@ -167,11 +167,17 @@ def main():
         names = json.loads(SPLIT.read_text())["validation"]
         jobs = [(ROOT / "validation" / f"{n}_1.npz", (1, 4), False) for n in names]
     else:
-        targets = {"02": (4,), "03": (1, 4), "04": (1, 4), "12": (1, 4), "13": (4,)}
+        targets = {
+            "02_fast_camera_disocclusion": (4,),
+            "03_moving_light_shadows": (1, 4),
+            "04_glossy_specular_reflections": (1, 4),
+            "10_volumetric_fog_godrays": (1, 4),
+            "11_moving_hair_strands": (4,),
+        }
         jobs = [
-            (p, targets[p.name[:2]], True)
+            (p, targets[p.stem], True)
             for p in sorted(Path("data/test").glob("*.npz"))
-            if p.name[:2] in targets
+            if p.stem in targets
         ]
     path = args.run / f"{args.split}_comparison.csv"
     with path.with_suffix(".partial").open("w") as stream:

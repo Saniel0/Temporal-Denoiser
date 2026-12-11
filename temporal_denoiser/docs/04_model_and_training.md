@@ -185,7 +185,7 @@ PYTHONPATH=. .venv/bin/python temporal_denoiser/scripts/preview_stage4.py \
   --weights results/weights/temporal_base.ckpt \
   --output temporal_denoiser/runs/long01/previews_step02750 \
   --scenes 02_fast_camera_disocclusion 03_moving_light_shadows \
-           04_glossy_specular_reflections 12_volumetric_fog_godrays 13_moving_hair_strands
+           04_glossy_specular_reflections 10_volumetric_fog_godrays 11_moving_hair_strands
 ```
 
 ### Diagnosing boiling at step 2750

@@ -22,7 +22,7 @@ def refresh(path: Path):
     w, h, frames = (meta[k] for k in ("width", "height", "num_frames"))
     scene, update, _, settings = build_scenario(path.stem, w, h, frames)
     spp = settings["reference_spp"]
-    seed = 1000 * (list(SCENARIOS).index(path.stem) + 1) + 42
+    seed = meta.get("base_seed", settings["base_seed"])
     params = mi.traverse(scene)
     with np.load(path, allow_pickle=False) as archive:
         cameras, fov = archive["c2w"], float(archive["x_fov"].item())

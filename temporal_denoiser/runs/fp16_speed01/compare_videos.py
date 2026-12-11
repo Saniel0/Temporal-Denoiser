@@ -9,7 +9,7 @@ from pathlib import Path
 
 import numpy as np
 
-SCENES = ("15_kinetic_mirror_gallery", "16_chromatic_lightwell")
+SCENES = ("13_kinetic_mirror_gallery", "14_chromatic_lightwell")
 HEIGHT, WIDTH, LENGTH = 1080, 1920, 120
 
 
@@ -122,9 +122,9 @@ def render_rgb1(scene_name, frames_path):
     """Render one path per pixel at the original frame poses and first-sample seeds."""
     import mitsuba as mi
 
-    scene, update, _, _ = widescreen_scene(scene_name)
+    scene, update, _, meta = widescreen_scene(scene_name)
     params = mi.traverse(scene)
-    base_seed = int(scene_name[:2]) * 1000 + 42
+    base_seed = meta["base_seed"]
     rgb = np.lib.format.open_memmap(
         frames_path, mode="w+", dtype="f2", shape=(LENGTH, HEIGHT, WIDTH, 3)
     )
@@ -150,7 +150,7 @@ def render(scene_name, frames_path):
     seq = renderer.render_sequence(
         LENGTH,
         reference_spp=1,
-        base_seed=int(scene_name[:2]) * 1000 + 42,
+        base_seed=meta["base_seed"],
         include_8spp=False,
         update_fn=update,
         custom_prev_pos_fn=meta.get("custom_prev_pos_fn"),
@@ -217,9 +217,7 @@ def encode(scene_name, frames_path, comparison="fp32_vs_fp16", rgb1_path=None):
             release_fp16,
         ]
         panel_labels = ("Release FP32", "Optimized FP16 · TensorRT")
-    with np.load(
-        Path("data/test") / f"{scene_name}.npz", allow_pickle=False
-    ) as archive:
+    with np.load(Path("data/test") / f"{scene_name}.npz", allow_pickle=False) as archive:
         exposure = auto_exposure_for_reference(archive["reference"].astype("f4"))
     frames = np.load(frames_path, mmap_mode="c", allow_pickle=False)
     if frames.shape != (LENGTH, HEIGHT, WIDTH, 13):

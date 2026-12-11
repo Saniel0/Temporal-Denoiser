@@ -1,4 +1,4 @@
-"""Score matched STBN and independent rays for scenes 15/16; encode only the four STBN videos."""
+"""Score matched STBN and independent rays for Mirror Gallery and Lightwell and encode their STBN videos."""
 import argparse
 import csv
 import json

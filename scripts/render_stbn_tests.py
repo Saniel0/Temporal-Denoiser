@@ -1,4 +1,4 @@
-"""Render alternate scene 15/16 ray buffers with NVIDIA STBN, using read-only test archives."""
+"""Render alternate Mirror Gallery and Lightwell ray buffers with NVIDIA STBN, using read-only test archives."""
 from __future__ import annotations
 
 import argparse
@@ -19,16 +19,16 @@ from PIL import Image
 from src.rendering.renderer import camera_with_sampler, ensure_mitsuba_variant, get_camera_matrices
 from src.rendering.scenarios import SCENARIOS
 
-SCENES = ("15_kinetic_mirror_gallery", "16_chromatic_lightwell")
-CACHE = Path("results/cache/stbn_scene15_16")
+SCENES = ("13_kinetic_mirror_gallery", "14_chromatic_lightwell")
+CACHE = Path("results/cache/stbn")
 EVAL_DATA = Path("data/evaluation_stbn")
 SDK = Path("third_party/stbn")
 # Preserve the emitter-to-sample mapping of the published comparisons.
 EMITTER_ORDER = {
-    "15_kinetic_mirror_gallery": (
+    "13_kinetic_mirror_gallery": (
         "light_strip_4", "light_strip_3", "light_strip_2", "light_strip_1", "softbox", "light_strip_0"
     ),
-    "16_chromatic_lightwell": ("shaft", "window_1", "stripbox", "window_0", "wall_washer"),
+    "14_chromatic_lightwell": ("shaft", "window_1", "stripbox", "window_0", "wall_washer"),
 }
 ASSET_SHA = "f262aaa79704b913ad1ac22b11674931c5c16a788688f8ce49ec43d59eb5c747"
 
@@ -112,12 +112,12 @@ def render_rays(name, atlas):
     free = shutil.disk_usage(EVAL_DATA).free
     if free < required:
         raise OSError(f"{name} requires {required:,} bytes for the two ray buffers, {free:,} available")
-    base_seed = int(name[:2]) * 1000 + 42
     with np.load(src, allow_pickle=False) as original:
         cameras, fov = original["c2w"], float(original["x_fov"].item())
-    scene, update, _, _ = SCENARIOS[name](
+    scene, update, _, settings = SCENARIOS[name](
         w, h, count, load_scene=lambda desc: ordered_scene(desc, EMITTER_ORDER[name])
     )
+    base_seed = meta.get("base_seed", settings["base_seed"])
     params = mi.traverse(scene)
     original_sensor = scene.sensors()[0]
     sensor = camera_with_sampler(original_sensor, {

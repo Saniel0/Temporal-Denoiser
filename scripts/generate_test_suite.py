@@ -15,14 +15,14 @@ def main():
     parser.add_argument("--width", type=int, default=512)
     parser.add_argument("--height", type=int, default=512)
     parser.add_argument("--frames", type=int, default=120)
-    parser.add_argument("--only", nargs="*", default=None)
+    parser.add_argument("--only", nargs="*", choices=SCENARIOS, default=None)
     parser.add_argument("--shard-id", type=int, default=0)
     parser.add_argument("--num-shards", type=int, default=1)
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()
 
     ensure_mitsuba_variant()
-    names = args.only if args.only else list(SCENARIOS.keys())
+    names = args.only or list(SCENARIOS)
     names = [n for i, n in enumerate(names) if i % max(1, args.num_shards) == args.shard_id]
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -39,7 +39,6 @@ def main():
             )
             ref_spp = int(meta.pop("reference_spp"))
             custom_prev_pos_fn = meta.pop("custom_prev_pos_fn", None)
-            global_idx = list(SCENARIOS.keys()).index(name) + 1
             fut = render_and_save_sequence(
                 output_dir=args.out_dir,
                 name=name,
@@ -51,7 +50,7 @@ def main():
                 update_fn=update_fn,
                 custom_prev_pos_fn=custom_prev_pos_fn,
                 roughness_overrides=rough_ov,
-                base_seed=1000 * global_idx + 42,
+                base_seed=meta["base_seed"],
                 include_8spp=True,
                 extra_meta=meta,
                 async_executor=io_pool,

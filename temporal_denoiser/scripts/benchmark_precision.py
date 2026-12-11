@@ -200,8 +200,8 @@ def main():
         default=[
             "03_moving_light_shadows",
             "04_glossy_specular_reflections",
-            "12_volumetric_fog_godrays",
-            "13_moving_hair_strands",
+            "10_volumetric_fog_godrays",
+            "11_moving_hair_strands",
         ],
     )
     args = parser.parse_args()

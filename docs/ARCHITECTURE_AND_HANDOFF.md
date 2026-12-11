@@ -9,9 +9,9 @@ This document is a **complete, self-contained technical specification** written 
 - **Task:** Temporally stable neural denoising for **Monte Carlo ray-traced HDR image sequences** (1–8 spp), NOT camera sensor noise.
 - **Note on Source Slide:** The original slide ("6. Temporally stable neural denoiser") accidentally pasted bullets from Project 7 ("Multi-resolution hash-grid for neural materials"). Ignore the hash-grid material bullets; only temporal MC denoising applies.
 - **Target Goal:** Beat current SOTA (`NPPD-Small`, `NPPD-Large`, `NVIDIA OptiX-Temporal`, `T-OIDN`, `Intel OIDN 2.5.1`, `A-SVGF`, `SVGF`)—specifically in scenarios where current denoisers break down:
-  1. **Zero-MV dynamic lighting / moving shadows & volumetric god-rays** (`03_moving_light_shadows`, `05_moving_objects_contact`, `12_volumetric_fog_godrays`),
-  2. **Glossy / mirror specular reflection parallax & frosted translucency** (`04_glossy_specular_reflections`, `11_translucent_frosted_layered`, `15_kinetic_mirror_gallery`, `16_chromatic_lightwell`),
-  3. **Non-rigid sub-pixel hair strands & realistic dermal SSS** (`10_hair_strands_anisotropic`, `13_moving_hair_strands`, `14_realistic_face_sss`),
+  1. **Zero-MV dynamic lighting / moving shadows & volumetric god-rays** (`03_moving_light_shadows`, `10_volumetric_fog_godrays`, `15_lantern_alley`, `16_midnight_medusae`),
+  2. **Glossy / mirror specular reflection parallax & frosted translucency** (`04_glossy_specular_reflections`, `09_translucent_frosted_layered`, `13_kinetic_mirror_gallery`, `14_chromatic_lightwell`),
+  3. **Non-rigid sub-pixel hair strands & realistic dermal SSS** (`11_moving_hair_strands`, `12_realistic_face_sss`),
   4. **Matching or beating OIDN/NPPD spatial sharpness while matching or beating `OptiX-Temporal` temporal stability — using a cross-platform pure-PyTorch architecture that also drops cleanly into Blender Cycles.**
 
 ---
@@ -30,7 +30,7 @@ This document is a **complete, self-contained technical specification** written 
   - Shape: `[T, H, W, 2]` (`float32`), stored in **`(dx, dy)` XY pixel units**.
   - Definition: Given pixel center `(x + 0.5, y + 0.5)` at frame `t`, its corresponding location in frame `t-1` is:
     `(x_prev, y_prev) = (x + 0.5 + dx, y + 0.5 + dy)`.
-  - Computed analytically using first-hit world position `pos_w`, per-shape rigid delta matrices `M_obj(t-1) @ inv(M_obj(t))`, optional non-rigid `custom_prev_pos_fn` (e.g., closed-form wind-sway `bsplinecurve` displacement in `13_moving_hair_strands` & `hair_strands`), and `w2c_{t-1}`.
+  - Computed analytically using first-hit world position `pos_w`, per-shape rigid delta matrices `M_obj(t-1) @ inv(M_obj(t))`, optional non-rigid `custom_prev_pos_fn` (e.g., closed-form wind-sway `bsplinecurve` displacement in `11_moving_hair_strands` & `hair_strands`), and `w2c_{t-1}`.
   - **For `F.grid_sample(..., align_corners=False)`:**
     `gx = 2.0 * (x_prev / W) - 1.0`, `gy = 2.0 * (y_prev / H) - 1.0`.
   - **For NPPD / Noisebase (`backproject_pixel_centers`):** Expects **IJ indexing `(dy, dx)`**! Pass `np.stack([mv[..., 1], mv[..., 0]], axis=0)`.

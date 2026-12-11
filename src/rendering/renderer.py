@@ -63,6 +63,23 @@ def build_shape_lookup(scene: mi.Scene, roughness_overrides: dict[str, float] | 
     return uid_to_compact, uid_to_name, compact_to_roughness
 
 
+def make_test_sensor(width: int, height: int, fov: float, origin, target, up=(0.0, 1.0, 0.0)):
+    return {
+        "type": "perspective",
+        "fov": float(fov),
+        "to_world": mi.ScalarTransform4f().look_at(
+            origin=list(origin), target=list(target), up=list(up)
+        ),
+        "sampler": {"type": "independent", "sample_count": 4},
+        "film": {
+            "type": "hdrfilm",
+            "width": int(width),
+            "height": int(height),
+            "rfilter": {"type": "box"},
+        },
+    }
+
+
 def multijitter_reference_sensor(source):
     """Match the current test camera, including its fog medium and reconstruction filter."""
     if source.sampler().class_name() == "MultijitterSampler":

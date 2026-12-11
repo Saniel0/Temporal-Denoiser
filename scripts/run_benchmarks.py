@@ -6,6 +6,7 @@ import csv
 import json
 import time
 from pathlib import Path
+
 import numpy as np
 import torch
 
@@ -22,23 +23,6 @@ from src.baselines.nrd_relax import NRDRelaxDenoiser
 from src.data.dataset import albedo_guide_version, compatible_prediction_cache, load_sequence_npz
 from src.metrics.evaluator import SequenceEvaluator, auto_exposure_for_reference
 
-CACHE_4SPP_SCENARIOS = {
-    "02_fast_camera_disocclusion",
-    "03_moving_light_shadows",
-    "04_glossy_specular_reflections",
-    "08_complex_real_scene",
-    "09_subsurface_scattering",
-    "10_hair_strands_anisotropic",
-    "11_translucent_frosted_layered",
-    "12_volumetric_fog_godrays",
-    "13_moving_hair_strands",
-    "14_realistic_face_sss",
-}
-CACHE_1SPP_SCENARIOS = {
-    "13_moving_hair_strands",
-    "14_realistic_face_sss",
-}
-
 
 def main():
     parser = argparse.ArgumentParser()
@@ -53,8 +37,7 @@ def main():
 
     seq_files = sorted(args.data_dir.glob("*.npz"))
     if args.only:
-        only_set = set(args.only)
-        seq_files = [p for p in seq_files if p.stem in only_set]
+        seq_files = [p for p in seq_files if p.stem in args.only]
     if not seq_files:
         raise FileNotFoundError(f"No matching .npz files in {args.data_dir}")
 

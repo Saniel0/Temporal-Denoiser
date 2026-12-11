@@ -93,7 +93,7 @@ for spp in (1,4):
     a,b=[np.array(rows[spp,k]) for k in ("current","probe")]
     print("validation",spp,len(a),a.mean(0),b.mean(0),"change%",100*(b.mean(0)/a.mean(0)-1),"improved counts",(b<a).sum(0),flush=True)
 for path in sorted(Path("data/test").glob("*.npz")):
-    if path.name[:2] not in ("03","04","12"):
+    if path.stem not in ("03_moving_light_shadows", "04_glossy_specular_reflections", "10_volumetric_fog_godrays"):
         continue
     with np.load(path) as arch:
         seq=read_seq(arch)

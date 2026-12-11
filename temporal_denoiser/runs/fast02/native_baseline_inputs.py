@@ -19,7 +19,7 @@ def prepare(scene_name, directory):
         widescreen_scene,
     )
 
-    scene, update, roughness, _ = widescreen_scene(scene_name)
+    scene, update, roughness, meta = widescreen_scene(scene_name)
     renderer = SequenceRenderer(scene, WIDTH, HEIGHT, roughness_overrides=roughness)
     native = np.load(directory / f"{scene_name}.npy", mmap_mode="r")
     count = LENGTH * len(STARTS)
@@ -47,7 +47,7 @@ def prepare(scene_name, directory):
         gb = renderer._extract_gbuffers({})
         position[i], ids[i], cameras[i] = gb["pos_w"], gb["instance_id"], gb["c2w"]
         for sample in range(4):
-            seed = int(scene_name[:2]) * 1000 + 42 + t * 1000 + sample
+            seed = meta["base_seed"] + t * 1000 + sample
             rgb = np.array(mi.render(scene, spp=1, seed=seed), dtype="f4")
             np.nan_to_num(rgb, copy=False, nan=0.0, posinf=0.0, neginf=0.0)
             rays[i, sample] = rgb.clip(0, 65504)

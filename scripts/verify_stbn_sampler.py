@@ -69,7 +69,7 @@ def main():
     mi.register_integrator("stbn_sample_probe", lambda props: SampleProbe(props))
     probe = mi.load_dict({"type": "stbn_sample_probe"})
     probe.loop_lengths = mi.UInt32((2 + (pixels[0] + pixels[1]) % 3).astype(np.uint32).ravel())
-    scene, update, _, _ = build_scenario("16_chromatic_lightwell", width, width, 120)
+    scene, update, _, _ = build_scenario("14_chromatic_lightwell", width, width, 120)
     scene_params = mi.traverse(scene)
     original = scene.sensors()[0]
     assert original.sampler().class_name() == "IndependentSampler"

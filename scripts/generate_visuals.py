@@ -341,17 +341,17 @@ def generate_crop_sheets_and_videos(
     if not videos_only:
         core_4spp = [
             cache_dir / f"{s}_4spp.npz"
-            for s in ("02_fast_camera_disocclusion", "03_moving_light_shadows", "04_glossy_specular_reflections", "08_complex_real_scene")
+            for s in ("02_fast_camera_disocclusion", "03_moving_light_shadows", "04_glossy_specular_reflections", "07_complex_real_scene")
             if (cache_dir / f"{s}_4spp.npz").exists()
         ]
         hard_4spp = [
             cache_dir / f"{s}_4spp.npz"
-            for s in ("09_subsurface_scattering", "10_hair_strands_anisotropic", "11_translucent_frosted_layered", "12_volumetric_fog_godrays")
+            for s in ("08_subsurface_scattering", "10_hair_strands_anisotropic", "09_translucent_frosted_layered", "10_volumetric_fog_godrays")
             if (cache_dir / f"{s}_4spp.npz").exists()
         ]
         new_4spp = [
             cache_dir / f"{s}_4spp.npz"
-            for s in ("13_moving_hair_strands", "14_realistic_face_sss")
+            for s in ("11_moving_hair_strands", "12_realistic_face_sss")
             if (cache_dir / f"{s}_4spp.npz").exists()
         ]
         _render_crop_sheet(
