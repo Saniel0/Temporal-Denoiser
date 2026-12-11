@@ -1,0 +1,107 @@
+mean_ms,engine_layer
+2.0263253251711526,/model/prior/decoder.3/refine/Conv + /model/prior/decoder.3/finish/Relu
+2.0218879779179892,/model/prior/encoder.0/encoder.0.2/Conv + /model/prior/encoder.0/encoder.0.3/Relu
+1.836032013098399,/model/up0/up0.0/Conv + PWN(/model/up0/up0.1/LeakyRelu)
+1.5305386583010356,/model/prior/encoder.1/encoder.1.2/Conv + /model/prior/encoder.1/encoder.1.3/Relu
+1.5305386583010356,/model/prior/decoder.2/refine/Conv + /model/prior/decoder.2/finish/Relu
+1.505621333916982,/model/prior/decoder.3/ConvTranspose
+1.4144853552182515,/model/prior/rgb/Conv
+1.3614079753557842,/model/stem/stem.2/Conv + PWN(/model/stem/stem.3/LeakyRelu)
+1.2704426447550456,__myl_MoveLogCastAndReshCastMoveGridCastSlicMaxMinSlicSubAbsNegSlicSubMoveMulSlicSlicAddSlicAddEtc_myl26_1
+1.1576319932937622,/model/fusion/fusion.0/Conv + PWN(/model/fusion/fusion.1/LeakyRelu)
+1.1419466932614644,/model/up1/up1.0/Conv + PWN(/model/up1/up1.1/LeakyRelu)
+1.1197439829508464,/model/prior/decoder.3/Conv + /model/prior/decoder.3/Add + /model/prior/decoder.3/activation/Relu
+1.0748586853345234,/model/up0/up0.2/Conv + PWN(/model/up0/up0.3/LeakyRelu)
+1.0323626399040222,__myl_IotaCastReshIotaCastReshAddCastAddCastGathGathTranReshDivMulReshMoveMulSum_myl80_1
+0.9781226515769958,__myl_MoveMoveMoveMoveSlicSigmSlicAddSigmLtLtSlicDivMulAddLogSlicCastMulMaxMinLtLtAddMulPowAddMulEtc_myl80_4
+0.9576106568177541,/model/prior/encoder.0/encoder.0.0/Conv + /model/prior/encoder.0/encoder.0.1/Relu
+0.9495893319447836,/model/prior/decoder.2/Conv + /model/prior/decoder.2/Add + /model/prior/decoder.2/activation/Relu
+0.9446400006612142,/model/prior/encoder.1/encoder.1.0/Conv + /model/prior/encoder.1/encoder.1.1/Relu
+0.8705706596374512,/model/prior/decoder.2/ConvTranspose
+0.836437334616979,/model/stem/stem.0/Conv + PWN(/model/stem/stem.1/LeakyRelu)
+0.7618559996287028,__myl_SlicGtrMaxMinReplSeleDivMulAndReshCastDivAddLogMoveGridSlicMaxMinSlicSlicSlicMulSlicMulSlicEtc_myl0_4
+0.6988799969355265,/model/down1/down1.2/Conv + PWN(/model/down1/down1.3/LeakyRelu)
+0.6435839931170145,/model/Resize_2_output_0 copy
+0.5963093439737955,__myl_MoveMoveMoveMulAddMaxMinSlicAddCastSlicAddSigmMulSlicSigmLtLtSlicTanhMulExpMulSubMulAddSubEtc_myl85_0
+0.5553333361943563,/model/up1/up1.2/Conv + PWN(/model/up1/up1.3/LeakyRelu)
+0.4826453278462092,/model/prior/encoder.2/encoder.2.2/Conv + /model/prior/encoder.2/encoder.2.3/Relu
+0.48128000398476917,/model/prior/decoder.1/refine/Conv + /model/prior/decoder.1/finish/Relu
+0.4739413360754649,/model/down1/down1.0/Conv + PWN(/model/down1/down1.1/LeakyRelu)
+0.45243733127911884,/model/offset/Conv
+0.3882666726907094,/model/prior/MaxPool
+0.38809599975744885,Reformatting CopyNode for Input Tensor 0 to /model/fusion/fusion.0/Conv + PWN(/model/fusion/fusion.1/LeakyRelu)
+0.3710293372472127,/model/prior/decoder.1/Conv + /model/prior/decoder.1/Add + /model/prior/decoder.1/activation/Relu
+0.36642133196194965,/model/prior/encoder.2/encoder.2.0/Conv + /model/prior/encoder.2/encoder.2.1/Relu
+0.35310932993888855,/model/up2/up2.0/Conv + PWN(/model/up2/up2.1/LeakyRelu)
+0.3413333346446355,/model/prior/decoder.1/ConvTranspose
+0.33587199946244556,/model/fine/Conv
+0.3227306703726451,Reformatting CopyNode for Input Tensor 10 to {ForeignNode[/model/Constant_311_output_0 + ONNXTRT_Broadcast_1556.../model/fusion/fusion.0/Cast]}
+0.29337599376837414,__myl_MaxMinDivMulMulLtMulLtAddLogMaxMulMinAddPowMulAddSeleSeleDivMulAddConc_myl43_2
+0.29047466317812604,__myl_TranSlicMaxrSubExpSum_myl80_0
+0.28945067524909973,/model/prior/encoder.3/encoder.3.2/Conv + /model/prior/encoder.3/encoder.3.3/Relu
+0.28757332762082416,/model/prior/decoder.0/refine/Conv + /model/prior/decoder.0/finish/Relu
+0.2693120042483012,__myl_IotaCastReshIotaCastReshAddCastAddCastGathGathTranReshDivMulReshMoveMulSum_myl43_4
+0.2662400007247925,Reformatting CopyNode for Output Tensor 7 to {ForeignNode[/model/Gather_11_output_0[Constant].../model/stem/stem.0/Cast]}
+0.2633386602004369,/model/down2/down2.0/Conv + PWN(/model/down2/down2.1/LeakyRelu)
+0.25361066063245136,/model/Resize_2
+0.2164053370555242,Reformatting CopyNode for Input Tensor 4 to {ForeignNode[/model/Cast_17.../model/Clip_5_547]}
+0.20548266420761743,/model/prior/decoder.0/Conv + /model/prior/decoder.0/Add + /model/prior/decoder.0/activation/Relu
+0.20497066527605057,/model/prior/Pad_1462
+0.20292266458272934,__myl_SlicSlicMulSlicMulSlicMulAddAddMaxMinDivMulAddLogExpMulMeanMean_myl0_3
+0.2005333329240481,/model/prior/encoder.3/encoder.3.0/Conv + /model/prior/encoder.3/encoder.3.1/Relu
+0.18978133300940195,/model/fusion/fusion.2/Conv
+0.18872000028689703,/model/prior/decoder.0/ConvTranspose
+0.1877333347996076,/model/down2/down2.2/Conv + PWN(/model/down2/down2.3/LeakyRelu)
+0.18380799889564514,/model/up2/up2.2/Conv + PWN(/model/up2/up2.3/LeakyRelu)
+0.17732266585032144,/model/prior/Cast_2
+0.1733973373969396,/model/Resize_1_output_0 copy
+0.1519306649764379,/model/prior/encoder.4/encoder.4.2/Conv + /model/prior/encoder.4/encoder.4.3/Relu
+0.15104000518719354,/model/prior/MaxPool_1
+0.12748800218105316,/model/down3/down3.2/Conv + PWN(/model/down3/down3.3/LeakyRelu)
+0.11724800243973732,/model/prior/encoder.4/encoder.4.0/Conv + /model/prior/encoder.4/encoder.4.1/Relu
+0.1037653312087059,/model/Resize_1
+0.09966933478911717,__myl_SlicSlicReshSlicReshIotaCastAddReshAddIotaCastAddReshAddAddEqlLtOrAddEqlLtOrMulMulMulMulEqlEtc_myl0_0
+0.09489066898822784,/model/down3/down3.0/Conv + PWN(/model/down3/down3.1/LeakyRelu)
+0.08430933207273483,__myl_CastTanhMulAddSlicReshSlicReshIotaCastAddReshAddIotaCastAddReshAddAddEqlLtOrAddEqlLtOrMulEtc_myl26_0
+0.07577600205938022,__myl_TranSlicCastMaxrSubExpSum_myl43_3
+0.07406933481494586,/model/mid/Conv
+0.07150933519005775,/model/Pad_6_1146
+0.06809600070118904,__myl_IotaCastReshIotaCastReshAddCastAddCastGathGathTranReshDivMulReshMoveMulSum_myl38_1
+0.0679253339767456,/model/Resize_output_0 copy
+0.06417066603899002,/model/Resize_5
+0.05751466751098633,Reformatting CopyNode for Input Tensor 4 to {ForeignNode[/model/Constant_311_output_0 + ONNXTRT_Broadcast_1556.../model/fusion/fusion.0/Cast]}
+0.05597866699099541,Reformatting CopyNode for Input Tensor 3 to {ForeignNode[/model/Mul_52.../model/Concat_31]}
+0.05461333319544792,/model/prior/MaxPool_2
+0.054101333022117615,Reformatting CopyNode for Input Tensor 2 to {ForeignNode[/model/Cast_17.../model/Clip_5_547]}
+0.041813332587480545,/model/Resize
+0.0411306656897068,/model/AveragePool
+0.03788800102969011,Reformatting CopyNode for Input Tensor 0 to {ForeignNode[/model/Range_8.../model/Where_2]}
+0.037034668028354645,__myl_GtrCastMaxr_myl80_3
+0.03293866664171219,/model/low/Conv
+0.026623999699950218,__myl_MoveSlicCastSigmLtReshSubMulAddSubMulSubSele_myl43_5
+0.02338133379817009,/model/prior/MaxPool_3
+0.02133333310484886,/model/Pad_4_943
+0.020821332931518555,__myl_TranSlicCastMaxrSubExpSum_myl38_0
+0.020309332758188248,__myl_IotaCastReshIotaCastReshAddCastAddCastGathGathTranReshDivMulReshMoveMulSum_myl33_1
+0.01945599913597107,/model/Resize_4
+0.018432000651955605,/model/coarse/Conv
+0.01450666676585873,/model/AveragePool_1
+0.012458666848639647,Reformatting CopyNode for Input Tensor 0 to {ForeignNode[/model/Range_6.../model/Where_1]}
+0.00938666689520081,/model/Pad_2_740
+0.008874666877090931,__myl_CastMaxrSubExpSum_myl33_0
+0.008704000152647495,/model/Resize_3
+0.008362666703760624,__myl_MoveSlicCastSigmLtReshSubMulAddSubMulSubSele_myl38_2
+0.006485333510984977,/model/AveragePool_2
+0.006144000217318535,Reformatting CopyNode for Input Tensor 1 to {ForeignNode[ONNXTRT_ShapeShuffle_635_output[Constant].../model/ReduceSum_2]}
+0.005119999870657921,/model/Pad_609
+0.0042666666364918155,__myl_Resh_myl33_2
+0.004095999989658594,__myl_Move_myl0_1
+0.003925333342825373,__myl_Move_myl0_2
+0.0037546666959921518,__myl_Move_myl80_2
+0.0,exit^bb^wait^1_myl43_7
+0.0,exit^bb^signal^1_myl43_6
+0.0,entry^bb^wait^1_myl43_1
+0.0,entry^bb^signal^1_myl43_0
+0.0,Reformatting CopyNode for Input Tensor 1 to /model/prior/decoder.3/Conv + /model/prior/decoder.3/Add + /model/prior/decoder.3/activation/Relu
+0.0,Reformatting CopyNode for Input Tensor 0 to /model/prior/encoder.0/encoder.0.2/Conv + /model/prior/encoder.0/encoder.0.3/Relu
+0.0,Reformatting CopyNode for Input Tensor 0 to /model/prior/decoder.3/refine/Conv + /model/prior/decoder.3/finish/Relu

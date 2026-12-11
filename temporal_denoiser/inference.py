@@ -5,18 +5,29 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from temporal_denoiser.model.temporal_filter import model_from_checkpoint
-
 from src.baselines.base import BaseDenoiser
+from temporal_denoiser.model.precision import inference_model
 
 
 class Stage4Denoiser(BaseDenoiser):
     name = "Stage4"
 
-    def __init__(self, weights: Path | str, device: str | torch.device = "cpu"):
+    def __init__(
+        self,
+        weights: Path | str,
+        device: str | torch.device = "cpu",
+        *,
+        native_int8: bool = False,
+        optimize_fp16: bool = False,
+    ):
         self.device = torch.device(device)
         checkpoint = torch.load(weights, map_location="cpu", weights_only=True)
-        self.model = model_from_checkpoint(checkpoint).to(self.device).eval()
+        self.model = inference_model(
+            checkpoint,
+            self.device,
+            native_int8=native_int8,
+            optimize_fp16=optimize_fp16,
+        )
 
     @torch.inference_mode()
     def denoise_sequence(self, seq):

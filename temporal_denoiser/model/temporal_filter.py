@@ -202,6 +202,16 @@ class TemporalFilter(nn.Module):
 
 
 def model_from_checkpoint(checkpoint):
+    if checkpoint.get("architecture") == "fast_temporal_v1":
+        from .fast_temporal import FastTemporalFilter
+
+        model = FastTemporalFilter(
+            checkpoint.get("spatial_stride", 4),
+            checkpoint.get("local_detail", False),
+            checkpoint.get("narrow_prior", False),
+        )
+        model.load_state_dict(checkpoint["model"])
+        return model
     model = TemporalFilter(with_prior=checkpoint.get("with_prior", False))
     if checkpoint.get("paired_correction", False):
         from .paired_correction import PairedTemporalFilter

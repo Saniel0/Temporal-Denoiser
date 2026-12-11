@@ -1,0 +1,27 @@
+{
+  "scene": "16_chromatic_lightwell",
+  "frames": 120,
+  "size": [
+    3840,
+    1128
+  ],
+  "panel_size": [
+    1920,
+    1080
+  ],
+  "fps": 24,
+  "bytes": 26937780,
+  "exposure": 2.54082996381636,
+  "engine_sha256": "ae6235a6f39228cf1e78ca19e1576f772daa74b254f7c17e122d175a6b1bd6ba",
+  "lossless_master_rgb_sha256": "cc2a1dcb7bebdcc3abf3b3a7782cea432eb697e8dfe6f3228bff47cf3e3d839e",
+  "lossless_master": "results/videos/fp16_speed01/16_chromatic_lightwell_4spp_fullframe_1080p_fp32_vs_fp16.mkv",
+  "lossless_bytes": 230719012,
+  "playback_rgb_mean_absolute_error_8bit": [
+    1.2470258939125296,
+    1.4274236815251922,
+    1.1994282973028711
+  ],
+  "log_mae_to_fp32": 0.00019503434996295254,
+  "fraction_pixels_any_channel_diff_gt_1_of_255": 8.740837191358025e-06,
+  "video": "results/videos/fp16_speed01/16_chromatic_lightwell_4spp_fullframe_1080p_fp32_vs_fp16.mp4"
+}

@@ -5,6 +5,8 @@ import torch
 
 from temporal_denoiser.data.cycles import cycles_frame
 from temporal_denoiser.data.training_clips import averaged_samples, crop_clip
+from temporal_denoiser.model.inference_decoder import FoldedUpsampleBlock
+from temporal_denoiser.model.spatial_prior import conv_pair
 from temporal_denoiser.model.temporal_filter import (
     TemporalFilter,
     model_from_checkpoint,
@@ -67,6 +69,25 @@ def check_cycles():
     np.testing.assert_array_equal(packed[12], 2)
 
 
+def check_folded_upsampling():
+    # A one-pixel input isolates the four output phases at the zero-padded edge.
+    # An odd rectangle also exercises the kernel orientation in the interior.
+    torch.manual_seed(173)
+    with torch.inference_mode():
+        stage = conv_pair(12, 9)
+        folded = FoldedUpsampleBlock(stage, low_channels=7)
+        for h, w in ((1, 1), (7, 9)):
+            low = torch.randn(1, 7, h, w)
+            skip = torch.randn(1, 5, 2 * h, 2 * w)
+            expanded = torch.nn.functional.interpolate(
+                low, scale_factor=2, mode="nearest"
+            )
+            expected = stage(torch.cat((expanded, skip), dim=1))
+            torch.testing.assert_close(
+                folded(low, skip), expected, atol=1e-6, rtol=1e-5
+            )
+
+
 def check_model(device="cpu", weights=None):
     torch.manual_seed(37)
     model = (
@@ -106,5 +127,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     check_clips()
     check_cycles()
+    check_folded_upsampling()
     check_model(args.device, args.weights)
     print(f"Stage 4 checks passed ({args.device})")

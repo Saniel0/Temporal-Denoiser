@@ -1,0 +1,16 @@
+{
+  "scene": "16_chromatic_lightwell",
+  "frames": 120,
+  "size": [
+    3840,
+    1128
+  ],
+  "fps": 24.0,
+  "bytes": 195063631,
+  "exposure": 2.54082996381636,
+  "engine_sha256": "ae6235a6f39228cf1e78ca19e1576f772daa74b254f7c17e122d175a6b1bd6ba",
+  "decoded_rgb_sha256": "a9906a5c8637a0244b37c78c751d3b2ff72b6889df42ce135868efa4747d0e67",
+  "log_mae_to_fp32": 0.0003175343784581249,
+  "fraction_pixels_any_channel_diff_gt_1_of_255": 4.927019032921811e-06,
+  "video": "results/videos/fp16_speed01/16_chromatic_lightwell_4spp_fp32_vs_fp16.mp4"
+}

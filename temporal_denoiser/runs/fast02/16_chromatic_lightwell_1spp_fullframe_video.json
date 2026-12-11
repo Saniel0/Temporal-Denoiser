@@ -1,0 +1,33 @@
+{
+  "scene": "16_chromatic_lightwell",
+  "spp": 1,
+  "frames": 120,
+  "size": [
+    3840,
+    1128
+  ],
+  "panel_size": [
+    1920,
+    1080
+  ],
+  "panel_labels": [
+    "Release FP16",
+    "fast02 FP16"
+  ],
+  "fps": 24,
+  "bytes": 36777242,
+  "exposure": 2.54082996381636,
+  "engine_sha256": "ae6235a6f39228cf1e78ca19e1576f772daa74b254f7c17e122d175a6b1bd6ba",
+  "lossless_master_rgb_sha256": "5c5d71adea642fa5bd534cc264f8ee7e4be6ddaaa35c590e806e9003421b0967",
+  "lossless_master": "results/videos/fast02/16_chromatic_lightwell_1spp_fullframe_1080p_fp16_vs_fast02.mkv",
+  "lossless_bytes": 262528566,
+  "playback_rgb_mean_absolute_error_8bit": [
+    1.2874113398222025,
+    1.435448978264751,
+    1.2426996239195478
+  ],
+  "log_mae_to_release_fp16": 0.008381563083579143,
+  "fraction_pixels_any_channel_diff_gt_1_of_255": 0.980504336259002,
+  "video": "results/videos/fast02/16_chromatic_lightwell_1spp_fullframe_1080p_fp16_vs_fast02.mp4",
+  "fast02_engine_sha256": "0aa2b9f20eedee9737eac6c481db0dbcb2b42684d215120f78a54dbca3a22a90"
+}

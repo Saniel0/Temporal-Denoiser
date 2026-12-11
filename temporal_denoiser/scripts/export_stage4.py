@@ -8,17 +8,31 @@ import onnx
 import onnxruntime as rt
 import torch
 
-from temporal_denoiser.model.temporal_filter import model_from_checkpoint
+from temporal_denoiser.model.precision import MixedPrecisionFrame, inference_model
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--weights", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--fp16",
+        action="store_true",
+        help="Export FP16 convolution weights with FP32 frame and history",
+    )
+    parser.add_argument(
+        "--optimize-fp16",
+        action="store_true",
+        help="Fold the spatial decoder and export FP16 convolution weights",
+    )
     args = parser.parse_args()
-    model = model_from_checkpoint(
-        torch.load(args.weights, map_location="cpu", weights_only=True)
-    ).eval()
+    checkpoint = torch.load(args.weights, map_location="cpu", weights_only=True)
+    model = inference_model(checkpoint, "cpu", optimize_fp16=args.optimize_fp16)
+    args.fp16 = args.fp16 or args.optimize_fp16
+    if args.fp16:
+        model = MixedPrecisionFrame(model.half(), device_type="cpu").eval()
+    # CPU EPs may promote FP16 convolutions internally and round at other boundaries.
+    rtol, atol = (0.01, 0.002) if args.fp16 else (2e-4, 2e-5)
     torch.manual_seed(130)
     with torch.inference_mode():
         example = torch.rand(1, 13, 64, 80)
@@ -51,9 +65,9 @@ def main():
                 y, onnx_state = session.run(
                     None, {"frame": x.numpy(), "history": onnx_state}
                 )
-                np.testing.assert_allclose(y, pred.numpy(), rtol=2e-4, atol=2e-5)
+                np.testing.assert_allclose(y, pred.numpy(), rtol=rtol, atol=atol)
                 np.testing.assert_allclose(
-                    onnx_state, state.numpy(), rtol=2e-4, atol=2e-5
+                    onnx_state, state.numpy(), rtol=rtol, atol=atol
                 )
         print("Checked ONNX Runtime on four consecutive frames at both resolutions")
 

@@ -7,6 +7,7 @@
 #include <nvsdk_ngx_helpers_dlssd_cuda.h>
 
 #include <algorithm>
+#include <cmath>
 #include <mutex>
 #include <sstream>
 #include <stdexcept>
@@ -149,42 +150,21 @@ static Array matrix(py::handle value) {
     return m;
 }
 
-static py::array_t<float> reconstruct(int frames, int h, int w, py::function frame_at,
-                                      const std::wstring& log_dir) {
-    if (frames < 1 || h < 1 || w < 1) throw std::invalid_argument("empty RR sequence");
-    // NGX init/shutdown are process-wide. The benchmark owns one sequence at a time.
-    static std::mutex ngx_mutex;
-    std::unique_lock lock(ngx_mutex, std::try_to_lock);
-    if (!lock.owns_lock()) throw std::runtime_error("another RR sequence is active");
-    Context ctx;
-    ctx.start(w, h, log_dir);
-    Image color, diffuse, specular, normals, roughness, depth, motion, output;
-    color.allocate(w, h, 4);
-    diffuse.allocate(w, h, 4);
-    specular.allocate(w, h, 4);
-    normals.allocate(w, h, 4);
-    roughness.allocate(w, h, 1);
-    depth.allocate(w, h, 1);
-    motion.allocate(w, h, 2);
-    output.allocate(w, h, 4, true);
+struct FrameImages {
+    Image color, diffuse, specular, normals, roughness, depth, motion;
+    Array view, projection;
 
-    NVSDK_NGX_CUDA_DLSSD_Eval_Params eval{};
-    eval.pInColor = &color.texture;
-    eval.pInDiffuseAlbedo = &diffuse.texture;
-    eval.pInSpecularAlbedo = &specular.texture;
-    eval.pInNormals = &normals.texture;
-    eval.pInRoughness = &roughness.texture;
-    eval.pInDepth = &depth.texture;
-    eval.pInMotionVectors = &motion.texture;
-    eval.pInOutput = &output.surface;
-    eval.InMVScaleX = eval.InMVScaleY = 1.f;
-    eval.InRenderSubrectDimensions = {unsigned(w), unsigned(h)};
+    void allocate(int w, int h) {
+        color.allocate(w, h, 4);
+        diffuse.allocate(w, h, 4);
+        specular.allocate(w, h, 4);
+        normals.allocate(w, h, 4);
+        roughness.allocate(w, h, 1);
+        depth.allocate(w, h, 1);
+        motion.allocate(w, h, 2);
+    }
 
-    py::array_t<float> result({frames, h, w, 3});
-    const size_t pixels = size_t(h) * w;
-    std::vector<float> rgba(4 * pixels);
-    for (int t = 0; t < frames; ++t) {
-        py::dict f = frame_at(t);
+    void upload(const py::dict& f) {
         color.upload(f["color"].cast<Array>());
         diffuse.upload(f["diffuse"].cast<Array>());
         specular.upload(f["specular"].cast<Array>());
@@ -192,11 +172,50 @@ static py::array_t<float> reconstruct(int frames, int h, int w, py::function fra
         roughness.upload(f["roughness"].cast<Array>());
         depth.upload(f["depth"].cast<Array>());
         motion.upload(f["motion"].cast<Array>());
-        auto view = matrix(f["view"]), projection = matrix(f["projection"]);
+        view = matrix(f["view"]);
+        projection = matrix(f["projection"]);
+    }
+
+    void evaluate(Context& ctx, Image& output, bool reset) {
+        NVSDK_NGX_CUDA_DLSSD_Eval_Params eval{};
+        eval.pInColor = &color.texture;
+        eval.pInDiffuseAlbedo = &diffuse.texture;
+        eval.pInSpecularAlbedo = &specular.texture;
+        eval.pInNormals = &normals.texture;
+        eval.pInRoughness = &roughness.texture;
+        eval.pInDepth = &depth.texture;
+        eval.pInMotionVectors = &motion.texture;
+        eval.pInOutput = &output.surface;
+        eval.InMVScaleX = eval.InMVScaleY = 1.f;
+        eval.InRenderSubrectDimensions = {unsigned(color.width), unsigned(color.height)};
         eval.pInWorldToViewMatrix = view.mutable_data();
         eval.pInViewToClipMatrix = projection.mutable_data();
-        eval.InReset = (t == 0);
+        eval.InReset = reset;
         check(NGX_CUDA_EVALUATE_DLSSD_EXT(ctx.feature, ctx.params, &eval), "evaluate RR");
+    }
+};
+
+static std::mutex ngx_mutex;
+
+static py::array_t<float> reconstruct(int frames, int h, int w, py::function frame_at,
+                                      const std::wstring& log_dir) {
+    if (frames < 1 || h < 1 || w < 1) throw std::invalid_argument("empty RR sequence");
+    // NGX init/shutdown are process-wide. The benchmark owns one sequence at a time.
+    std::unique_lock lock(ngx_mutex, std::try_to_lock);
+    if (!lock.owns_lock()) throw std::runtime_error("another RR sequence is active");
+    Context ctx;
+    ctx.start(w, h, log_dir);
+    FrameImages frame;
+    frame.allocate(w, h);
+    Image output;
+    output.allocate(w, h, 4, true);
+
+    py::array_t<float> result({frames, h, w, 3});
+    const size_t pixels = size_t(h) * w;
+    std::vector<float> rgba(4 * pixels);
+    for (int t = 0; t < frames; ++t) {
+        frame.upload(frame_at(t).cast<py::dict>());
+        frame.evaluate(ctx, output, t == 0);
         output.download(rgba.data());
         float* rgb = result.mutable_data(t, 0, 0, 0);
         for (size_t p = 0; p < pixels; ++p)
@@ -205,6 +224,54 @@ static py::array_t<float> reconstruct(int frames, int h, int w, py::function fra
     return result;
 }
 
+struct Event {
+    CUevent value{};
+    Event() { check(cuEventCreate(&value, CU_EVENT_DEFAULT), "create timing event"); }
+    ~Event() { cuEventDestroy(value); }
+    Event(const Event&) = delete;
+    Event& operator=(const Event&) = delete;
+};
+
+// Benchmark complete evaluations on the default stream used to create the NGX feature.
+// Upload once, warm one pass, and time resident consecutive frames with fresh history per pass.
+static std::vector<std::vector<float>> benchmark_resident(
+        int frames, int h, int w, py::function frame_at, const std::wstring& log_dir, int passes) {
+    if (frames < 1 || h < 1 || w < 1 || passes < 1) throw std::invalid_argument("empty RR benchmark");
+    std::unique_lock lock(ngx_mutex, std::try_to_lock);
+    if (!lock.owns_lock()) throw std::runtime_error("another RR sequence is active");
+    Context ctx;
+    ctx.start(w, h, log_dir);
+    std::vector<FrameImages> images(frames);
+    for (int i = 0; i < frames; ++i) {
+        images[i].allocate(w, h);
+        images[i].upload(frame_at(i).cast<py::dict>());
+    }
+    Image output;
+    output.allocate(w, h, 4, true);
+    std::vector<Event> events(frames + 1);
+    std::vector<std::vector<float>> times;
+    std::vector<float> rgba(size_t(w) * h * 4);
+    for (int pass = -1; pass < passes; ++pass) {
+        check(cuEventRecord(events[0].value, nullptr), "start sequence timing");
+        for (int t = 0; t < frames; ++t) {
+            images[t].evaluate(ctx, output, t == 0);
+            check(cuEventRecord(events[t + 1].value, nullptr), "record frame timing");
+        }
+        check(cuEventSynchronize(events.back().value), "finish sequence timing");
+        output.download(rgba.data());
+        for (size_t i = 0; i < rgba.size(); i += 4)
+            for (size_t c = 0; c < 3; ++c)
+                if (!std::isfinite(rgba[i + c])) throw std::runtime_error("non-finite RR result");
+        if (pass >= 0) {
+            auto& row = times.emplace_back(frames);
+            for (int t = 0; t < frames; ++t)
+                check(cuEventElapsedTime(&row[t], events[t].value, events[t + 1].value), "read frame timing");
+        }
+    }
+    return times;
+}
+
 PYBIND11_MODULE(_dlss_rr, m) {
     m.def("reconstruct", &reconstruct);
+    m.def("benchmark_resident", &benchmark_resident);
 }

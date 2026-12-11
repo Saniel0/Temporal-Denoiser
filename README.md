@@ -6,6 +6,10 @@ A cross-platform temporal denoiser for Monte Carlo path-traced animation. The te
 
 The model accepts averaged HDR radiance, albedo, normals, depth, roughness and backward motion vectors. It carries a recurrent state between frames. The release includes the frozen first-stage checkpoint and the fine-tuned checkpoint selected at update 2,800. Both can run with standard PyTorch operations. [Model and usage](temporal_denoiser/) · [Release weights](results/weights/)
 
+## Fast FP16 inference
+
+The selected student, `fast02`, denoised native 1920 × 1080 frames in 7.84 ms median and 8.19 ms p95 on an RTX 3090 with TensorRT. The FP16 release took 46.31 ms median on the same clip. Across six held-out 512 × 512 scenes at 1 and 4 spp, the student increased mean HDR-FLIP by 3.2%. Glossy reflections and delayed response to lighting changes remain its largest weaknesses. The checkpoint supports standard PyTorch inference and has a dynamic ONNX export. [Student results and usage](temporal_denoiser/runs/fast02/) · [1080p comparisons with DLSS RR and NPPD-Small](temporal_denoiser/runs/fast02/native_comparison.md)
+
 ## Key Features & Results
 
 - **Comprehensive Non-Looped 120-Frame Benchmark (`data/test/`):** 16 unique, non-repeating 5-second trajectories (`5s @ 24 fps`, `512×512`) spanning indirect GI, fast disocclusions, zero-MV moving shadows, glossy parallax, thin geometry, refractive caustics, `veach-ajar`, volumetric SSS, static & **non-rigid wind-swaying hair strands (`bsplinecurve` + exact non-rigid MVs)**, frosted translucency, volumetric god-rays, a kinetic sculpture in angled mirrors, a chromatic lightwell with moving illumination, and a **realistic human head skin-SSS portrait (`Lee Perry-Smith`)**.

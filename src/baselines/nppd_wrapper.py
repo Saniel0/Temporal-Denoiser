@@ -184,33 +184,38 @@ class NPPDDenoiser(BaseDenoiser):
                 )
             mv_t = _to_pad(mv_ij)
 
-            grid = _backproject_grid(mv_t)
-            reproj = F.grid_sample(temporal, grid, mode="bilinear", padding_mode="zeros", align_corners=False)
-            prev_color = reproj[:, :3]
-            prev_output = reproj[:, 3:6]
-            prev_feature = reproj[:, 6:]
-
-            enc_in = torch.cat((dep_t, nrm_t, alb_t, _clip_logp1(_normalize_radiance(col_t))), dim=1)
-            # [1, 10, Hp, Wp, S] -> [S, 10, Hp, Wp]
-            enc_flat = enc_in.permute(0, 4, 1, 2, 3).flatten(0, 1)
-            feat = self.encoder(enc_flat).unflatten(0, (1, S)).mean(dim=1)
-            color_mean = col_t.mean(dim=-1)
-
-            wp_in = torch.cat(
-                (
-                    _clip_logp1(_normalize_radiance(torch.cat((prev_color, color_mean), dim=1))),
-                    prev_feature,
-                    feat,
-                ),
-                dim=1,
-            )
-            weights = self.weight_predictor(wp_in)
-            t_lambda = torch.sigmoid(weights[0][:, self.filter.t_lambda_index, None])
-            color_blend = t_lambda * prev_color + (1.0 - t_lambda) * color_mean
-            feat_blend = t_lambda * prev_feature + (1.0 - t_lambda) * feat
-            output = self.filter(weights, color_blend, prev_output)
-
-            temporal = torch.cat((color_blend, output, feat_blend), dim=1)
+            output, temporal = self.forward_frame(temporal, dep_t, nrm_t, alb_t, col_t, mv_t)
             out[t] = np.maximum(output[0, :, :H, :W].permute(1, 2, 0).cpu().numpy(), 0.0)
 
         return out
+
+    @torch.no_grad()
+    def forward_frame(self, temporal, dep_t, nrm_t, alb_t, col_t, mv_t):
+        """Run one recurrent update on prepared, padded device tensors."""
+        grid = _backproject_grid(mv_t)
+        reproj = F.grid_sample(temporal, grid, mode="bilinear", padding_mode="zeros", align_corners=False)
+        prev_color = reproj[:, :3]
+        prev_output = reproj[:, 3:6]
+        prev_feature = reproj[:, 6:]
+
+        enc_in = torch.cat((dep_t, nrm_t, alb_t, _clip_logp1(_normalize_radiance(col_t))), dim=1)
+        # [1, 10, Hp, Wp, S] -> [S, 10, Hp, Wp]
+        enc_flat = enc_in.permute(0, 4, 1, 2, 3).flatten(0, 1)
+        feat = self.encoder(enc_flat).unflatten(0, (1, col_t.shape[-1])).mean(dim=1)
+        color_mean = col_t.mean(dim=-1)
+
+        wp_in = torch.cat(
+            (
+                _clip_logp1(_normalize_radiance(torch.cat((prev_color, color_mean), dim=1))),
+                prev_feature,
+                feat,
+            ),
+            dim=1,
+        )
+        weights = self.weight_predictor(wp_in)
+        t_lambda = torch.sigmoid(weights[0][:, self.filter.t_lambda_index, None])
+        color_blend = t_lambda * prev_color + (1.0 - t_lambda) * color_mean
+        feat_blend = t_lambda * prev_feature + (1.0 - t_lambda) * feat
+        output = self.filter(weights, color_blend, prev_output)
+
+        return output, torch.cat((color_blend, output, feat_blend), dim=1)

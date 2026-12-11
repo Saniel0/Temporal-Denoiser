@@ -1,0 +1,27 @@
+{
+  "scene": "15_kinetic_mirror_gallery",
+  "frames": 120,
+  "size": [
+    3840,
+    1128
+  ],
+  "panel_size": [
+    1920,
+    1080
+  ],
+  "fps": 24,
+  "bytes": 17578355,
+  "exposure": 1.8524172001592152,
+  "engine_sha256": "ae6235a6f39228cf1e78ca19e1576f772daa74b254f7c17e122d175a6b1bd6ba",
+  "lossless_master_rgb_sha256": "3f65f87f7529e7c460fa3621c2809366473bbdf1da31c52bbe9f20517fb23d0c",
+  "lossless_master": "results/videos/fp16_speed01/15_kinetic_mirror_gallery_4spp_fullframe_1080p_fp32_vs_fp16.mkv",
+  "lossless_bytes": 220479202,
+  "playback_rgb_mean_absolute_error_8bit": [
+    1.2673222236843726,
+    1.485316882603181,
+    1.3611739739552555
+  ],
+  "log_mae_to_fp32": 0.0002040368411447465,
+  "fraction_pixels_any_channel_diff_gt_1_of_255": 4.131301440329218e-06,
+  "video": "results/videos/fp16_speed01/15_kinetic_mirror_gallery_4spp_fullframe_1080p_fp32_vs_fp16.mp4"
+}

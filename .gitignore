@@ -22,6 +22,12 @@ __pycache__/
 /temporal_denoiser/runs/**/*.lock
 /temporal_denoiser/runs/**/*.partial
 /temporal_denoiser/runs/**/*.onnx
+!/temporal_denoiser/runs/precision01/fp16.onnx
+!/temporal_denoiser/runs/fp16_speed01/fp16.onnx
+!/temporal_denoiser/runs/fp16_speed02/sliced_fp16.onnx
+!/temporal_denoiser/runs/fast02/fp16.onnx
+/temporal_denoiser/runs/**/candidate.pt
+/temporal_denoiser/runs/**/initial.pt
 # Rendered videos stay on the compute server.
 /results/videos/
 *.mp4

@@ -1,0 +1,4 @@
+width,height,regular_named_convolution_launches,max_grid_x_times_named_M_tile,launches_at_max
+1920,1080,13,522240,5
+1280,720,13,235520,5
+512,512,13,65536,5
