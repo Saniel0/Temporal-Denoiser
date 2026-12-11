@@ -1,0 +1,5 @@
+run,best_step,best_validation_score,score_weights
+fast_detail01,792,0.9512579727172851,"{""bright_error"": 0.08, ""contrast_edge"": 0.35, ""flash_tail"": 0.3, ""lag4"": 0.06, ""log_rgb"": 0.15, ""warp"": 0.06}"
+fast_detail02,792,0.9633515465259551,"{""bright_error"": 0.08, ""contrast_edge"": 0.35, ""flash_tail"": 0.3, ""lag4"": 0.06, ""log_rgb"": 0.15, ""warp"": 0.06}"
+fast_detail03,528,0.9199609977006912,"{""bright_error"": 0.08, ""contrast_edge"": 0.35, ""flash_tail"": 0.3, ""lag4"": 0.06, ""log_rgb"": 0.15, ""warp"": 0.06}"
+fast_native01,1584,0.8758787560462951,"{""bright_error"": 0.08, ""contrast_edge"": 0.35, ""flash_tail"": 0.3, ""lag4"": 0.06, ""log_rgb"": 0.15, ""warp"": 0.06}"

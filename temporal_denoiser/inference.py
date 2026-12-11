@@ -21,8 +21,18 @@ class Stage4Denoiser(BaseDenoiser):
     ):
         self.device = torch.device(device)
         checkpoint = torch.load(weights, map_location="cpu", weights_only=True)
-        if checkpoint.get("architecture") == "fast_temporal_v1":
+        if "guided_detail" in checkpoint:
+            self.name = "DaND-guided"
+        elif checkpoint.get("architecture") == "fast_fractional_v1":
+            self.name = "DaND-two-fifths"
+        elif checkpoint.get("architecture") == "fast_temporal_v1":
             self.name = "DaND-fast"
+        elif checkpoint.get("architecture") == "fast_detail_v1":
+            self.name = "DaND-fast-detail"
+        elif checkpoint.get("architecture") == "fast_native_v1":
+            self.name = "DaND-fast-native"
+        elif checkpoint.get("architecture") == "fast_native_compact_v1":
+            self.name = "DaND-native-compact"
         self.model = inference_model(
             checkpoint,
             self.device,

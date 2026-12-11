@@ -26,6 +26,7 @@ __pycache__/
 !/temporal_denoiser/runs/fp16_speed01/fp16.onnx
 !/temporal_denoiser/runs/fp16_speed02/sliced_fp16.onnx
 !/temporal_denoiser/runs/fast02/fp16.onnx
+!/temporal_denoiser/runs/fast_fractional01/two-fifths-encoder.onnx
 /temporal_denoiser/runs/**/candidate.pt
 /temporal_denoiser/runs/**/initial.pt
 # Rendered videos stay on the compute server.

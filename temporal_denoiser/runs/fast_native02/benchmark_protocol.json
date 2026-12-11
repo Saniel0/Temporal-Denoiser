@@ -1,0 +1,70 @@
+{
+  "scenes": [
+    "01_indirect_gi_interior",
+    "02_fast_camera_disocclusion",
+    "03_moving_light_shadows",
+    "04_glossy_specular_reflections",
+    "05_high_freq_textures_thin_geo",
+    "06_glass_caustics_fireflies",
+    "07_complex_real_scene",
+    "08_subsurface_scattering",
+    "09_translucent_frosted_layered",
+    "10_volumetric_fog_godrays",
+    "11_moving_hair_strands",
+    "12_realistic_face_sss",
+    "13_kinetic_mirror_gallery",
+    "14_chromatic_lightwell",
+    "15_lantern_alley",
+    "16_midnight_medusae"
+  ],
+  "spp": [
+    1,
+    4
+  ],
+  "reference_spp": 1024,
+  "frames_per_case": 120,
+  "image_size": [
+    512,
+    512
+  ],
+  "flip_stride": 4,
+  "fps": 24,
+  "model_weights": {
+    "DaND": {
+      "path": "temporal_denoiser/runs/precision01/fp16.pt",
+      "sha256": "37b7ca6aea96003904438be12fb5ade660a528e5638c2293df8ba5082f189c21"
+    },
+    "Fast02": {
+      "path": "temporal_denoiser/runs/fast02/fp16.pt",
+      "sha256": "b8a7974d0f19bbd2926db1d91d8dd424850d52012094fea0387a1142d07dc477"
+    },
+    "Compact": {
+      "path": "temporal_denoiser/runs/fast_native02/illumination.pt",
+      "sha256": "62a23d8d4b13c687f34c33639622f163b65e56c2c781ac47212ee44b35289c8c"
+    },
+    "Wider": {
+      "path": "temporal_denoiser/runs/fast_native_wide02/fp16.pt",
+      "sha256": "da8559e06948798c4ecceab876474936c23acb95bf5daf7bc208324cd4a4ac9e"
+    }
+  },
+  "official_metrics": [
+    "HDR-FLIP",
+    "LDR-FLIP",
+    "RelMSE",
+    "SMAPE",
+    "Log-L1",
+    "PSNR",
+    "SSIM",
+    "FovVideoVDP",
+    "tWarp_gt",
+    "tGrad",
+    "tFlicker"
+  ],
+  "diagnostics": [
+    "object_edge",
+    "contrast_edge",
+    "flash_tail",
+    "quiet_flash",
+    "bright_error"
+  ]
+}

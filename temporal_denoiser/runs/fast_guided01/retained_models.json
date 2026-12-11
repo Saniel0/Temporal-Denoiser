@@ -1,0 +1,18 @@
+{
+  "native_compact": {
+    "path": "temporal_denoiser/runs/fast_native02/illumination.pt",
+    "sha256": "62a23d8d4b13c687f34c33639622f163b65e56c2c781ac47212ee44b35289c8c"
+  },
+  "native_wider": {
+    "path": "temporal_denoiser/runs/fast_native_wide02/fp16.pt",
+    "sha256": "da8559e06948798c4ecceab876474936c23acb95bf5daf7bc208324cd4a4ac9e"
+  },
+  "guided_fp16": {
+    "path": "temporal_denoiser/runs/fast_guided01/fp16.pt",
+    "sha256": "40ed303b234deffed8a1ab75c6d83e73458601ce7396b0b290e74768a2ce8894"
+  },
+  "two_fifths_encoder_int8": {
+    "path": "temporal_denoiser/runs/fast_fractional01/two-fifths-encoder.onnx",
+    "sha256": "201800d9d6af59d4302f39c9f6956d5debc7e6046236c4dd81f961f6b54873fe"
+  }
+}

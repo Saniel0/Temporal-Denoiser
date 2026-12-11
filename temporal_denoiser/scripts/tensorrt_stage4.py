@@ -7,7 +7,7 @@ import tensorrt as trt
 import torch
 
 
-def build(onnx, output, workspace_gib, fixed_size, tune):
+def build(onnx, output, workspace_gib, fixed_size, tune, layer_info=None):
     log = trt.Logger(trt.Logger.WARNING)
     builder = trt.Builder(log)
     network = builder.create_network(
@@ -19,6 +19,10 @@ def build(onnx, output, workspace_gib, fixed_size, tune):
             "\n".join(str(parser.get_error(i)) for i in range(parser.num_errors))
         )
     config = builder.create_builder_config()
+    if layer_info:
+        if layer_info.exists():
+            raise FileExistsError(layer_info)
+        config.profiling_verbosity = trt.ProfilingVerbosity.DETAILED
     config.set_memory_pool_limit(trt.MemoryPoolType.WORKSPACE, workspace_gib << 30)
     if tune:
         config.builder_optimization_level = 5
@@ -31,6 +35,13 @@ def build(onnx, output, workspace_gib, fixed_size, tune):
         raise RuntimeError("TensorRT engine build failed")
     with output.open("xb") as file:
         file.write(engine)
+    if layer_info:
+        runtime = trt.Runtime(log)
+        compiled = runtime.deserialize_cuda_engine(engine)
+        inspector = compiled.create_engine_inspector()
+        layer_info.write_text(
+            inspector.get_engine_information(trt.LayerInformationFormat.JSON)
+        )
 
 
 class TensorRTFrame:
@@ -95,6 +106,9 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--workspace-gib", type=int, default=3)
     parser.add_argument(
+        "--layer-info", type=Path, help="Record compiled tactics and tensor formats"
+    )
+    parser.add_argument(
         "--fixed-size",
         nargs=2,
         type=int,
@@ -109,4 +123,11 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.output.exists():
         raise FileExistsError(args.output)
-    build(args.onnx, args.output, args.workspace_gib, args.fixed_size, args.tune)
+    build(
+        args.onnx,
+        args.output,
+        args.workspace_gib,
+        args.fixed_size,
+        args.tune,
+        args.layer_info,
+    )

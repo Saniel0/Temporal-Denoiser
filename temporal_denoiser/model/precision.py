@@ -48,11 +48,45 @@ def inference_model(checkpoint, device, *, optimize_fp16=False):
         return model_from_checkpoint(checkpoint).to(device).eval()
     if checkpoint["precision_version"] != 1 or checkpoint.get("storage") != "fp16":
         raise ValueError("Unsupported precision checkpoint")
-    model = model_from_checkpoint(checkpoint).eval()
+    architecture = checkpoint.get("architecture")
+    if architecture in ("fast_native_compact_v1", "fast_native_v1", "fast_detail_v1"):
+        from .fast_detail import FastDetailFilter
+        from .fast_native import CompactNativeFilter, FastNativeFilter
+
+        if architecture == "fast_detail_v1":
+            model = FastDetailFilter(
+                spread_excess=checkpoint.get("spread_excess", False),
+                detail_only=checkpoint.get("detail_only", False),
+            )
+        elif architecture == "fast_native_v1":
+            model = FastNativeFilter()
+        else:
+            model = CompactNativeFilter()
+        model.load_state_dict(checkpoint["model"])
+    elif architecture == "fast_fractional_v1":
+        from .fractional_prior import FractionalPriorFilter
+
+        model = FractionalPriorFilter()
+        model.load_state_dict(checkpoint["model"])
+    else:
+        model = model_from_checkpoint(checkpoint)
+    model.eval()
     if optimize_fp16:
         from .inference_decoder import InferenceSpatialPrior
 
         model.prior = InferenceSpatialPrior(model.prior)
+    if "guided_detail" in checkpoint:
+        from .guided_detail import GuidedDetail, GuidedFrame
+
+        correction = GuidedDetail()
+        correction.load_state_dict(checkpoint["guided_detail"])
+        model = GuidedFrame(model, correction).eval()
+    if "illumination" in checkpoint:
+        from .illumination import CorrectedNativeFrame, IlluminationCorrection
+
+        correction = IlluminationCorrection()
+        correction.load_state_dict(checkpoint["illumination"])
+        model = CorrectedNativeFrame(model, correction).eval()
     if device.type != "cuda":
         return model.to(device)
     model.to(device=device, dtype=torch.float16, memory_format=torch.channels_last)

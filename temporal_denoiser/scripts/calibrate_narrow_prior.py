@@ -15,9 +15,9 @@ from temporal_denoiser.scripts.train_fast_temporal import TEACHER_SHA, pack
 from temporal_denoiser.scripts.train_paired_temporal import load_pair
 
 
-def choose_channels(gram, weight):
+def choose_channels(gram, weight, count=None):
     # Pivot on residual variance, weighted by the strength of the outgoing convolution.
-    count = len(gram) // 2
+    count = len(gram) // 2 if count is None else count
     importance = weight.square().sum((0, 2, 3)).cpu().numpy()
     residual = np.diag(gram).copy()
     basis = np.zeros((len(gram), count))
