@@ -17,6 +17,7 @@ from src.baselines import (
     SVGFDenoiser,
     TemporalOIDNDenoiser,
 )
+from src.baselines.dlss_rr import DLSSRayReconstruction
 from src.data.dataset import albedo_guide_version, compatible_prediction_cache, load_sequence_npz
 from src.metrics.evaluator import SequenceEvaluator, auto_exposure_for_reference
 
@@ -44,7 +45,7 @@ def main():
     parser.add_argument("--out-dir", type=Path, default=Path("results"))
     parser.add_argument("--spps", nargs="+", type=int, default=[1, 4])
     parser.add_argument("--only", nargs="*", default=None)
-    parser.add_argument("--methods", nargs="*", default=None, help="Optional subset of methods to run")
+    parser.add_argument("--methods", nargs="*", default=None, help="Subset of methods to run. DLSS-RR-Archive is opt-in.")
     parser.add_argument("--append", action="store_true", help="Merge with existing CSV/JSON rows")
     parser.add_argument("--no-cache", action="store_true", help="Skip saving per-method prediction caches")
     args = parser.parse_args()
@@ -65,18 +66,22 @@ def main():
 
     selected_methods = set(args.methods) if args.methods else None
     def want(name: str) -> bool:
-        return selected_methods is None or name in selected_methods
+        if selected_methods is None:
+            return name != DLSSRayReconstruction.name
+        return name in selected_methods
 
-    oidn_high = OIDNDenoiser(quality="high")
-    oidn_fast = OIDNDenoiser(quality="fast")
+    need_oidn_high = want("OIDN-2.5-High") or want("T-OIDN")
+    oidn_high = OIDNDenoiser(quality="high") if need_oidn_high else None
+    oidn_fast = OIDNDenoiser(quality="fast") if want("OIDN-2.5-Fast") else None
     svgf = SVGFDenoiser()
     asvgf = ASVGFDenoiser()
-    t_oidn = TemporalOIDNDenoiser(quality="high")
-    nppd_1 = NPPDDenoiser(variant="small_2_spp")
-    nppd_4 = NPPDDenoiser(variant="small_4_spp")
-    nppd_large = NPPDDenoiser(variant="large_8_spp")
+    t_oidn = TemporalOIDNDenoiser(quality="high") if want("T-OIDN") else None
+    nppd_1 = NPPDDenoiser(variant="small_2_spp") if want("NPPD-Small") else None
+    nppd_4 = NPPDDenoiser(variant="small_4_spp") if want("NPPD-Small") else None
+    nppd_large = NPPDDenoiser(variant="large_8_spp") if want("NPPD-Large") else None
+    dlss_rr = DLSSRayReconstruction() if want(DLSSRayReconstruction.name) else None
     optix_t = None
-    if OptiXTemporalDenoiser is not None:
+    if want("OptiX-Temporal") and OptiXTemporalDenoiser is not None:
         try:
             optix_t = OptiXTemporalDenoiser()
         except Exception as exc:
@@ -93,7 +98,7 @@ def main():
             pair = (r["scenario"], str(r["spp"]))
             if pair not in target_pairs:
                 rows.append(r)
-            elif selected_methods is not None and r["method"] not in selected_methods:
+            elif not want(r["method"]):
                 rows.append(r)
 
     for spp in args.spps:
@@ -112,30 +117,30 @@ def main():
                 outputs["Noisy"] = (seq["color"], 0.0)
 
             out_oh = None
-            if want(oidn_high.name) or want(t_oidn.name):
+            if oidn_high is not None:
                 out_oh, ms_oh = oidn_high.denoise_timed(seq)
                 if want(oidn_high.name):
                     outputs[oidn_high.name] = (out_oh, ms_oh)
-            if want(oidn_fast.name):
+            if oidn_fast is not None:
                 outputs[oidn_fast.name] = oidn_fast.denoise_timed(seq)
             if want(svgf.name):
                 outputs[svgf.name] = svgf.denoise_timed(seq)
             if want(asvgf.name):
                 outputs[asvgf.name] = asvgf.denoise_timed(seq)
 
-            if want(t_oidn.name):
+            if t_oidn is not None:
                 t0 = time.perf_counter()
                 out_toidn = t_oidn.denoise_sequence(seq, precomputed_spatial=out_oh)
                 ms_fusion = (time.perf_counter() - t0) * 1000.0 / seq["color"].shape[0]
                 outputs[t_oidn.name] = (out_toidn, ms_oh + ms_fusion)
 
-            if want("NPPD-Small"):
+            if nppd_small is not None:
                 t0 = time.perf_counter()
                 out_nppd_s = nppd_small.denoise_sequence(seq, spp=spp)
                 ms_nppd_s = (time.perf_counter() - t0) * 1000.0 / seq["color"].shape[0]
                 outputs["NPPD-Small"] = (out_nppd_s, ms_nppd_s)
 
-            if want("NPPD-Large"):
+            if nppd_large is not None:
                 t0 = time.perf_counter()
                 out_nppd_l = nppd_large.denoise_sequence(seq, spp=spp)
                 ms_nppd_l = (time.perf_counter() - t0) * 1000.0 / seq["color"].shape[0]
@@ -143,6 +148,9 @@ def main():
 
             if optix_t is not None and want(optix_t.name):
                 outputs[optix_t.name] = optix_t.denoise_timed(seq)
+
+            if dlss_rr is not None:
+                outputs[dlss_rr.name] = dlss_rr.denoise_timed(seq)
 
             stride = 4 if ref.shape[0] >= 64 else 2
             for method_name, (pred, ms_f) in outputs.items():

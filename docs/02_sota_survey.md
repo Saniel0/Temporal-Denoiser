@@ -41,6 +41,25 @@ MC denoisers fall into four broad families:
 - **DLSS 3.5 Ray Reconstruction:** Replaces hand-tuned spatial/temporal denoisers + upscalers with a unified proprietary neural network trained on massive RTX path-traced datasets. Best-in-class real-time reflection/GI sharpness, but completely closed-source and hardware-locked.
 - **AMD FidelityFX Denoiser:** Open-source HLSL/Compute spatial-temporal reflection and shadow denoisers targeting cross-vendor real-time GPUs (again shader-pipeline-bound, not standalone Python/HDR offline sequence filters).
 
+#### Running Ray Reconstruction on the archived sequences
+
+Select `DLSS-RR-Archive` to run NVIDIA's NGX CUDA Ray Reconstruction feature at the archive's native resolution (DLAA mode). The benchmark passes linear HDR color, world-space shading normals, linear camera Z, diffuse albedo, roughness, unjittered camera matrices, and backward pixel motion. NGX estimates exposure from the input. Each sequence starts with fresh temporal history. [NVIDIA CUDA integration](https://github.com/NVIDIA/optix-subd/blob/main/denoiserDlss.cu) · [NVIDIA guide buffer conventions](https://github.com/nvpro-samples/vk_denoise_dlssrr#dlss-rr-input-textures)
+
+The 16 test archives use independently sampled radiance and pixel-center guides. The adapter reports zero global projection jitter. It estimates the missing specular albedo using a neutral dielectric Fresnel term (`F0 = 0.04`), the view angle and roughness. This approximation loses material-specific reflection color and intensity, particularly on metals. The archives also lack secondary specular hit distances and reflected-object motion. Report the method name with scores so these limitations are visible.
+
+We tested the specular approximation on the first 32 frames of Kinetic Mirror Gallery at 1 spp, during the camera hold. We kept the archived rays, motion, roughness, depth, camera and NGX settings fixed. On the three aluminum mirrors only, we replaced the neutral proxy with directional reflectance computed by integrating the scene's Mitsuba rough-conductor BSDF at each mirror roughness and interpolating by view angle. The near-normal aluminum reflectance was about 0.92, compared with 0.04 for the proxy. Against the 1,024-spp reference, mean absolute log-RGB error on the mirror pixels was 0.16454 for noisy input, 0.01651 for archive RR and 0.01727 for RR with the aluminum guide. This tests one guide on one camera hold. Reflected motion and secondary hit distance were absent in both RR runs. The standard videos use the archive proxy throughout.
+
+The RTX 3090 checkout uses driver `620.85.02`, its bundled `libnvidia-ngx-builtin-dlssd.so.310.9.0`, and the default NGX model preset. The optional module links against the CUDA driver and the Linux x86-64 NGX static stub. To reproduce the build, place the SDK's `include/` and `lib/Linux_x86_64/libnvsdk_ngx.a` under `third_party/dlss_rr_sdk/` or specify `--sdk`. Together they occupy less than 1 MiB. The project environment supplies the Python, pybind11 and CUDA headers on the server. [Pinned NVIDIA DLSS SDK revision](https://github.com/NVIDIA/DLSS/tree/9981c6350dc58c0ce21f024fd65e31e851c31689)
+
+```bash
+.venv/bin/python scripts/build_dlss_rr.py
+PYTHONPATH=. .venv/bin/python scripts/run_benchmarks.py \
+  --methods DLSS-RR-Archive Noisy --only 04_glossy_specular_reflections \
+  --spps 1 4 --no-cache --out-dir results/dlss_rr_archive
+```
+
+This command reads the source archives and writes the evaluator's CSV and JSON to the selected output directory. Frame time includes guide preparation, NGX setup amortized over the sequence, host/device transfers and reconstruction. On the full 120-frame glossy-reflections sequence, HDR-FLIP fell from 0.4720 to 0.1374 at 1 spp and from 0.3061 to 0.1079 at 4 spp. [Recorded RR and noisy-input metrics](../results/dlss_rr_archive/baseline_benchmark.csv)
+
 ---
 
 ## 3. Academic SOTA Landscape (2017–2026)

@@ -127,12 +127,12 @@ def main():
                     del old, ours
                     continue
                 cache = Path("results/cache") / f"{scene}_{spp}spp.npz"
-                nppd = "NPPD-Large" if spp == 4 else "NPPD-Small"
+                nppd = "NPPD-Small"
                 if compatible_prediction_cache(cache, albedo_guide_version(archive)):
                     with np.load(cache, allow_pickle=False) as baseline:
                         exposure = float(baseline["exposure"][0])
                         ox = baseline["pred_OptiX_Temporal"]
-                        nn = baseline["pred_" + nppd.replace("-", "_")]
+                        nn = baseline["pred_NPPD_Small"]
                 else:
                     exposure = fixed_exposure if args.six_way else auto_exposure_for_reference(ref.astype(np.float32))
                     if "position" not in seq:
@@ -142,7 +142,7 @@ def main():
                     if optix is None:
                         optix = OptiXTemporalDenoiser()
                     if spp not in nppd_models:
-                        variant = "large_8_spp" if spp == 4 else "small_2_spp"
+                        variant = "small_4_spp" if spp == 4 else "small_2_spp"
                         nppd_models[spp] = NPPDDenoiser(variant=variant)
                     ox = optix.denoise_sequence(seq)
                     nn = nppd_models[spp].denoise_sequence(seq, spp=spp)

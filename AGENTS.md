@@ -33,7 +33,7 @@ Both training stages and their run records live under `temporal_denoiser/`. Keep
 
 - `docs/01_project_definition.md` — Problem formulation, Stage 4 Blender Cycles compatibility rules, perceptual/spatial/temporal metrics (`HDR-FLIP`, `FovVideoVDP`, `tWarp_gt`, `tFlicker`).
 - `docs/02_sota_survey.md` — Industry & 2017–2026 academic SOTA survey + baseline setup details (`OptiX-Temporal`, `OIDN 2.5.1` C-API, `NPPD`, `T-OIDN`, `A-SVGF`, `SVGF`).
-- `docs/03_dataset_and_benchmark_design.md` — 15 non-looped 120-frame (`5s @ 24 fps`) stress-test scenarios, 8-baseline benchmark tables (`1 spp` & `4 spp`), failure-mode analysis, and the zero-overlap 11-archetype RTX 3090 training dataset spec.
+- `docs/03_dataset_and_benchmark_design.md` — 16 non-looped 120-frame (`5s @ 24 fps`) stress-test scenarios, 8-baseline benchmark tables (`1 spp` & `4 spp`), failure-mode analysis, and the zero-overlap 11-archetype RTX 3090 training dataset spec.
 - `docs/ARCHITECTURE_AND_HANDOFF.md` — Exact Mitsuba/G-buffer tensor schemas, coordinate conversions, Stage 4 `BaseDenoiser` integration API, and RTX 3090 + Xeon performance notes.
 
 ---
@@ -47,7 +47,7 @@ Both training stages and their run records live under `temporal_denoiser/`. Keep
   - For **NPPD**: expects `(dy, dx)`. For **`OptiX-Temporal`**: expects **forward flow `-1.0 * motion_vectors`** + 3D camera-space normals.
 - **G-Buffers & Albedo Safety:**
   - Version 2 of `albedo` is zero on misses and first hits whose BSDF has no diffuse-reflection lobe. Guard division before albedo demodulation. The released weights were trained with the original Mitsuba estimate. The current training corpus uses the corrected diffuse guide. Preserve the ray samples and reference targets. See the [training migration](temporal_denoiser/docs/04_model_and_training.md#training-albedo-migration) and [guide ablation](docs/03_dataset_and_benchmark_design.md#reflection-guides-and-checkpoint-transfer).
-  - `roughness` (`[T, H, W]`, `float16`) is currently **unused by all 8 baselines** — exploit it in Stage 4 to gate surface vs. reflected/transmitted reprojection!
+  - `roughness` (`[T, H, W]`, `float16`) feeds the Stage 4 model and the DLSS RR archive adapter. The original eight benchmark baselines did not consume this pass.
 - **Strict Zero Train/Test 3D Mesh Overlap:**
   - **Test-only assets** (`src/rendering/scenarios.py`): `veach-ajar`, Stanford Dragon, `straight-hair`, and `lpshead.obj`. NEVER reference these in `src/rendering/train_generator.py`.
   - **Train-only assets** (`src/rendering/train_generator.py`): `stanford-bunny.obj`, `armadillo.obj`, `spot.obj`, `max-planck.obj`, `nefertiti.obj`, 4 held-out Mitsuba scenes (`car2`, `coffee`, `spaceship`, `volumetric-caustic`), and 6 CC0 Poly Haven 1k EXRs.
@@ -65,8 +65,8 @@ Both training stages and their run records live under `temporal_denoiser/`. Keep
 
 ## 5. Current Project Status & Essential Commands
 
-- **Stage 4 release:** The frozen first-stage model and the validation-selected fine-tune are in `results/weights/`. The 30 comparison videos on the compute server show a 2 × 4 grid with the manual spatial à-trous and temporal A-SVGF baselines in the first row and the fine-tuned model beside the reference in the second row. See [training and inference](temporal_denoiser/README.md).
-- **Completed:** Stage 1 definition, Stage 2 8-baseline evaluation across **14 unique non-looped 120-frame (`512×512`) test scenarios (`252` benchmark rows)**, **7** diagnostic PNGs, and **30** H.264 comparison videos across **15 scenes with 1,024-spp references** (`results/videos/`).
+- **Stage 4 release:** The frozen first-stage model and the validation-selected fine-tune are in `results/weights/`. The 32 standard comparison videos on the compute server show a 2 × 4 grid with noisy input, A-SVGF, OIDN-High and NPPD-Small on top. The bottom row shows OptiX-Temporal, DLSS RR with archive guides, the fine-tuned model and the reference. See [training and inference](temporal_denoiser/README.md).
+- **Completed:** Stage 1 definition, Stage 2 8-baseline evaluation across **14 unique non-looped 120-frame (`512×512`) test scenarios (`252` benchmark rows)**, **7** diagnostic PNGs, and **32** standard H.264 comparison videos across **16 scenes with 1,024-spp references** (`results/videos/`).
 - **Training Dataset (`data/train_rtx3090/`):** **286 × 32-frame `@ 384×384`** sequences (`26 × 11` zero-overlap archetypes, constant `1024 spp` `multijitter` QMC reference + `samples_8spp` + `color_4spp_qmc`, `~88–91 GB` total to remain 100% RAM-resident in `128 GB` DDR4), featuring **4 camera speed tiers** (`slow`, `medium`, `fast`, `whip_fast`), **8 acceleration/deceleration & exact zero-motion hold profiles** (`linear`, `ease_in_out`, `ease_in`, `ease_out`, `burst_brake`, `hold_then_move`, `move_then_hold`, `move_pause_move`), and independent object/light motion curves. Generated safely/resumably via 4 GPU shards:
   ```bash
   bash scripts/rtx3090_generate_train.sh

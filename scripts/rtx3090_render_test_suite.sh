@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# 4-shard time-balanced RTX 3090 render launcher for the 15 x 120-frame test suite.
+# Four-shard RTX 3090 render launcher for the 16 x 120-frame test suite.
 # Isolates DRJIT_CACHE_DIR / OPTIX_CACHE_PATH per shard and balances volpath/hair costs
 # so all 4 shards finish close together while keeping GPU SMs saturated.
 
@@ -12,7 +12,7 @@ EXTRA_ARGS=("$@")
 
 PYTHONPATH=. DRJIT_CACHE_DIR=/tmp/drjit_test_s0 OPTIX_CACHE_PATH=/tmp/optix_test_s0 \
 .venv/bin/python -u scripts/generate_test_suite.py --frames 120 "${EXTRA_ARGS[@]}" \
-    --only 09_subsurface_scattering 08_complex_real_scene 01_indirect_gi_interior &
+    --only 09_subsurface_scattering 08_complex_real_scene 01_indirect_gi_interior 16_chromatic_lightwell &
 PID0=$!
 
 PYTHONPATH=. DRJIT_CACHE_DIR=/tmp/drjit_test_s1 OPTIX_CACHE_PATH=/tmp/optix_test_s1 \

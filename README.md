@@ -1,6 +1,6 @@
 # Temporally Stable Ray-Tracing Neural Denoiser
 
-A cross-platform temporal denoiser for Monte Carlo path-traced animation. The test suite contains 15 scenes, each with 120 frames at 512 × 512 and a 1,024-spp reference. The numerical benchmark and seven figures report the earlier 14-scene evaluation. [Benchmark methods and reference revisions](docs/03_dataset_and_benchmark_design.md)
+A cross-platform temporal denoiser for Monte Carlo path-traced animation. The test suite contains 16 scenes, each with 120 frames at 512 × 512 and a 1,024-spp reference. The numerical benchmark and seven figures report the earlier 14-scene evaluation. [Benchmark methods and reference revisions](docs/03_dataset_and_benchmark_design.md)
 
 ## Released temporal denoiser
 
@@ -8,10 +8,10 @@ The model accepts averaged HDR radiance, albedo, normals, depth, roughness and b
 
 ## Key Features & Results
 
-- **Comprehensive Non-Looped 120-Frame Benchmark (`data/test/`):** 15 unique, non-repeating 5-second trajectories (`5s @ 24 fps`, `512×512`) spanning indirect GI, fast disocclusions, zero-MV moving shadows, glossy parallax, thin geometry, refractive caustics, `veach-ajar`, volumetric SSS, static & **non-rigid wind-swaying hair strands (`bsplinecurve` + exact non-rigid MVs)**, frosted translucency, volumetric god-rays, a kinetic sculpture in angled mirrors, and a **realistic human head skin-SSS portrait (`Lee Perry-Smith`)**.
+- **Comprehensive Non-Looped 120-Frame Benchmark (`data/test/`):** 16 unique, non-repeating 5-second trajectories (`5s @ 24 fps`, `512×512`) spanning indirect GI, fast disocclusions, zero-MV moving shadows, glossy parallax, thin geometry, refractive caustics, `veach-ajar`, volumetric SSS, static & **non-rigid wind-swaying hair strands (`bsplinecurve` + exact non-rigid MVs)**, frosted translucency, volumetric god-rays, a kinetic sculpture in angled mirrors, a chromatic lightwell with moving illumination, and a **realistic human head skin-SSS portrait (`Lee Perry-Smith`)**.
 - **8-Baseline Evaluation @ `1 spp` & `4 spp`:** Includes **NVIDIA OptiX AI Temporal Denoiser** (`OPTIX_DENOISER_MODEL_KIND_TEMPORAL_AOV`), **Intel OIDN 2.5.1** via persistent C-API (**38× faster** than CLI with zero numerical diff), **NPPD-Small / Large**, **T-OIDN**, **SVGF**, and **A-SVGF**.
 - **Zero-Overlap 11-Archetype Training Generator (`src/rendering/train_generator.py`):** Pre-renders `32`-frame `@ 384×384` sequences at **constant `1024 spp` `multijitter` QMC reference** + **`samples_8spp`** (`8` independent `1-spp` buffers) + **`color_4spp_qmc`** (`1` stratified `4-spp` QMC pass), with strict zero 3D-mesh overlap against `data/test/` (using `stanford-bunny`, `armadillo`, `spot`, `max-planck`, `nefertiti`, 4 held-out Mitsuba scenes `car2`/`coffee`/`spaceship`/`volumetric-caustic`, and 6 Poly Haven CC0 1k HDRIs).
-- **30 comparison videos.** The current renders are in `results/videos/` on the compute server. Each scene has a 1-spp and a 4-spp video at 24 fps. Each 2048 × 1084 grid preserves all eight 512 × 512 images at native resolution, with 30-pixel label bars. The top row shows noisy input, spatial à-trous, A-SVGF and OIDN-High. The bottom row shows NPPD, OptiX-Temporal, the fine-tuned model and the high-spp reference. [Previously published comparisons](https://github.com/Saniel0/Temporal-Denoiser/tree/5522a1760c6151402d3c77e10542d0a2be1266c999e02c9c68b51e33bbbbed7a/results/videos)
+- **32 standard comparison videos.** The current renders are in `results/videos/` on the compute server. Each scene has a 1-spp and a 4-spp video at 24 fps. Each 2048 × 1084 grid preserves all eight 512 × 512 images at native resolution, with 30-pixel label bars. The top row shows noisy input, A-SVGF, OIDN-High and NPPD-Small. The bottom row shows OptiX-Temporal, DLSS Ray Reconstruction with archive guides, the fine-tuned model and the high-spp reference. [Previously published comparisons](https://github.com/Saniel0/Temporal-Denoiser/tree/5522a1760c6151402d3c77e10542d0a2be1266c999e02c9c68b51e33bbbbed7a/results/videos)
 
 ## Repository Structure
 
@@ -20,7 +20,7 @@ The model accepts averaged HDR radiance, albedo, normals, depth, roughness and b
 ├── docs/
 │   ├── 01_project_definition.md           # Stage 1: Problem formulation, cross-platform rule & metrics
 │   ├── 02_sota_survey.md                  # Stage 2: Industry & 2017–2026 academic SOTA survey
-│   ├── 03_dataset_and_benchmark_design.md # Stage 3: 15-scenario (120f) dataset, MV checks, 8-baseline benchmarks
+│   ├── 03_dataset_and_benchmark_design.md # Stage 3: 16-scenario (120f) dataset, MV checks, 8-baseline benchmarks
 │   └── ARCHITECTURE_AND_HANDOFF.md        # Technical spec, Blender transfer guide & RTX-3090 handoff
 ├── src/
 │   ├── rendering/
@@ -43,7 +43,7 @@ The model accepts averaged HDR radiance, albedo, normals, depth, roughness and b
 │   ├── verify_renderer.py                 # Analytical MV verification & GPU speed benchmark
 │   ├── verify_metrics.py                  # Unit tests for spatial & temporal metrics
 │   ├── verify_baselines.py                # Sanity check across baselines
-│   ├── generate_test_suite.py             # Render all 15 scenarios (120f @ 512x512, sharded + async .npz)
+│   ├── generate_test_suite.py             # Render all 16 scenarios (120f @ 512x512, sharded + async .npz)
 │   ├── generate_train_set.py              # Scaled 11-archetype training generator (samples_8spp + 4spp_qmc)
 │   ├── setup_rtx3090.sh                   # Linux RTX 3090 CUDA environment setup
 │   ├── rtx3090_render_test_suite.sh       # 4-shard time-balanced RTX 3090 test-suite launcher (isolated caches)
@@ -56,7 +56,7 @@ The model accepts averaged HDR radiance, albedo, normals, depth, roughness and b
     ├── baseline_benchmark.csv / .json     # Full 14-scenario x 9-method x 2-spp (252 rows) benchmark table
     ├── weights/                           # Frozen base and selected fine-tune
     ├── figures/                           # 7 diagnostic plots & failure-mode crop sheets
-    └── videos/                            # 30 native-panel 5s 24-fps H.264 comparison MP4s (15 x {1spp, 4spp})
+    └── videos/                            # 32 standard comparison MP4s (16 scenes at 1 and 4 spp)
 ```
 
 ## Quick Start (macOS Apple Silicon or Linux RTX 3090)
@@ -72,7 +72,7 @@ Verify renderer, metrics, and baselines:
 .venv/bin/python scripts/verify_baselines.py
 ```
 
-Reproduce full 14-scenario (120-frame @ 24 fps) benchmark & visuals:
+Run the benchmark and build the comparison videos on the RTX server with the following commands.
 
 ```bash
 .venv/bin/python scripts/generate_test_suite.py --frames 120
@@ -80,7 +80,7 @@ Reproduce full 14-scenario (120-frame @ 24 fps) benchmark & visuals:
 PYTHONPATH=. .venv/bin/python scripts/generate_visuals.py --overwrite
 ```
 
-To rerender just the comparison videos from the existing ray data on the compute server, run `PYTHONPATH=. .venv/bin/python scripts/generate_visuals.py --videos-only --overwrite`. The CSV, JSON and aggregate plots report the original eight-baseline benchmark.
+To rerender just the comparison videos from the existing ray data on the compute server, run `PYTHONPATH=. .venv/bin/python scripts/generate_visuals.py --videos-only --overwrite`. Add `--video-spps 4` to replace only the 4-spp grids. The NPPD panel uses the authors’ `small_4_spp` checkpoint for 4-spp input and `small_2_spp` for 1-spp input. The generator uses the native-resolution NGX backend installed on the RTX server. The CSV, JSON and aggregate plots report the original eight-baseline benchmark. [RR build and guide conventions](docs/02_sota_survey.md#running-ray-reconstruction-on-the-archived-sequences)
 
 For older test archives, run `PYTHONPATH=. .venv/bin/python scripts/refresh_test_albedo.py` before rebuilding videos. This removes spurious glossy highlights from the diffuse material guide. The released checkpoint accepts the corrected guide with its existing weights. [Guide and checkpoint evaluation](docs/03_dataset_and_benchmark_design.md#reflection-guides-and-checkpoint-transfer)
 

@@ -1238,6 +1238,136 @@ def _scenario_15_kinetic_mirror_gallery(width: int, height: int, num_frames: int
     }
 
 
+def _frosted_arch(radius, height, thickness, pose, fog, alpha):
+    """Closed arch with a shallow bevel that catches grazing light along its rim."""
+    angle = np.linspace(0, np.pi, 65)
+    bevel = 0.022
+    half = thickness / 2
+    rings = []
+    for z, inset in ((-half, bevel), (-half + bevel, 0), (half - bevel, 0), (half, bevel)):
+        r = radius - inset
+        x = np.r_[[-r, r], r * np.cos(angle)]
+        y = np.r_[[inset, inset], height - radius + r * np.sin(angle)]
+        rings.append(np.stack((x, y, np.full_like(x, z)), axis=1))
+    vertices = np.concatenate(rings)
+    world = np.asarray(pose.matrix)
+    vertices = vertices @ world[:3, :3].T + world[:3, 3]
+    n = len(rings[0])
+    faces = []
+    for i in range(1, n - 1):
+        faces.extend(((0, i + 1, i), (3*n, 3*n + i, 3*n + i + 1)))
+    for k in range(3):
+        for i in range(n):
+            a, b = k*n + i, k*n + (i + 1) % n
+            faces.extend(((a, b, b + n), (a, b + n, a + n)))
+    props = mi.Properties()
+    props["bsdf"] = mi.load_dict({"type": "roughdielectric", "distribution": "ggx",
+                                  "alpha": alpha, "int_ior": 1.50, "ext_ior": 1.0})
+    props["exterior"] = fog
+    props["face_normals"] = True
+    mesh = mi.Mesh("frosted_arch", len(vertices), len(faces), props)
+    params = mi.traverse(mesh)
+    params["vertex_positions"] = vertices.astype("f4").ravel()
+    params["faces"] = np.asarray(faces, dtype="uint32").ravel()
+    params.update()
+    return mesh
+
+
+def _scenario_16_chromatic_lightwell(width: int, height: int, num_frames: int):
+    """A chrome and glass still life with traveling colored bounce and a sweeping beam in fog."""
+    T = mi.ScalarTransform4f()
+    sc = _box_room_dict(
+        width, height, fov=40, cam_origin=(-0.52, 1.55, -4.65), cam_target=(0, 1.02, 0.45),
+        floor_bsdf={"type": "diffuse", "reflectance": 0.17},
+        back_bsdf={"type": "diffuse", "reflectance": 0.68},
+        left_color=(0.24, 0.25, 0.26), right_color=(0.31, 0.29, 0.27),
+        ceil_color=(0.42, 0.42, 0.42),
+    )
+    sc["integrator"] = {"type": "volpath", "max_depth": 14}
+    fog = mi.load_dict({"type": "homogeneous", "sigma_t": 0.073, "albedo": 0.93,
+                        "phase": {"type": "hg", "g": 0.42}})
+    sc["sensor"]["medium"] = fog
+
+    def stone(position, half_size, reflectance):
+        return {"type": "cube", "to_world": T.translate(position).scale(half_size),
+                "bsdf": {"type": "diffuse", "reflectance": reflectance}}
+
+    # This one-sided strip faces the back wall. The exhibit sits behind its emitting plane.
+    sc["cove_lip"] = stone([0, 0.35, 2.45], [3.61, 0.35, 0.10], 0.34)
+    washer_start = -1.32
+    washer_pose = T.translate([washer_start, 0.34, 2.58]).scale([1.55, 0.26, 1])
+    amber, cyan, violet = (69, 10, 1.4), (0.8, 34, 44), (38, 2.1, 49)
+    sc["wall_washer"] = {
+        "type": "rectangle", "to_world": washer_pose,
+        "emitter": {"type": "area", "radiance": {"type": "rgb", "value": amber}},
+    }
+    sc["plinth"] = stone([0, 0.19, 0.31], [1.50, 0.19, 0.79], 0.23)
+    sc["chrome"] = {
+        "type": "sphere", "center": [-0.71, 1.00, -0.02], "radius": 0.62,
+        "bsdf": {"type": "roughconductor", "material": "Al", "distribution": "ggx", "alpha": 0.018},
+    }
+    sc["copper"] = {
+        "type": "sphere", "center": [1.01, 0.80, 0.66], "radius": 0.42,
+        "bsdf": {"type": "roughconductor", "material": "Cu", "alpha": 0.14},
+    }
+    arch_pose = T.translate([0.58, 0.38, 0.02]).rotate([0, 1, 0], -22)
+    sc["frosted_arch"] = _frosted_arch(0.54, 1.79, 0.145, arch_pose, fog, alpha=0.105)
+    def shaft_pose(travel):
+        return T.look_at(origin=[-1.82, 3.78, 1.65],
+                         target=[-0.64 + 1.60*travel, 0.48, -0.64], up=[0, 1, 0])
+
+    sc["shaft"] = {
+        "type": "spot", "to_world": shaft_pose(0),
+        "cutoff_angle": 13.0, "beam_width": 9.0,
+        "intensity": {"type": "rgb", "value": [145, 84, 37]},
+    }
+    sc["stripbox"] = {
+        "type": "rectangle",
+        "to_world": T.look_at(origin=[2.92, 2.63, -1.52], target=[0, 0.90, 0.1],
+                              up=[0, 1, 0]).scale([0.12, 0.95, 1]),
+        "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [5.8, 6.7, 7.5]}},
+    }
+    # A distant two-pane window is visible in the chrome and gives the glass a steady highlight.
+    window = T.look_at(origin=[-2.60, 2.45, -2.35], target=[0, 1, 0.30], up=[0, 1, 0])
+    for i, (offset, half_width) in enumerate(((-0.49, 0.30), (0.32, 0.44))):
+        sc[f"window_{i}"] = {
+            "type": "rectangle", "to_world": window.translate([offset, 0, 0]).scale([half_width, 0.84, 1]),
+            "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [1.65, 1.5, 1.32]}},
+        }
+    scene = mi.load_dict(sc)
+    # RGB values are emitted linear radiance. Short endpoint holds make lag observable.
+    times = (0.0, 0.08, 0.39, 0.51, 0.88, 1.0)
+    colors = np.array([amber, amber, cyan, cyan, violet, violet])
+    warm_beam, cool_beam, rose_beam = (145, 84, 37), (61, 110, 142), (138, 59, 104)
+    beam_colors = np.array([warm_beam, warm_beam, cool_beam, cool_beam, rose_beam, rose_beam])
+
+    def smoothstep(start, stop, u):
+        s = float(np.clip((u - start) / (stop - start), 0, 1))
+        return s*s*(3 - 2*s)
+
+    def update_fn(_scene, params, t):
+        u = t / max(num_frames - 1, 1)
+        i = min(np.searchsorted(times, u, side="right") - 1, len(times) - 2)
+        s = smoothstep(times[i], times[i + 1], u)
+        params["wall_washer.emitter.radiance.value"] = mi.Color3f((1 - s)*colors[i] + s*colors[i + 1])
+        params["shaft.intensity.value"] = mi.Color3f((1 - s)*beam_colors[i] + s*beam_colors[i + 1])
+        travel = smoothstep(0.06, 0.54, u) - 0.73*smoothstep(0.55, 0.90, u)
+        translation = T.translate([2.70*travel, 0, 0])
+        params["wall_washer.to_world"] = translation @ washer_pose
+        params["shaft.to_world"] = shaft_pose(travel)
+        pan = smoothstep(0.49, 0.91, u)
+        params["sensor.to_world"] = T.look_at(
+            origin=[-0.52 + 1.18*pan, 1.55 + 0.09*pan, -4.65 + 0.30*pan],
+            target=[0, 1.02, 0.45], up=[0, 1, 0],
+        )
+        return {"wall_washer": np.asarray(translation.matrix, dtype=np.float64)}
+
+    return scene, update_fn, {"chrome": 0.018, "copper": 0.14, "frosted_arch": 0.105}, {
+        "description": "Chromatic wall bounce around polished metal, a frosted glass arch and a spotlight in fog",
+        "challenge": "Zero-flow relighting followed by specular and refractive parallax in a scattering medium",
+    }
+
+
 SCENARIOS: dict[str, Callable[[int, int, int], tuple]] = {
     "01_indirect_gi_interior": _scenario_01_indirect_gi,
     "02_fast_camera_disocclusion": _scenario_02_fast_disocclusion,
@@ -1254,6 +1384,7 @@ SCENARIOS: dict[str, Callable[[int, int, int], tuple]] = {
     "13_moving_hair_strands": _scenario_13_moving_hair_strands,
     "14_realistic_face_sss": _scenario_14_realistic_face_sss,
     "15_kinetic_mirror_gallery": _scenario_15_kinetic_mirror_gallery,
+    "16_chromatic_lightwell": _scenario_16_chromatic_lightwell,
 }
 
 

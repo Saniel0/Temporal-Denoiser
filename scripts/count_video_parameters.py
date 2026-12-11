@@ -1,8 +1,10 @@
 """Reproduce the model sizes in the benchmark videos on the render host."""
 import argparse
 import hashlib
+import json
 import math
 import struct
+import tempfile
 from pathlib import Path
 
 from src.baselines.nppd_wrapper import NPPDDenoiser
@@ -40,14 +42,58 @@ def temporal_driver_candidates(path):
         yield hex(model_tag), len(selected), sum(counts[offset] for offset in selected)
 
 
+def rr_setup_uploads(size):
+    """Measure transfers made by NGX before the first frame supplies any image data."""
+    import numpy as np
+    import torch
+    from torch.profiler import ProfilerActivity, profile, record_function
+    from src.baselines import _dlss_rr
+    from src.baselines.dlss_rr import _projection
+
+    torch.cuda.init()
+    image = np.ones((size, size, 4), dtype=np.float32)
+    guides = dict(color=image, diffuse=image, specular=image, normal=image,
+                  roughness=image[..., 0], depth=image[..., 0], motion=image[..., :2],
+                  view=np.eye(4, dtype=np.float32), projection=_projection(60, size, size))
+
+    def first_frame(_):
+        torch.cuda.synchronize()
+        with record_function("rr_first_frame"):
+            return guides
+
+    with tempfile.TemporaryDirectory(prefix="rr-count-") as work:
+        with profile(activities=[ProfilerActivity.CPU, ProfilerActivity.CUDA]) as trace:
+            _dlss_rr.reconstruct(1, size, size, first_frame, work)
+        path = Path(work) / "trace.json"
+        trace.export_chrome_trace(str(path))
+        events = json.loads(path.read_text())["traceEvents"]
+    start = next(e["ts"] for e in events if e.get("name") == "rr_first_frame")
+    return sorted(e["args"]["bytes"] for e in events
+                  if e.get("cat") == "gpu_memcpy" and e["ts"] < start
+                  and e["name"].startswith("Memcpy HtoD"))
+
+
+def estimate_rr_parameters():
+    small = rr_setup_uploads(256)
+    large = rr_setup_uploads(512)
+    if not small or small != large:
+        raise RuntimeError("Could not isolate a resolution-independent NGX setup payload")
+    total = sum(small)
+    print(f"DLSS RR: {len(small)} setup uploads, {total:,} bytes at both resolutions, "
+          f"{total / 2e6:.2f}M FP16-equivalent scalars (includes padding and constants)")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--optix-bundle", type=Path, help="Optional installed NVIDIA nvoptix.bin")
+    parser.add_argument("--dlss-rr", action="store_true", help="Profile setup uploads of the active CUDA RR model")
     args = parser.parse_args()
+    if args.dlss_rr:
+        estimate_rr_parameters()
     oidn = read_tza(Path("third_party/oidn-weights/rt_hdr_calb_cnrm_large.tza"))
     print("OIDN-High", sum(weight.numel() for weight in oidn.values()))
     print("Fine-tuned model", sum(p.numel() for p in TemporalFilter(with_prior=True).parameters()))
-    for name in ("small_2_spp", "large_8_spp"):
+    for name in ("small_2_spp", "small_4_spp", "large_8_spp"):
         model = NPPDDenoiser(name, device="cpu")
         count = sum(p.numel() for m in (model.encoder, model.weight_predictor) for p in m.parameters())
         print(name, count)

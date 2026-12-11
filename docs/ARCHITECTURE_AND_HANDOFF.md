@@ -10,7 +10,7 @@ This document is a **complete, self-contained technical specification** written 
 - **Note on Source Slide:** The original slide ("6. Temporally stable neural denoiser") accidentally pasted bullets from Project 7 ("Multi-resolution hash-grid for neural materials"). Ignore the hash-grid material bullets; only temporal MC denoising applies.
 - **Target Goal:** Beat current SOTA (`NPPD-Small`, `NPPD-Large`, `NVIDIA OptiX-Temporal`, `T-OIDN`, `Intel OIDN 2.5.1`, `A-SVGF`, `SVGF`)—specifically in scenarios where current denoisers break down:
   1. **Zero-MV dynamic lighting / moving shadows & volumetric god-rays** (`03_moving_light_shadows`, `05_moving_objects_contact`, `12_volumetric_fog_godrays`),
-  2. **Glossy / mirror specular reflection parallax & frosted translucency** (`04_glossy_specular_reflections`, `11_translucent_frosted_layered`, `15_kinetic_mirror_gallery`),
+  2. **Glossy / mirror specular reflection parallax & frosted translucency** (`04_glossy_specular_reflections`, `11_translucent_frosted_layered`, `15_kinetic_mirror_gallery`, `16_chromatic_lightwell`),
   3. **Non-rigid sub-pixel hair strands & realistic dermal SSS** (`10_hair_strands_anisotropic`, `13_moving_hair_strands`, `14_realistic_face_sss`),
   4. **Matching or beating OIDN/NPPD spatial sharpness while matching or beating `OptiX-Temporal` temporal stability — using a cross-platform pure-PyTorch architecture that also drops cleanly into Blender Cycles.**
 
@@ -43,7 +43,7 @@ This document is a **complete, self-contained technical specification** written 
   - *OptiX-Temporal conversion:* Expects 3D camera-space normals `inv(c2w[t])[:3,:3] @ n` (normalized, `0` on miss), accelerated on CUDA in `src/baselines/optix_wrapper.py`.
 - `depth`: `[T, H, W]` (`float32`), linear camera-space `z_cam` (`1e4` on miss).
   - *NPPD conversion:* Noisebase expects `log(1 + 1 / ||pos_w - cam_pos||_2)` (`0` on miss).
-- `roughness`: `[T, H, W]` (`float16`), surface GGX/Beckmann roughness (`1.0` diffuse, `0.0` ideal dielectric/conductor). **Unused by all 8 baselines — key signal for Stage 4!**
+- `roughness`: `[T, H, W]` (`float16`), surface GGX/Beckmann roughness (`1.0` diffuse, `0.0` ideal dielectric/conductor). The Stage 4 model and DLSS RR archive adapter consume this pass.
 - `instance_id`: `[T, H, W]` (`uint16`), `0` = sky/miss, `1..N` = compact shape ID.
 - `disocclusion`: `[T, H, W]` (`bool`), `True` when `(x_prev, y_prev)` is out-of-bounds, 2×2 neighborhood lacks matching `instance_id`, relative depth error `> 0.05`, or rotated normal dot `< 0.85`.
 
@@ -54,7 +54,7 @@ This document is a **complete, self-contained technical specification** written 
 
 ## 3. On-Disk Dataset Schema (`.npz`)
 
-Each sequence in `data/test/*.npz` (**`120` frames @ `512×512`**, `1024 spp` references across 15 scenarios) and `data/train_rtx3090/*.npz` (**`32` frames @ `384×384`**, constant **`1024 spp`** `multijitter` QMC reference) stores:
+Each sequence in `data/test/*.npz` (**`120` frames @ `512×512`**, `1024 spp` references across 16 scenarios) and `data/train_rtx3090/*.npz` (**`32` frames @ `384×384`**, constant **`1024 spp`** `multijitter` QMC reference) stores:
 
 | Key | Shape | Dtype | Notes |
 | :--- | :--- | :--- | :--- |
