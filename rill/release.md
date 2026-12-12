@@ -4,7 +4,7 @@
 
 ## View the results
 
-The [15-second DaND reel](../docs/media/dand.mp4) starts with Mirror Gallery at 0:00, followed by Chromatic Lightwell at 0:05 and Moving Hair at 0:10. In the 24 fps MP4, compare NPPD-Small and OptiX Temporal on top with DaND and DLSS RR below. The [inline version](../docs/media/comparison.webp) keeps all 360 frames and arranges the panels in one row. The [stability comparisons](../README.md#stability-and-changing-light) cover both 1 and 4 spp in Lightwell. The separate [OIDN-High comparison](../README.md#from-oidn-high-to-dand) uses the same fog sequence as the four-way fog animation.
+The [15-second DaND reel](../docs/media/dand.mp4) starts with Mirror Gallery at 0:00, followed by Chromatic Lightwell at 0:05 and Moving Hair at 0:10. In the 24 fps MP4, compare NPPD-Small and OptiX Temporal on top with DaND and DLSS RR below. The [inline version](../docs/media/comparison.webp) keeps all 360 frames and arranges the panels in one row. The [stability comparisons](../README.md#stability-and-changing-light) show Mirror Gallery, Lightwell, Lantern Alley, Midnight Medusae and Fog and God Rays in that order. Expand **4 spp** to see the same five views at the higher sample count. The [metric guide](../docs/metrics/README.md) explains the table. The [OIDN-High comparison](../README.md#from-oidn-high-to-dand) pairs frame 33 of the 1-spp fog sequence with the full shot.
 
 In the [DaND-fast comparison](../docs/media/fast.mp4), look at the pink and green spheres in Subsurface Scattering at 1 spp, then follow the moving bars in Thin Geometry at 4 spp. The [measurements](docs/playback.md#where-dand-fast-loses-detail) use the original ten-panel videos.
 
@@ -116,7 +116,7 @@ python -m temporal_denoiser.runs.hybrid2ms01.comparison_videos
 python -m rill.dand_index
 ```
 
-**Rebuild the GitHub gallery and display measurements.** After indexing the complete collections, run the following from the root. The first command writes the four eight-panel movies and the Rill Mirror Gallery preview under `docs/media/`. The [second](reports/spotlight.py) builds both DaND reels, seven inline animations and four aligned screenshots. The last recomputes [quiet regions and Lightwell response](docs/playback.md) from the 32 standard movies in `results/videos/dand/`.
+**Rebuild the GitHub gallery and display measurements.** After indexing the complete collections, run the following from the root. The first command writes the four eight-panel movies and the Rill Mirror Gallery preview under `docs/media/`. The [second](reports/spotlight.py) builds both DaND reels, 14 inline animations and three aligned screenshots. The last recomputes [quiet regions and Lightwell response](docs/playback.md) from the 32 standard movies in `results/videos/dand/`.
 
 ```bash
 python -m rill.reports.showcase
@@ -126,7 +126,7 @@ python -m rill.reports.playback_metrics
 
 **DaND reel and screenshots.** The 1024 × 1112 H.264 reel uses CRF 18 and all 360 frames from three standard ten-panel movies. The builder checks source hashes, decodes the complete reel and checks label presence and panel error at frames 0, 40, 79 and 119 of each shot. The maximum observed panel MAE was 2.289 display units out of 255. The inline WebP scales each panel to 256 × 278 including its label. It runs at the same speed as the MP4.
 
-The two Lightwell animations show frames 0–58 at half speed with the corresponding 1,024-spp reference. Each frame-32 crop uses the same coordinates. The two Fog and God Rays animations use every other frame of the five-second 1-spp shot, played at normal speed. The Medusae animation covers frames 36–107 at 12 fps. The hair screenshot uses frame 70, and the four Rill crops show frame 79 from the native 1080p Medusae detail comparison. No sharpening or per-method color changes are applied.
+The five-panel stability animations pair 1 and 4 spp from the same source archive. They show NPPD-Small, OptiX Temporal, DaND, DLSS RR and the 1,024-spp reference. For scenes 13–16, each loop covers the initial fixed-camera interval at half speed. The zero-based frame ranges are 0–39, 0–58, 0–40 and 0–45 respectively. Both fog previews and the three-panel OIDN comparison use every other frame of the full five-second shot at normal speed. The OIDN still takes all three 512 × 512 panels from frame 33 before resizing. The separate four-way Medusae animation covers frames 36–107 at 12 fps. The hair screenshot uses frame 70, and the four Rill crops show frame 79 from the native 1080p Medusae detail comparison. No sharpening or per-method color changes are applied.
 
 **DaND-fast reel.** The ten-second H.264 encode joins two complete 120-frame clips at 24 fps. Each row contains DaND, DaND-fast and the 1,024-spp reference from one verified capture. The 1536 × 556 MP4 uses the same label and panel checks as the main reel, with maximum observed panel MAE 2.413. Its 1104 × 400 inline version shows alternate frames at 12 fps.
 

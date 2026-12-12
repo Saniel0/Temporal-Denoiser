@@ -1,6 +1,6 @@
 # DaND stability and the cost of following a changing light
 
-[Overview](../../README.md#stability-and-changing-light) · [Per-scene scores](../results/playback_metrics.csv) · [Measurement code](../reports/playback_metrics.py) · [Capture manifest](../results/dand.js)
+[Overview](../../README.md#stability-and-changing-light) · [How to read the table](../../docs/metrics/README.md) · [Per-scene scores](../results/playback_metrics.csv) · [Measurement code](../reports/playback_metrics.py) · [Capture manifest](../results/dand.js)
 
 ## What the viewer shows
 
@@ -31,7 +31,7 @@ The [four-way animation](../../docs/media/dand.webp) shows frames 36–107 of th
 
 ### Volumetric Fog and God Rays
 
-The [temporal comparison](../../docs/media/fog.webp) and [OIDN-High comparison](../../docs/media/oidn.webp) share the same 1-spp input, frame interval and exposure. Across 112,593 accepted block and frame pairs, the quiet-region errors were 3.084 for NPPD-Small, 3.095 for OptiX, 2.916 for DaND and 2.913 for RR. The 0.003 gap between DaND and RR is too small to draw a ranking from this encoded shot.
+The [temporal comparison](../../docs/media/fog.webp) and [OIDN-High comparison](../../docs/media/oidn.webp) share the same 1-spp input, frame interval and exposure. The [still image](../../docs/media/oidn.png) shows frame 33 at the full panel resolution. Across 112,593 accepted block and frame pairs, the quiet-region errors were 3.084 for NPPD-Small, 3.095 for OptiX, 2.916 for DaND and 2.913 for RR. The 0.003 gap between DaND and RR is too small to draw a ranking from this encoded shot.
 
 OIDN-High scored 4.250 on the same frames. The 31.4% drop to DaND combines changes to training, accumulation, spatial reconstruction and reuse of the previous denoised frame. Across the 16 scene means at 1 spp the corresponding reduction is 47.6%. These percentages describe variation in quiet blocks and do not measure edge fidelity.
 

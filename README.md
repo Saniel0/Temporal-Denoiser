@@ -1,84 +1,62 @@
 # DaND
 
-**DaND builds on Intel’s spatial denoiser, Open Image Denoise (OIDN), to keep path-traced HDR animation stable across frames.** We trained DaND on **1–12 samples per pixel (spp)**, fine-tuning OIDN’s pretrained weights alongside a new temporal network. With one averaged color image and five standard render passes, DaND delivers temporal stability competitive with state-of-the-art denoisers.
+**DaND stabilizes path-traced HDR animation at just 1 spp.** Built on Intel’s spatial denoiser, Open Image Denoise (OIDN), DaND was trained at **1–12 samples per pixel**.
 
 [![15-second comparison at one sample per pixel. NPPD-Small, OptiX Temporal, DaND and DLSS Ray Reconstruction on Mirror Gallery, Lightwell and Moving Hair.](docs/media/comparison.webp)](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand.mp4)
 
-**[▶ Full-resolution MP4 · 15 s · 24 fps](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand.mp4)** &nbsp; · &nbsp; Mirror Gallery 0:00 &nbsp; · &nbsp; Lightwell 0:05 &nbsp; · &nbsp; Moving Hair 0:10
+[▶ Full-resolution video · 15 s](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand.mp4)
 
-**DaND beat NPPD-Small on [quiet-region stability](rill/docs/playback.md) in 14 of 16 scenes** at both 1 and 4 spp. The academic baseline has [15.6 million parameters](docs/03_dataset_and_benchmark_design.md), compared with **4.30 million** for DaND. At 1080p and 4 spp on our [RTX 3090 test system](#benchmark-system), [DaND took 80.36 ms](temporal_denoiser/runs/fp16_speed01/README.md) in optimized FP16 PyTorch, compared with [148.87–152.74 ms for NPPD-Small](temporal_denoiser/runs/fast02/native_comparison.md#gpu-inference-times) in mixed-precision PyTorch. [TensorRT FP16 brought DaND down to 46.31 ms](#dand-fast-and-measured-latency). These runs used different frame windows.
-
-[Stability](#stability-and-changing-light) · [Motion](#dand-in-motion) · [Architecture and inputs](#dand-architecture) · [Training and loss](#how-dand-was-trained) · [Rill](#rill) · [Benchmark system](#benchmark-system) · [Run locally](#run-a-model)
+DaND beat NPPD-Small on quiet-region stability in **14 of 16 scenes** at both 1 and 4 spp, with **72% fewer parameters**.
 
 ## Stability and changing light
 
-### Chromatic Lightwell
+### 1 spp
 
-Watch the amber tint fade from the ball and frosted glass as the light turns cyan. **DLSS Ray Reconstruction (RR) is steadier overall. DaND follows this light change sooner at 1 spp.** Both comparisons show the same camera hold at half speed, with the 1,024-spp reference on the right.
+![Kinetic Mirror Gallery at 1 spp. NPPD-Small, OptiX Temporal, DaND, DLSS RR and the 1,024-spp reference.](docs/media/gallery.webp)
 
-**1 spp** &nbsp; · &nbsp; NPPD-Small, OptiX Temporal, DaND, DLSS RR, reference
+![Chromatic Lightwell at 1 spp. NPPD-Small, OptiX Temporal, DaND, DLSS RR and the 1,024-spp reference.](docs/media/relight.webp)
 
-![Lightwell at 1 spp. NPPD-Small, OptiX Temporal, DaND, DLSS RR and the reference, frames 0 through 58.](docs/media/relight.webp)
+![Lantern Alley at 1 spp. NPPD-Small, OptiX Temporal, DaND, DLSS RR and the 1,024-spp reference.](docs/media/lantern.webp)
 
-**4 spp** &nbsp; · &nbsp; Same frames, cameras and panel order
+![Midnight Medusae at 1 spp. NPPD-Small, OptiX Temporal, DaND, DLSS RR and the 1,024-spp reference.](docs/media/medusae.webp)
 
-![Lightwell at 4 spp. NPPD-Small, OptiX Temporal, DaND, DLSS RR and the reference, frames 0 through 58.](docs/media/relight4.webp)
-
-DaND’s error tracking the eight-frame color change was **25% lower than RR’s at 1 spp** and **19.6% lower at 4 spp**. At 4 spp they had the same estimated delay, but DaND tracked more of the color change. NPPD-Small responded fastest and showed more variation in quiet regions.
-
-| Method | 1 spp change error ↓ | Delay | 4 spp change error ↓ | Delay |
-|---|---:|---:|---:|---:|
-| NPPD-Small | 5.41 | 1 frame | 4.10 | 1 frame |
-| OptiX Temporal | 8.23 | 4 frames | 7.85 | 4 frames |
-| **DaND** | **6.63** | **3 frames** | **5.45** | **3 frames** |
-| DLSS RR | 8.83 | 5 frames | 6.78 | 3 frames |
+![Volumetric Fog and God Rays at 1 spp. NPPD-Small, OptiX Temporal, DaND, DLSS RR and the 1,024-spp reference.](docs/media/fog.webp)
 
 <details>
-<summary>Pause at frame 32 to compare the reflections and glass</summary>
+<summary><strong>4 spp</strong></summary>
 
-**1 spp**
+![Kinetic Mirror Gallery at 4 spp. NPPD-Small, OptiX Temporal, DaND, DLSS RR and the 1,024-spp reference.](docs/media/gallery4.webp)
 
-![At 1 spp the ball and frosted panel remain warmer in OptiX and RR than in the reference.](docs/media/light.png)
+![Chromatic Lightwell at 4 spp. NPPD-Small, OptiX Temporal, DaND, DLSS RR and the 1,024-spp reference.](docs/media/relight4.webp)
 
-**4 spp**
+![Lantern Alley at 4 spp. NPPD-Small, OptiX Temporal, DaND, DLSS RR and the 1,024-spp reference.](docs/media/lantern4.webp)
 
-![At 4 spp DaND is closer to the neutral reflection on the ball. NPPD-Small has already lost most of the warm tint.](docs/media/light4.png)
+![Midnight Medusae at 4 spp. NPPD-Small, OptiX Temporal, DaND, DLSS RR and the 1,024-spp reference.](docs/media/medusae4.webp)
 
-These are matching 352 × 324 crops from the original comparisons. The [lighting measurements](rill/docs/playback.md#chromatic-lightwell-during-the-camera-hold) cover one transition. Delay is measured in scene frames, independently of GPU latency.
+![Volumetric Fog and God Rays at 4 spp. NPPD-Small, OptiX Temporal, DaND, DLSS RR and the 1,024-spp reference.](docs/media/fog4.webp)
 
 </details>
 
-### Volumetric fog and god rays
+| Method | Quiet error ↓<br>1 spp | Lightwell error ↓<br>1 spp | Delay<br>1 spp | Quiet error ↓<br>4 spp | Lightwell error ↓<br>4 spp | Delay<br>4 spp |
+|---|---:|---:|---:|---:|---:|---:|
+| NPPD-Small | 2.394 | 5.41 | 1 frame | 1.779 | 4.10 | 1 frame |
+| OptiX Temporal | 1.931 | 8.23 | 4 frames | 1.690 | 7.85 | 4 frames |
+| **DaND** | **1.981** | **6.63** | **3 frames** | **1.642** | **5.45** | **3 frames** |
+| DLSS RR | 1.584 | 8.83 | 5 frames | 1.490 | 6.78 | 3 frames |
 
-![Moving shafts of light in fog at 1 spp. The same view rendered with NPPD-Small, OptiX Temporal, DaND and DLSS RR.](docs/media/fog.webp)
+[How we measure stability, lighting changes and delay](docs/metrics/README.md)
 
-*1 spp · full five-second shot.* Follow the light across the columns, then watch the darker fog beside the block. The light moves even where surface motion gives the network little guidance. DaND and RR were almost tied on [quiet-region change error](rill/results/playback_metrics.csv) here, at **2.916 and 2.913** respectively. NPPD-Small scored 3.084 and OptiX scored 3.095. Lower is better.
+## From OIDN-High to DaND
 
-<details>
-<summary><strong>All 16 scenes · stability scores and measurement method</strong></summary>
+**Fog and God Rays · Frame 33 · 1 spp**
 
-| Quiet-region change error ↓ | 1 spp | 4 spp |
-|---|---:|---:|
-| NPPD-Small | 2.394 | 1.779 |
-| OptiX Temporal | 1.931 | 1.690 |
-| **DaND** | **1.981** | **1.642** |
-| DLSS RR | 1.584 | 1.490 |
+![Frame 33. The noisy input, OIDN-High and DaND show the same columns and backlit fog.](docs/media/oidn.png)
 
-DaND had lower error than NPPD-Small on 14 of 16 scenes at each sample count. OptiX led DaND slightly at 1 spp and DaND led slightly at 4 spp. RR had the lowest average error at both sample counts.
+**The same shot in motion**
 
-Each method receives one ray per pixel for the 1-spp comparison. NPPD-Small uses the authors' nearest available checkpoint, `small_2_spp`, trained at 2 spp. The 4-spp comparison uses `small_4_spp`. [NPPD configuration and guide checks](docs/03_dataset_and_benchmark_design.md)
+![Five seconds of Fog and God Rays at 1 spp, with the same input, OIDN-High and DaND side by side.](docs/media/oidn.webp)
 
-These measurements use decoded, tone-mapped comparison videos. The table shows how much the four-frame RGB change differs from the reference in quiet 8 × 8 blocks, in 8-bit display units, with equal weight per scene. Compression and blur can affect the ranking. [Method and limits](rill/docs/playback.md) · [Per-scene scores](rill/results/playback_metrics.csv)
-
-</details>
-
-### From OIDN-High to DaND
-
-![Volumetric Fog and God Rays at 1 spp. Noisy input, OIDN-High and DaND reconstruct the same five seconds.](docs/media/oidn.webp)
-
-*The same fog shot as above, now with the noisy input and OIDN-High.* Watch the grain between the shafts of light and the shaded side of the block.
-
-Intel Open Image Denoise (OIDN) filters each frame independently. DaND adapts its spatial U-Net, feeds it accumulated light and trains it jointly with a temporal network. In the fog shot, quiet-region error fell from **4.25 to 2.92**, a **31% reduction**. Across all 16 scenes at 1 spp, it fell from **3.78 to 1.98**, a **48% reduction**. The comparison includes both temporal processing and retraining.
+OIDN-High cleans up a single frame remarkably well. It processes each frame independently, so the remaining noise shifts across the fog and creates visible flicker. DaND reduced quiet-region error by **31% in this shot** and **48% across all 16 scenes** at 1 spp.
 
 ## DaND in motion
 
@@ -211,6 +189,8 @@ These shots highlight failure cases. Across the [16-scene suite](rill/results/pl
 |---|---:|---:|---:|---:|
 | DaND | 4,299,902 | 46.31 ms | 49.36 ms | 109.79 ms |
 | [DaND-fast](temporal_denoiser/runs/fast02/fp16.pt) | 3,857,777 | 7.84 ms | 8.19 ms | 17.11 ms |
+
+In optimized FP16 PyTorch, [DaND took 80.36 ms](temporal_denoiser/runs/fp16_speed01/README.md) at 1080p and 4 spp. [NPPD-Small took 148.87–152.74 ms](temporal_denoiser/runs/fast02/native_comparison.md#gpu-inference-times) in mixed-precision PyTorch. The two runs used different frame windows. DaND has 4.30 million parameters compared with [15.6 million for NPPD-Small](docs/03_dataset_and_benchmark_design.md).
 
 The [interleaved timing run](temporal_denoiser/runs/fast02/README.md#native-1920--1080-latency) used 96 measured frames per model from one native clip at a 250 W limit. DaND's eager figure comes from the earlier run. In a separate [matched 1-spp comparison](temporal_denoiser/runs/fast02/native_comparison.md#gpu-inference-times), DaND-fast took 7.45–7.62 ms median and native DLSS RR took 9.32–9.74 ms on Mirror Gallery and Lightwell.
 

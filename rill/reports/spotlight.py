@@ -28,12 +28,23 @@ TITLES = {
 }
 GALLERY = "13_kinetic_mirror_gallery"
 LIGHT = "14_chromatic_lightwell"
+ALLEY = "15_lantern_alley"
 HAIR = "11_moving_hair_strands"
 SEA = "16_midnight_medusae"
 FOG = "10_volumetric_fog_godrays"
 SHOTS = (GALLERY, LIGHT, HAIR)
 FAST_SHOTS = (("08_subsurface_scattering", 1), ("05_high_freq_textures_thin_geo", 4))
 FAST = ("DaND", "DaND-fast", "reference")
+OIDN = ("noisy", "OIDN-High", "DaND")
+# End-exclusive frame counts for the initial camera holds in 13–16.
+# Show every frame at half speed. Keep the full fog shot at normal speed.
+STABILITY = (
+    (GALLERY, "gallery", 40),
+    (LIGHT, "relight", 59),
+    (ALLEY, "lantern", 41),
+    (SEA, "medusae", 46),
+    (FOG, "fog", 120),
+)
 
 
 def origin(record, key):
@@ -193,18 +204,27 @@ def clip(source, name, keys, size, interval, slow=False):
     animate([path], graph, name, size, count)
 
 
-def highlights():
-    sea = source(SEA)
-    clip(sea, "dand", MOVIE, (1536, 418), (36, 108))
-    still(source(HAIR), "hair", MOVIE, (352, 324, 80, 40), 70)
-    for spp, suffix in [(1, ""), (4, "4")]:
-        light = source(LIGHT, spp)
-        keys = (*MOVIE, "reference")
-        clip(light, "relight" + suffix, keys, (1280, 278), (0, 59), slow=True)
-        still(light, "light" + suffix, keys, (352, 324, 90, 66), 32)
+def stability():
+    keys = (*MOVIE, "reference")
+    for scene, name, end in STABILITY:
+        one, four = source(scene, 1), source(scene, 4)
+        if one[0]["source"] != four[0]["source"]:
+            raise ValueError(f"Mismatched captures for {scene}")
+        for item, suffix in ((one, ""), (four, "4")):
+            clip(item, name + suffix, keys, (1280, 278), (0, end), slow=scene != FOG)
+
+
+def oidn_comparison():
     fog = source(FOG)
-    clip(fog, "fog", MOVIE, (1152, 312), (0, 120))
-    clip(fog, "oidn", ("noisy", "OIDN-High", "DaND"), (1104, 400), (0, 120))
+    still(fog, "oidn", OIDN, (512, 512, 0, 0), 33)
+    clip(fog, "oidn", OIDN, (1104, 400), (0, 120))
+
+
+def highlights():
+    stability()
+    oidn_comparison()
+    clip(source(SEA), "dand", MOVIE, (1536, 418), (36, 108))
+    still(source(HAIR), "hair", MOVIE, (352, 324, 80, 40), 70)
     still(
         source(SEA, detail=True),
         "filaments",
