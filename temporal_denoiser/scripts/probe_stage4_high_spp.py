@@ -19,7 +19,8 @@ def render_inputs(path, dest):
     ensure_mitsuba_variant()
     meta = json.loads(path.with_suffix(".json").read_text())
     scene, update, roughness, extra = build_random_training_scene(
-        meta["seed"], 384, 384, 32, meta["archetype"]
+        meta["seed"], 384, 384, 32, meta["archetype"],
+        motion_version=meta.get("motion_version", 1),
     )
     inputs64, inputs128 = [], []
 
@@ -45,6 +46,14 @@ def render_inputs(path, dest):
         include_8spp=False,
         verbose=False,
     )
+    if meta.get("motion_guide_version") == 2:
+        # Keep the replayed paths and use the repaired geometry for the exact
+        # same cameras. Refuse a different primary surface or camera path.
+        with np.load(path, allow_pickle=False) as saved:
+            for key in ("normal", "c2w"):
+                np.testing.assert_array_equal(rendered[key], saved[key][:6])
+            for key in ("depth", "motion_vectors", "disocclusion"):
+                rendered[key] = saved[key][:6].copy()
     payload = {
         key: rendered[key]
         for key in (

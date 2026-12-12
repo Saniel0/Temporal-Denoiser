@@ -11,11 +11,10 @@ import torch
 from PIL import Image, ImageDraw, ImageFont
 
 from src.metrics.evaluator import auto_exposure_for_reference, hdr_to_srgb
+from src.video_paths import COMPACT as DEST
 from temporal_denoiser.inference import Stage4Denoiser
 from temporal_denoiser.runs.hybrid2ms01.evaluate import GUIDES, RUN, cached, tensor
 from temporal_denoiser.runs.hybrid2ms01.model import load_model
-
-DEST = Path("results/videos/hybrid2ms01/memory_comparison")
 
 
 def titles(names, spp):

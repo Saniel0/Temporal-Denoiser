@@ -1,7 +1,10 @@
 """PyTorch dataset loader for Mitsuba-rendered Monte Carlo denoising sequences."""
 from __future__ import annotations
 
+import hashlib
+import json
 from pathlib import Path
+from zipfile import ZipFile
 import numpy as np
 import torch
 from torch.utils.data import Dataset
@@ -12,11 +15,26 @@ def albedo_guide_version(archive):
     return int(archive.get("albedo_guide_version", 1))
 
 
-def compatible_prediction_cache(path, version):
+def capture_signature(scene):
+    """Identify a render by its archive members without decoding multi-GB arrays."""
+    with ZipFile(scene) as z:
+        headers = sorted((m.filename, m.file_size, m.CRC) for m in z.infolist())
+    return hashlib.sha256(json.dumps(headers).encode()).hexdigest()
+
+
+def compatible_prediction_cache(path, version, scene=None):
     if not path.is_file():
         return False
     with np.load(path, allow_pickle=False) as cache:
-        return albedo_guide_version(cache) == version
+        if albedo_guide_version(cache) != version:
+            return False
+        if scene is None:
+            return True
+        if "capture_signature" in cache:
+            return str(cache["capture_signature"]) == capture_signature(scene)
+        # A legacy cache cannot identify a recapture with the same scene name.
+        sidecar = Path(scene).with_suffix(".json")
+        return sidecar.is_file() and json.loads(sidecar.read_text()).get("motion_version", 1) == 1
 
 
 def _sample_subset_average(

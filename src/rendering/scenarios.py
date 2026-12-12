@@ -212,7 +212,7 @@ def _scenario_fast_disocclusion(width: int, height: int, num_frames: int):
     }
 
 
-def _scenario_moving_light_shadows(width: int, height: int, num_frames: int):
+def _scenario_moving_light_shadows(width: int, height: int, num_frames: int, *, motion_version: int = 2):
     """Static camera & geometry with small sweeping area light -> MV=0 moving shadows."""
     sc = _box_room_dict(
         width,
@@ -264,6 +264,8 @@ def _scenario_moving_light_shadows(width: int, height: int, num_frames: int):
     anim.register_shape("moving_light")
 
     def update_fn(_sc, _p, t: int):
+        if motion_version == 2:
+            anim.params = _p
         u = t / max(num_frames - 1, 1)
         lx = 4.6 * u  # monotonic sweep from -2.3 to +2.3 relative to initial -2.3
         ly = -0.55 * u
@@ -279,7 +281,7 @@ def _scenario_moving_light_shadows(width: int, height: int, num_frames: int):
     }
 
 
-def _scenario_glossy_reflections(width: int, height: int, num_frames: int):
+def _scenario_glossy_reflections(width: int, height: int, num_frames: int, *, motion_version: int = 2):
     """Mirror/glossy floor and roughness-sweep spheres with moving camera and moving emitters."""
     sc = _box_room_dict(
         width,
@@ -343,6 +345,8 @@ def _scenario_glossy_reflections(width: int, height: int, num_frames: int):
     anim.register_shape("neon_panel_2")
 
     def update_fn(_sc, _p, t: int):
+        if motion_version == 2:
+            anim.params = _p
         u = t / max(num_frames - 1, 1)
         anim.set_camera(
             origin=[
@@ -533,7 +537,7 @@ def _scenario_complex_real_scene(width: int, height: int, num_frames: int):
     }
 
 
-def _scenario_subsurface_scattering(width: int, height: int, num_frames: int):
+def _scenario_subsurface_scattering(width: int, height: int, num_frames: int, *, motion_version: int = 2):
     """Volumetric subsurface scattering (Stanford Dragon + wax/jade spheres) with moving rim backlight."""
     dragon_models = Path("assets/scenes/dragon/dragon/models").resolve()
     sss_warm = {
@@ -624,6 +628,8 @@ def _scenario_subsurface_scattering(width: int, height: int, num_frames: int):
     anim.register_shape("rim_backlight")
 
     def update_fn(_sc, _p, t: int):
+        if motion_version == 2:
+            anim.params = _p
         u = t / max(num_frames - 1, 1)
         th = -0.52 + 1.04 * u
         rad = 4.55 - 0.70 * u
@@ -639,7 +645,7 @@ def _scenario_subsurface_scattering(width: int, height: int, num_frames: int):
     }
 
 
-def _scenario_translucent_frosted(width: int, height: int, num_frames: int):
+def _scenario_translucent_frosted(width: int, height: int, num_frames: int, *, motion_version: int = 2):
     """Frosted roughdielectric & principled translucent panes over moving colorful background objects."""
     sc = _box_room_dict(
         width,
@@ -712,6 +718,8 @@ def _scenario_translucent_frosted(width: int, height: int, num_frames: int):
         anim.register_shape(nm)
 
     def update_fn(_sc, _p, t: int):
+        if motion_version == 2:
+            anim.params = _p
         u = t / max(num_frames - 1, 1)
         anim.set_camera(
             origin=[-1.25 + 2.50 * u, 1.95 - 0.70 * u, -4.6 + 0.75 * u],
@@ -729,7 +737,7 @@ def _scenario_translucent_frosted(width: int, height: int, num_frames: int):
     }
 
 
-def _scenario_volumetric_fog_godrays(width: int, height: int, num_frames: int):
+def _scenario_volumetric_fog_godrays(width: int, height: int, num_frames: int, *, motion_version: int = 2):
     """Dark hall with participating fog medium & sweeping slatted volumetric god-rays."""
     sc = _box_room_dict(
         width,
@@ -791,6 +799,8 @@ def _scenario_volumetric_fog_godrays(width: int, height: int, num_frames: int):
     anim.register_shape("sun_emitter")
 
     def update_fn(_sc, _p, t: int):
+        if motion_version == 2:
+            anim.params = _p
         u = t / max(num_frames - 1, 1)
         anim.set_camera(
             origin=[-0.95 + 1.90 * u, 1.85 - 0.50 * u, -4.5 + 1.15 * u],
@@ -806,7 +816,7 @@ def _scenario_volumetric_fog_godrays(width: int, height: int, num_frames: int):
     }
 
 
-def _scenario_moving_hair_strands(width: int, height: int, num_frames: int):
+def _scenario_moving_hair_strands(width: int, height: int, num_frames: int, *, motion_version: int = 2):
     """Non-rigid wind-swaying bsplinecurve hair strands with exact analytical control-point MVs."""
     hair_file = Path("assets/scenes/straight-hair/straight-hair/models/hair.m3hair").resolve()
     sc = {
@@ -868,6 +878,8 @@ def _scenario_moving_hair_strands(width: int, height: int, num_frames: int):
         return dx, dz
 
     def update_fn(_sc, params, t: int):
+        if motion_version == 2:
+            anim.params = params
         u = t / max(num_frames - 1, 1)
         th = -0.38 + 0.76 * u
         rad = 24.0 - 3.6 * u
@@ -902,7 +914,7 @@ def _scenario_moving_hair_strands(width: int, height: int, num_frames: int):
     }
 
 
-def _scenario_realistic_face_sss(width: int, height: int, num_frames: int):
+def _scenario_realistic_face_sss(width: int, height: int, num_frames: int, *, motion_version: int = 2):
     """Realistic Lee Perry-Smith human head scan with dermal volpath SSS, normal map, and sweeping backlight."""
     lps_dir = Path("assets/scenes/lpshead").resolve()
     sss_dermal = {
@@ -990,6 +1002,8 @@ def _scenario_realistic_face_sss(width: int, height: int, num_frames: int):
     anim.register_shape("ear_rim_backlight")
 
     def update_fn(_sc, _p, t: int):
+        if motion_version == 2:
+            anim.params = _p
         u = t / max(num_frames - 1, 1)
         th = -0.36 + 0.72 * u
         rad = 4.55 - 0.70 * u
@@ -1244,9 +1258,30 @@ SCENARIOS: dict[str, Callable[[int, int, int], tuple]] = {
 }
 
 
-def build_scenario(name: str, width: int = 512, height: int = 512, num_frames: int = 32):
+# Older captures of these scenes updated a different Mitsuba traversal from
+# the one tracking the transforms. Keep explicit legacy replay for their rays.
+RIGID_MOTION_SCENES = {
+    _scenario_moving_light_shadows,
+    _scenario_glossy_reflections,
+    _scenario_subsurface_scattering,
+    _scenario_translucent_frosted,
+    _scenario_volumetric_fog_godrays,
+    _scenario_moving_hair_strands,
+    _scenario_realistic_face_sss,
+}
+
+
+def build_scenario(name: str, width: int = 512, height: int = 512, num_frames: int = 32,
+                   *, motion_version: int = 2):
     ensure_mitsuba_variant()
     if name not in SCENARIOS:
         raise ValueError(f"Unknown scenario {name!r}; available: {list(SCENARIOS.keys())}")
-    scene, update, roughness, meta = SCENARIOS[name](width, height, num_frames)
+    if motion_version not in (1, 2):
+        raise ValueError("Unsupported test animation version")
+    make = SCENARIOS[name]
+    if make in RIGID_MOTION_SCENES:
+        scene, update, roughness, meta = make(width, height, num_frames, motion_version=motion_version)
+        meta["motion_version"] = motion_version
+    else:
+        scene, update, roughness, meta = make(width, height, num_frames)
     return scene, update, roughness, {**meta, "reference_spp": 1024, "reference_sampler": "multijitter", "reference_chunk_spp": 256}

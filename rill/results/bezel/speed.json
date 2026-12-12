@@ -1,0 +1,40 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "torch": "2.15.0+cu132",
+  "config": {
+    "family": "surf",
+    "attention": false,
+    "energy": true,
+    "compact": true,
+    "scale_side": 8,
+    "fast_context": true,
+    "split_display": false,
+    "recall": true,
+    "facet": false,
+    "span": false,
+    "arc": false,
+    "cubic": true,
+    "modulated": true
+  },
+  "parameters": 179504,
+  "repeats": 40,
+  "model": "rill/work/bezel.pt",
+  "clips": {
+    "13_kinetic_mirror_gallery": {
+      "eager": {
+        "n": 480,
+        "p50": 9.778128147125244,
+        "p95": 10.095718717575073,
+        "maximum": 13.2925443649292
+      }
+    },
+    "14_chromatic_lightwell": {
+      "eager": {
+        "n": 480,
+        "p50": 9.836544036865234,
+        "p95": 9.941037130355834,
+        "maximum": 9.986047744750977
+      }
+    }
+  }
+}

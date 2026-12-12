@@ -1,5 +1,17 @@
 # Stage 3: Dataset Design, Verification & 14-Scenario Benchmark Results
 
+## Animation and guide revisions in December 2026
+
+The [Rill archive audit](../rill/docs/repair.md) found that some legacy shape updates disagreed with the rendered intersections. Use the ordinary server training path `data/train_rtx3090`. It now contains corrected depth, position, backward motion and disocclusion where the camera and shape checks confirmed the defect. Independent samples, 4-spp QMC and references were preserved. The sidecar fields `motion_version` and `motion_guide_version` distinguish the scene callback from the installed guides. A legacy shading change cannot be reversed by editing motion. The small [rigid supplement](../rill/results/rigid.csv) adds working motion and inherits the original split. It is separate from the [glass supplement](../rill/results/facets.csv).
+
+The server's default `data/test` now contains matched recaptures of both input and reference for scenes 03, 04 and 08–12. The other nine are unchanged. The prior 16-scene suite is retained as `data/test_legacy_v1`. The post-installation check of all 501,173,199 primary hits found maximum projection error below .0005 pixels. See the [test archive record](../rill/docs/archives.md) for the exact scenes, installation and historical comparison paths. The original published measurements below describe earlier captures. Do not mix the two sets of results, even for a scene with the same filename. The [research log](04_rill_research_log.md) covers model experiments, memory and moving-edge diagnostics.
+
+## Luminous curves on the training server
+
+The main directory `data/train_rtx3090/` now holds **292** sequences. The [expanded split](../rill/luminous_split.json) keeps the original 22 validation IDs in order and appends `train_v2_286` through `train_v2_291` to the 264 training IDs. The frozen [long01 split](../temporal_denoiser/runs/long01/split.json) still reproduces older experiments. Select the expanded split explicitly for new work. Counts of 286 below refer to the original generation.
+
+All six sequences use the same new [procedural scene family](../rill/datasets/luminous.py). Separate depths for self-lit curved strips, unlit strips and a grooved backing create narrow gaps, occlusions and parallax. Three cameras hold before moving and three move continuously. The geometry is fixed within a clip. These examples exercise fine detail under camera motion, with no independently moving wires, test geometry or held-out camera paths. [Measurements and archive hashes](../rill/results/luminous.csv) · [Verification and use](../rill/docs/archives.md#luminous-curves)
+
 ## Active test indices
 
 The moving-object contact scene (original 05) and static anisotropic hair scene (original 10) were retired. Original slots 01–04 keep their numbers, 06–09 move to 05–08, and 11–16 move to 09–14. Kinetic Mirror Gallery is now 13 and Chromatic Lightwell is 14. The new slots are 15 Lantern Alley, with moving spotlights on wet cobblestones, and 16 Midnight Medusae, with pulsing jellyfish and sweeping dive lamps. Published measurements, figures and native experiment records retain their capture indices. Each scene definition specifies a fixed `base_seed`. The generator records it in the capture metadata.
@@ -75,7 +87,7 @@ In Lantern Alley, frames 0–40 hold the camera fixed while the spotlights move.
 
 On the RTX 3090, capturing all 120 frames with their guides and references took 5 min 53 s for Lantern Alley and 61 min 41 s for Midnight Medusae, excluding compression, denoising and encoding. Both archives passed integrity checks. Their low-spp samples and references contained finite values throughout. All four new H.264 comparison videos decoded to 120 frames at 24 fps and 2560 × 1084. The published numerical benchmark covers the earlier scene set.
 
-The 32 standard comparison videos in `results/videos/` on the compute server cover scenes 01–16 at 1 and 4 spp. Each 2560 × 1084 frame holds ten native 512 × 512 panels and two 30-pixel label bars. The generator encodes both sample counts at CRF 13 from linear HDR inputs and a fixed exposure per scene. It reuses compatible HDR baseline predictions when available. [Video generation instructions](../README.md)
+The 32 standard comparison videos in `results/videos/dand/` on the compute server cover scenes 01–16 at 1 and 4 spp. Each 2560 × 1084 frame holds ten native 512 × 512 panels and two 30-pixel label bars. The generator encodes both sample counts at CRF 13 from linear HDR inputs and a fixed exposure per scene. It reuses compatible HDR baseline predictions when available. [Video generation instructions](../README.md)
 
 | Row | Column 1 | Column 2 | Column 3 | Column 4 | Column 5 |
 |---|---|---|---|---|---|

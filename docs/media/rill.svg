@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="552" viewBox="0 0 1300 552" role="img" aria-labelledby="title detail">
+<title id="title">Rill • A full-resolution path alongside a wider view</title>
+<desc id="detail">Next frame    /    Save RGB before display detail. Lattice adds five surface statistics to the usual six channels.</desc>
+<defs>
+<marker id="mafc6dc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#afc6dc"/></marker>
+<marker id="m71ebd1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#71ebd1"/></marker>
+</defs>
+<rect width="1300" height="552" rx="20" fill="#0c1929"/>
+<g font-family="DejaVu Sans, Helvetica, Arial, sans-serif">
+<text x="34" y="56" font-size="33" font-weight="700" fill="#71ebd1">Rill</text><text x="186" y="55" font-size="26" font-weight="600" fill="#f1f5ff">A full-resolution path alongside a wider view</text>
+<path d="M154 27V61" stroke="#536985" stroke-width="2"/>
+<path d="M294 166H322V228H348" stroke="#afc6dc" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#mafc6dc)"/>
+<path d="M294 364H322V302H348" stroke="#afc6dc" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#mafc6dc)"/>
+<path d="M610 228H638V166H664" stroke="#afc6dc" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#mafc6dc)"/>
+<path d="M610 302H638V364H664" stroke="#afc6dc" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#mafc6dc)"/>
+<path d="M926 166H980" stroke="#afc6dc" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#mafc6dc)"/>
+<path d="M926 364H954V202H980" stroke="#afc6dc" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#mafc6dc)"/>
+<path d="M1112 238V290" stroke="#afc6dc" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#mafc6dc)"/>
+<path d="M926 364H980" stroke="#afc6dc" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#mafc6dc)"/>
+<path d="M1242 166H1271V468H164V438" stroke="#71ebd1" stroke-width="3" stroke-dasharray="8 6" fill="none" stroke-linejoin="round" marker-end="url(#m71ebd1)"/>
+<g transform="translate(34 94)">
+<rect width="260" height="144" rx="13" fill="#172c4a" stroke="#9ebfff" stroke-opacity=".62" stroke-width="2"/>
+<text x="16" y="35" font-size="22" font-weight="700" fill="#9ebfff">Current frame</text><text x="16" y="68" font-size="20" font-weight="400" fill="#eff3fb">Averaged HDR color</text><text x="16" y="95" font-size="20" font-weight="400" fill="#eff3fb">Surface guides</text><text x="16" y="122" font-size="20" font-weight="400" fill="#eff3fb">Backward motion</text>
+</g>
+<g transform="translate(34 292)">
+<rect width="260" height="144" rx="13" fill="#103538" stroke="#71ebd1" stroke-opacity=".62" stroke-width="2"/>
+<text x="16" y="35" font-size="22" font-weight="700" fill="#71ebd1">RGB history</text><text x="16" y="68" font-size="20" font-weight="400" fill="#eff3fb">Full-resolution RGB</text><text x="16" y="95" font-size="20" font-weight="400" fill="#eff3fb">Depth, coverage</text><text x="16" y="122" font-size="20" font-weight="400" fill="#eff3fb">Learned state</text>
+</g>
+<g transform="translate(350 193)">
+<rect width="260" height="144" rx="13" fill="#2c2647" stroke="#d8b7ff" stroke-opacity=".62" stroke-width="2"/>
+<text x="16" y="35" font-size="22" font-weight="700" fill="#d8b7ff">Reproject + pack</text><text x="16" y="68" font-size="20" font-weight="400" fill="#eff3fb">Warp previous state</text><text x="16" y="95" font-size="20" font-weight="400" fill="#eff3fb">Share HDR exposure</text><text x="16" y="122" font-size="20" font-weight="400" fill="#eff3fb">Encode depth error</text>
+</g>
+<g transform="translate(666 94)">
+<rect width="260" height="144" rx="13" fill="#172c4a" stroke="#9ebfff" stroke-opacity=".62" stroke-width="2"/>
+<text x="16" y="35" font-size="22" font-weight="700" fill="#9ebfff">Native path</text><text x="16" y="68" font-size="20" font-weight="400" fill="#eff3fb">Local 3 × 3 features</text><text x="16" y="95" font-size="20" font-weight="400" fill="#eff3fb">One site per pixel</text><text x="16" y="122" font-size="20" font-weight="400" fill="#eff3fb">Preserve boundaries</text>
+</g>
+<g transform="translate(666 292)">
+<rect width="260" height="144" rx="13" fill="#172c4a" stroke="#9ebfff" stroke-opacity=".62" stroke-width="2"/>
+<text x="16" y="35" font-size="22" font-weight="700" fill="#9ebfff">Context path</text><text x="16" y="68" font-size="20" font-weight="400" fill="#eff3fb">Wider receptive field</text><text x="16" y="95" font-size="20" font-weight="400" fill="#eff3fb">Grid size depends</text><text x="16" y="122" font-size="20" font-weight="400" fill="#eff3fb">on model variant</text>
+</g>
+<g transform="translate(982 94)">
+<rect width="260" height="144" rx="13" fill="#103538" stroke="#71ebd1" stroke-opacity=".62" stroke-width="2"/>
+<text x="16" y="35" font-size="22" font-weight="700" fill="#71ebd1">Update history</text><text x="16" y="68" font-size="20" font-weight="400" fill="#eff3fb">Predict HDR color</text><text x="16" y="95" font-size="20" font-weight="400" fill="#eff3fb">Mix current sample</text><text x="16" y="122" font-size="20" font-weight="400" fill="#eff3fb">Gate previous RGB</text>
+</g>
+<g transform="translate(982 292)">
+<rect width="260" height="144" rx="13" fill="#372e2c" stroke="#ffd69c" stroke-opacity=".62" stroke-width="2"/>
+<text x="16" y="35" font-size="22" font-weight="700" fill="#ffd69c">Display → RGB</text><text x="16" y="68" font-size="20" font-weight="400" fill="#eff3fb">Add learned detail</text><text x="16" y="95" font-size="20" font-weight="400" fill="#eff3fb">from local material</text><text x="16" y="122" font-size="20" font-weight="400" fill="#eff3fb">and context features</text>
+</g>
+<text x="34" y="522" font-size="22" font-weight="500" fill="#71ebd1">Next frame    /    Save RGB before display detail. Lattice adds five surface statistics to the usual six channels.</text>
+</g>
+</svg>

@@ -202,8 +202,12 @@ def build_random_training_scene(
     height: int = 256,
     num_frames: int = 16,
     archetype: str | None = None,
+    *,
+    motion_version: int = 2,
 ):
     """Create a randomized PBR/volumetric/hair/SSS/HDRI/production training sequence across 11 zero-overlap archetypes."""
+    if motion_version not in (1, 2):
+        raise ValueError("Unsupported training animation version")
     ensure_mitsuba_variant()
     rng = np.random.default_rng(seed)
     tex_paths = ensure_procedural_textures()
@@ -794,6 +798,12 @@ def build_random_training_scene(
         return dx, dz
 
     def update_fn(_sc, params, t: int):
+        # SequenceRenderer calls update() on this traversal. Mitsuba keeps
+        # pending changes per traversal, so editing another one may leave the
+        # acceleration structure at its old pose while flow follows the new one.
+        # Version 1 is reserved for replaying the original render archives.
+        if motion_version == 2:
+            anim.params = params
         u = t / max(num_frames - 1, 1)
         s_cam = 0.0 if static_cam else cam_curve_fn(u)
         s_dyn = dyn_curve_fn(u)
@@ -852,6 +862,7 @@ def build_random_training_scene(
         "cam_motion_profile": cam_profile,
         "dyn_motion_profile": dyn_profile,
         "has_moving_light": moving_light_name is not None,
+        "motion_version": motion_version,
         "moving_hair": moving_hair,
         "custom_prev_pos_fn": custom_prev_pos_fn,
     }

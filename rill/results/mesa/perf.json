@@ -1,0 +1,64 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "torch": "2.15.0+cu132",
+  "config": {
+    "family": "surf",
+    "attention": false,
+    "energy": true,
+    "compact": true,
+    "scale_side": 8,
+    "fast_context": true,
+    "split_display": false,
+    "recall": true,
+    "facet": false,
+    "span": false,
+    "arc": false
+  },
+  "parameters": 176032,
+  "repeats": 40,
+  "model": "rill/work/mesa.pt",
+  "clips": {
+    "13_kinetic_mirror_gallery": {
+      "max_frame_mean_log_diff": 9.803998545976356e-05,
+      "eager": {
+        "n": 480,
+        "p50": 7.170640230178833,
+        "p95": 8.08959240913391,
+        "maximum": 11.55174446105957
+      },
+      "trt": {
+        "n": 480,
+        "p50": 3.381103992462158,
+        "p95": 3.546520054340362,
+        "maximum": 3.7939200401306152
+      },
+      "trt_sync": {
+        "n": 480,
+        "p50": 3.4366165,
+        "p95": 3.5461182,
+        "maximum": 3.730519
+      }
+    },
+    "14_chromatic_lightwell": {
+      "max_frame_mean_log_diff": 7.018139149295166e-05,
+      "eager": {
+        "n": 480,
+        "p50": 7.3661439418792725,
+        "p95": 7.4239390850067135,
+        "maximum": 7.498528003692627
+      },
+      "trt": {
+        "n": 480,
+        "p50": 3.4498560428619385,
+        "p95": 3.4856960773468018,
+        "maximum": 3.526655912399292
+      },
+      "trt_sync": {
+        "n": 480,
+        "p50": 3.4863565,
+        "p95": 3.5179568499999996,
+        "maximum": 3.550351
+      }
+    }
+  }
+}

@@ -4,6 +4,8 @@ This document is a **complete, self-contained technical specification** written 
 
 ---
 
+For current data provenance read the [guide revisions](03_dataset_and_benchmark_design.md#animation-and-guide-revisions-in-december-2026) before using cached training windows or reproducing scores. The [Rill workspace](../rill/README.md) is a separate full-resolution recurrent model family. Its training and benchmark changes are documented in the [research log](04_rill_research_log.md).
+
 ## 1. Core Objective & Project Scope
 
 - **Task:** Temporally stable neural denoising for **Monte Carlo ray-traced HDR image sequences** (1–8 spp), NOT camera sensor noise.

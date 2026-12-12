@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rill / Screening room</title>
+<style>
+:root{color-scheme:dark;--line:#35434d;--mint:#89e4cd;--muted:#a9bac5;font:15px/1.45 system-ui,sans-serif;background:#0d141b;color:#f2f6f9}
+*{box-sizing:border-box}body{margin:0}main{max-width:1460px;margin:auto;padding:20px clamp(14px,3vw,42px)}
+header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:18px}h1{font-size:clamp(20px,3vw,28px);font-weight:550;letter-spacing:-.7px;margin:0}h1 span{color:var(--mint);font-weight:750}
+small,#meta,.note,footer{color:var(--muted);font-size:13px}#meta{font-variant-numeric:tabular-nums}
+nav{padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+select,button{border:1px solid #425563;border-radius:6px;padding:8px 11px;background:#1a2934;color:inherit;font:inherit;max-width:100%}button{cursor:pointer}select:hover,button:hover{border-color:var(--mint)}:focus-visible{outline:2px solid var(--mint)}
+#scene{flex:auto;font-weight:600;min-width:0}#play{background:var(--mint);color:#08241f;font-weight:700;min-width:77px;border:0}
+#stage{margin:16px 0 10px;display:grid;place-items:center;min-height:180px;background:#070c11;border-radius:8px;overflow:hidden}
+canvas{display:block;max-width:100%;height:auto;max-height:71vh;width:auto}#stage.enlarge canvas{max-height:none;width:100%}
+#time{min-width:120px;flex:1}input{accent-color:var(--mint);cursor:pointer}#tick{font:14px ui-monospace,monospace;color:var(--mint)}
+#pair{align-items:center}#pair select:first-child{color:var(--mint)}
+footer{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}
+#notice{border-left:3px solid var(--mint);padding:4px 12px;color:#d4e4ee;margin-top:12px}
+[hidden]{display:none!important}.tools{margin-left:auto}#wipe{width:125px}a{color:var(--mint)}
+@media(max-width:750px){#scene{flex-basis:100%}.tools{margin-left:0}nav,.row{gap:7px}footer{font-size:12px}}
+</style>
+<main>
+<header><h1><span>Rill</span> &nbsp; / &nbsp; Screening room</h1><div id="meta"></div></header>
+<nav>
+<select id="scene" aria-label="Comparison clip"></select>
+<select id="layout" aria-label="Comparison layout"><option value="grid">All methods</option><option value="pair">Side by side</option><option value="wipe">Split view</option></select>
+<div id="pair" class="row" hidden><select id="left" aria-label="Left method"></select><button id="swap" aria-label="Swap sides">⇄</button><select id="right" aria-label="Right method"></select><input id="wipe" aria-label="Divider" type="range" min="0" max="100" value="50" hidden></div>
+<label class="tools"><input type="checkbox" id="large"> Enlarge</label>
+</nav>
+<div id="notice" role="status">Loading comparison index…</div>
+<div id="stage"><canvas id="image" aria-label="Synchronized comparison"></canvas></div>
+<div class="row" id="player">
+<button id="play">Play</button><button id="back" aria-label="Previous frame">−1</button><button id="next" aria-label="Next frame">+1</button>
+<input id="time" type="range" min="0" max="119" value="79" aria-label="Frame"><output id="tick">079 / 119</output>
+<select id="rate" aria-label="Playback speed"><option value="0.25">¼ speed</option><option value="0.5">½ speed</option><option value="1" selected>Real time</option></select>
+</div>
+<footer><span id="note"></span><span id="hint">Space to play or pause &nbsp; · &nbsp; ← → to step</span></footer>
+<video id="film" playsinline muted loop hidden preload="auto"></video>
+</main>
+<script src="results/screening.js"></script>
+<script src="results/dand.js"></script>
+<script>
+'use strict'
+const get=id=>document.getElementById(id)
+const scene=get('scene'), layout=get('layout'), left=get('left'), right=get('right'), film=get('film'), canvas=get('image'), ctx=canvas.getContext('2d')
+const disk=location.protocol==='file:', names={ReLAX:'NRD ReLAX', RR:'DLSS RR',reference:'Reference · 1,024 spp',compact792:'Compact 792'}
+const label=k=>names[k]||k.charAt(0).toUpperCase()+k.slice(1)
+let input=null, record=null, version=0, frame=79, pending=0
+function notice(text){get('notice').hidden=!text;get('notice').textContent=text}
+function rectangle(r,k){
+ const i=r.order.indexOf(k)
+ if(i<0)throw Error('Missing method')
+ const label=r.label||40,header=r.family?0:64
+ return [i%r.columns*r.side,header+label+Math.floor(i/r.columns)*(label+r.side),r.side,r.side]
+}
+function paint(){
+ if(!input)return
+ const mode=layout.value,s=record.side
+ const [w,h]=mode==='grid'?record.size:[mode==='pair'?s*2:s,s]
+ if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
+ ctx.imageSmoothingEnabled=false
+ if(mode==='grid')ctx.drawImage(input,0,0)
+ else{
+  ctx.drawImage(input,...rectangle(record,left.value),0,0,s,s)
+  if(mode==='pair')ctx.drawImage(input,...rectangle(record,right.value),s,0,s,s)
+  else{
+   const edge=Math.round(s*Number(get('wipe').value)/100)
+   ctx.save();ctx.beginPath();ctx.rect(edge,0,s-edge,s);ctx.clip()
+   ctx.drawImage(input,...rectangle(record,right.value),0,0,s,s);ctx.restore()
+   if(edge>0&&edge<s){ctx.fillStyle='#89e4cd';ctx.fillRect(edge-1,0,2,s)}
+  }
+ }
+ get('time').value=frame
+ get('tick').textContent=String(frame).padStart(3,'0')+' / 119'
+}
+function settings(){
+ get('pair').hidden=layout.value==='grid'
+ get('wipe').hidden=layout.value!=='wipe'
+ const url='#'+[record.stem,layout.value,left.value,right.value].join('/')
+ if(location.hash!==url){try{history.replaceState(null,'',url)}catch{location.hash=url}}
+ paint()
+}
+function showFrame(t){
+ if(film.readyState<2||disk)return
+ input=film;frame=Math.max(0,Math.min(119,Math.floor(t*24+.0001)));paint()
+}
+function advance(){
+ if(film.paused)return
+ if(film.requestVideoFrameCallback)pending=film.requestVideoFrameCallback((_,info)=>{showFrame(info.mediaTime);advance()})
+ else pending=requestAnimationFrame(()=>{showFrame(film.currentTime);advance()})
+}
+function stop(){
+ if(film.cancelVideoFrameCallback)film.cancelVideoFrameCallback(pending)
+ else cancelAnimationFrame(pending)
+ pending=0
+}
+function jump(n){
+ if(disk||!Number.isFinite(film.duration))return
+ film.pause()
+ frame=Math.min(119,Math.max(0,n))
+ film.currentTime=(frame+.1)/24
+}
+function select(initial){
+ const stamp=++version
+ film.pause();stop();input=null;ctx.clearRect(0,0,canvas.width,canvas.height)
+ record=window.films.find(r=>r.stem===scene.value)
+ const path='../results/videos/rill_final/'+record.stem+'/'
+ const loading='Loading '+scene.selectedOptions[0].text+'…'
+ notice(loading)
+ for(const [which,k] of [[left,record.family?'DaND':'glint'],[right,record.family==='hybrid'?'ReLAX':'RR']]){
+  const choice=(initial?initial[which===left?2:3]:null)||which.value
+  which.replaceChildren(...record.order.map(key=>new Option(label(key),key)))
+  which.value=record.order.includes(choice)?choice:k
+ }
+ get('meta').textContent=(record.crop?'1080p · 448 × 448 crop':'512 × 512 · full frame')+'   /   '+(record.spp||1)+' spp   /   24 fps'
+ get('note').textContent=record.crop?'Fixed crop after full 1920 × 1080 inference. All methods start at frame 0.':'Full test frame. One fixed exposure per scene. Reference at 1,024 spp.'
+ settings()
+ const image=new Image()
+ image.onload=()=>{
+  if(stamp!==version||input===film)return
+  if(image.naturalWidth!==record.size[0]||image.naturalHeight!==record.size[1]){notice('The still has unexpected dimensions.');return}
+  input=image;frame=79;paint()
+  if(disk)notice('Still frame 79. Open Watch.command in the rill folder for synchronized video from the compute server.')
+ }
+ image.onerror=()=>{if(stamp===version&&disk)notice('No local still. Generate the reels on the render host and open Watch.command.')}
+ if(!record.family)image.src=path+'frame79.png'
+ if(!disk){
+  film.onloadeddata=()=>{
+   if(stamp!==version)return
+   if(film.videoWidth!==record.size[0]||film.videoHeight!==record.size[1]){notice('This reel does not match the index.');return}
+   notice('');showFrame(film.currentTime)
+  }
+  film.onerror=()=>{if(stamp===version)notice('Video unavailable. Check the SSH connection and reload the page.')}
+  film.src=record.family?'/video/'+record.stem+'.mp4':path+'grid.mp4';film.playbackRate=Number(get('rate').value)
+ }
+}
+function init(){
+ if(!window.films?.length){notice('No verified comparison index. Run python -m rill.playback --index on the render host.');return}
+ const args=location.hash.slice(1).split('/')
+ for(const detailed of [true,false]){
+  const group=document.createElement('optgroup')
+  group.label=detailed?'Native detail · 1080p':'Full sequences · 512 × 512'
+  for(const r of window.films.filter(x=>Boolean(x.crop)===detailed)){
+   const title=r.scene.replaceAll('_',' ').replace(/\b[a-z]/g,k=>k.toUpperCase()).replace(' Gi ',' GI ').replace(' Sss',' SSS')
+   group.append(new Option((detailed?'Detail   /   ':'')+title,r.stem))
+  }
+  scene.append(group)
+ }
+ if(!disk && window.dand?.length){
+  for(const [family,caption] of [['standard','DaND · Ten panels'],['hybrid','DaND · Compact 792']]){
+   for(const spp of [1,4]){
+    const group=document.createElement('optgroup')
+    group.label=caption+' · '+spp+' spp'
+    for(const r of window.dand.filter(x=>x.family===family&&x.spp===spp)){
+     const title=r.scene.replaceAll('_',' ').replace(/\b[a-z]/g,k=>k.toUpperCase()).replace(' Gi ',' GI ').replace(' Sss',' SSS')
+     group.append(new Option((family==='standard'?'DaND':'Hybrid')+'   /   '+spp+' spp   /   '+title,r.stem))
+    }
+    scene.append(group)
+   }
+  }
+  window.films.push(...window.dand)
+ }
+ scene.value=window.films.some(r=>r.stem===args[0])?args[0]:window.films[0].stem
+ if(['pair','wipe','grid'].includes(args[1]))layout.value=args[1]
+ get('player').hidden=get('hint').hidden=disk
+ scene.onchange=()=>select()
+ layout.onchange=left.onchange=right.onchange=settings
+ get('swap').onclick=()=>{const v=left.value;left.value=right.value;right.value=v;settings()}
+ get('large').onchange=()=>get('stage').classList.toggle('enlarge',get('large').checked)
+ get('wipe').oninput=paint
+ film.onseeked=()=>showFrame(film.currentTime)
+ film.onplay=()=>{stop();get('play').textContent='Pause';advance()}
+ film.onpause=()=>{stop();get('play').textContent='Play';showFrame(film.currentTime)}
+ get('play').onclick=()=>{if(film.paused)film.play().catch(()=>notice('Could not start playback. Check the connection.'));else film.pause()}
+ get('rate').onchange=()=>film.playbackRate=Number(get('rate').value)
+ get('time').oninput=()=>jump(Number(get('time').value))
+ get('back').onclick=()=>jump(frame-1)
+ get('next').onclick=()=>jump(frame+1)
+ document.onkeydown=e=>{
+  if(disk||['SELECT','INPUT','BUTTON'].includes(e.target.tagName)||e.metaKey||e.ctrlKey||e.altKey)return
+  if(e.code==='Space'){e.preventDefault();get('play').click()}
+  else if(['ArrowLeft','ArrowRight'].includes(e.code)){e.preventDefault();jump(frame+(e.code==='ArrowRight'?1:-1))}
+ }
+ select(args)
+}
+init()
+</script>
+</html>

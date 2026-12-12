@@ -1,5 +1,6 @@
 """Extract reproducible windows from the read-only render archives for the paired pilot."""
 
+import argparse
 import json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -57,9 +58,16 @@ def extract(item):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--validation-only",
+        action="store_true",
+        help="Skip the short training crops when using a long-window training bank",
+    )
+    args = parser.parse_args()
     split = json.loads(SPLIT.read_text())
     items = []
-    for part in ("validation", "train"):
+    for part in (("validation",) if args.validation_only else ("validation", "train")):
         (ROOT / part).mkdir(parents=True, exist_ok=True)
         items.extend((part, i, name) for i, name in enumerate(split[part]))
     with ThreadPoolExecutor(5) as pool:

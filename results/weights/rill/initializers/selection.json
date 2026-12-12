@@ -1,0 +1,14 @@
+{
+  "crest": {
+    "sha256": "423d5895f01c884b25fbfeff14c65ae88c960ee277480b20dffe6584ff7b04d7",
+    "parameters": 176032,
+    "validation_step": 1200,
+    "validation_score": 1.3995873928070068
+  },
+  "linen": {
+    "sha256": "b13b7907360d7a15ba31196ed9cc696e53ad1e8b26dd5003d931f54f4d89ab76",
+    "parameters": 145043,
+    "validation_step": 1600,
+    "validation_score": 1.9434014558792114
+  }
+}

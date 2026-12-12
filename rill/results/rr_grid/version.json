@@ -1,0 +1,6 @@
+{
+  "library": "libnvidia-ngx-builtin-dlssd.so.310.9.0",
+  "sha256": "c220c87263770cd732e4f391d70d37e9a7a3d51de4ed6ee940dafa79cfa5a559",
+  "torch": "2.15.0+cu132",
+  "device": "NVIDIA GeForce RTX 3090"
+}

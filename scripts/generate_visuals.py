@@ -21,6 +21,7 @@ from src.baselines.dlss_rr import DLSSRayReconstruction
 from src.baselines.nrd_relax import NRDRelaxDenoiser
 from src.data.dataset import albedo_guide_version, compatible_prediction_cache, load_sequence_npz
 from src.metrics.evaluator import auto_exposure_for_reference, hdr_to_srgb
+from src.video_paths import DAND
 from temporal_denoiser.inference import Stage4Denoiser
 from temporal_denoiser.scripts.preview_stage4 import encode
 
@@ -315,7 +316,7 @@ def comparison_images(scene, spp, seq, cache_dir=None, version=None):
     baseline = {}
     cache_file = cache_dir / f"{scene.stem}_{spp}spp.npz" if cache_dir is not None else None
     cached_predictions = (np.load(cache_file, allow_pickle=False)
-                          if cache_file is not None and compatible_prediction_cache(cache_file, version) else nullcontext({}))
+                          if cache_file is not None and compatible_prediction_cache(cache_file, version, scene) else nullcontext({}))
     with cached_predictions as cache:
         for label, key, run in methods:
             baseline[label] = cache[key] if key in cache else run()
@@ -339,20 +340,28 @@ def generate_crop_sheets_and_videos(
 ) -> None:
     vid_dir.mkdir(parents=True, exist_ok=True)
     if not videos_only:
+        def current_cache(name):
+            scene = data_dir / (name + ".npz")
+            cache = cache_dir / (name + "_4spp.npz")
+            if not scene.is_file() or not cache.is_file():
+                return False
+            with np.load(scene, allow_pickle=False) as archive:
+                return compatible_prediction_cache(cache, albedo_guide_version(archive), scene)
+
         core_4spp = [
             cache_dir / f"{s}_4spp.npz"
             for s in ("02_fast_camera_disocclusion", "03_moving_light_shadows", "04_glossy_specular_reflections", "07_complex_real_scene")
-            if (cache_dir / f"{s}_4spp.npz").exists()
+            if current_cache(s)
         ]
         hard_4spp = [
             cache_dir / f"{s}_4spp.npz"
             for s in ("08_subsurface_scattering", "10_hair_strands_anisotropic", "09_translucent_frosted_layered", "10_volumetric_fog_godrays")
-            if (cache_dir / f"{s}_4spp.npz").exists()
+            if current_cache(s)
         ]
         new_4spp = [
             cache_dir / f"{s}_4spp.npz"
             for s in ("11_moving_hair_strands", "12_realistic_face_sss")
-            if (cache_dir / f"{s}_4spp.npz").exists()
+            if current_cache(s)
         ]
         _render_crop_sheet(
             core_4spp,
@@ -371,7 +380,7 @@ def generate_crop_sheets_and_videos(
         )
 
         mv_cache = cache_dir / "03_moving_light_shadows_4spp.npz"
-        if mv_cache.exists():
+        if current_cache("03_moving_light_shadows"):
             with np.load(mv_cache) as d:
                 exp = float(d["exposure"][0])
                 ref = d["reference"].astype(np.float32)
@@ -432,7 +441,7 @@ def main():
 
     out_dir = Path("results")
     fig_dir = out_dir / "figures"
-    vid_dir = out_dir / "videos"
+    vid_dir = DAND
     fig_dir.mkdir(parents=True, exist_ok=True)
     if not args.videos_only:
         rows = load_rows(out_dir / "baseline_benchmark.csv")

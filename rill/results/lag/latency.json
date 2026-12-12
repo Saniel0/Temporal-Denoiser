@@ -1,0 +1,61 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "torch": "2.15.0+cu132",
+  "config": {
+    "family": "surf",
+    "attention": false,
+    "energy": true,
+    "compact": true,
+    "scale_side": 8,
+    "fast_context": true,
+    "split_display": false,
+    "recall": false
+  },
+  "parameters": 176032,
+  "repeats": 40,
+  "model": "rill/work/lag.pt",
+  "clips": {
+    "13_kinetic_mirror_gallery": {
+      "max_frame_mean_log_diff": 0.00010601078975014389,
+      "eager": {
+        "n": 480,
+        "p50": 7.066015958786011,
+        "p95": 7.952376222610472,
+        "maximum": 11.114496231079102
+      },
+      "trt": {
+        "n": 480,
+        "p50": 3.2962400913238525,
+        "p95": 3.4161664247512817,
+        "maximum": 3.5430400371551514
+      },
+      "trt_sync": {
+        "n": 480,
+        "p50": 3.368408,
+        "p95": 3.445663,
+        "maximum": 3.682502
+      }
+    },
+    "14_chromatic_lightwell": {
+      "max_frame_mean_log_diff": 7.948922575451434e-05,
+      "eager": {
+        "n": 480,
+        "p50": 7.206912040710449,
+        "p95": 7.280691313743591,
+        "maximum": 7.376895904541016
+      },
+      "trt": {
+        "n": 480,
+        "p50": 3.3474559783935547,
+        "p95": 3.378145623207092,
+        "maximum": 3.4119679927825928
+      },
+      "trt_sync": {
+        "n": 480,
+        "p50": 3.36993,
+        "p95": 3.40388715,
+        "maximum": 3.426458
+      }
+    }
+  }
+}

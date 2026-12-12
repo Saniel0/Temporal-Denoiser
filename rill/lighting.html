@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rill · Light response</title>
+<style>
+:root{color-scheme:dark;font:16px/1.45 system-ui,sans-serif;background:#0b141a;color:#e4edf1;--a:#76e3c2;--b:#ffb570;--muted:#a2b9c5}
+*{box-sizing:border-box}
+main{max-width:970px;margin:auto;padding:36px 20px}
+a{color:var(--a)}
+h1{font-size:clamp(28px,5vw,42px);line-height:1.08;letter-spacing:-.04em;margin:12px 0}
+strong{font-size:12px;letter-spacing:.14em;color:var(--a)}
+p,small,summary{color:var(--muted)}
+nav,header,aside{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+header{margin:28px 0 16px}
+select,button{background:#152832;color:inherit;font:inherit;border:1px solid #39515d;border-radius:6px;padding:8px 12px}
+button,summary{cursor:pointer}
+#a,.colA{color:var(--a)}
+#b,.colB{color:var(--b)}
+section{background:#101e26;padding:16px;border:1px solid #253a44;border-radius:10px}
+svg{display:block;width:100%;margin:12px 0 0;touch-action:pan-y}
+svg text{font:14px system-ui;fill:var(--muted)}
+polyline{fill:none;stroke-width:2.6;stroke-linejoin:round}
+#guide{stroke:#aec2cb;stroke-dasharray:6 5;stroke-width:1.5}
+#alpha,#oldA{stroke:var(--a)}
+#beta,#oldB{stroke:var(--b)}
+output,table,aside{font-variant-numeric:tabular-nums}
+input{flex:1;min-width:120px;accent-color:var(--a)}
+aside{font-size:14px;min-height:28px;margin-left:12px}
+table{width:100%;margin:20px auto 16px;text-align:right;border-collapse:collapse}
+th,td{font-weight:500;border-bottom:1px solid #253a44;padding:8px 10px}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-size:13px;font-weight:600}
+tfoot{color:var(--muted)}
+details{margin-top:24px}
+@media(max-width:600px){main{padding:18px 10px}section{padding:8px}table{font-size:14px}th,td{padding:7px 4px}aside{font-size:12px}svg text{font-size:20px}}
+</style>
+<main>
+<strong>RILL &nbsp; / &nbsp; LANTERN ALLEY &nbsp; / &nbsp; 1 SPP</strong>
+<h1>How much light survives?</h1>
+<p>Same pavement, same random rays. Only the lighting changes. The curve shows how much of a one-stop change appears in the denoised image.</p>
+<header>
+<select id="type" aria-label="Lighting change"><option value="color">Blue-to-red ratio</option><option value="energy">Brightness</option></select>
+<select id="mode" aria-label="Motion"><option value="still">Fixed image</option><option value="tracking">Translate 1 pixel per frame</option></select>
+<select id="a" aria-label="First model"></select>
+<select id="b" aria-label="Second model"></select>
+</header>
+<section>
+<aside><span id="u"></span><span class="colA" id="ca"></span><span class="colB" id="cb"></span></aside>
+<svg viewBox="0 0 880 323" role="img" aria-label="Input and paired response over 96 frames, in stops" id="plot">
+<rect x="251" y="39" width="202" height="242" fill="#192d37"/>
+<rect x="655" y="39" width="198" height="242" fill="#192d37"/>
+<g text-anchor="middle"><text x="150" y="23">Warm-up</text><text x="352" y="23">Light on</text><text x="554" y="23">Light off</text><text x="756" y="23">6 Hz</text></g>
+<path d="M53 60H853 M53 160H853 M53 260H853" stroke="#304958"/>
+<g text-anchor="end"><text x="43" y="65">+1</text><text x="43" y="165">0</text><text x="43" y="265">−1</text></g>
+<g text-anchor="middle"><text x="53" y="305">0</text><text x="255" y="305">24</text><text x="457" y="305">48</text><text x="659" y="305">72</text><text x="853" y="305">95</text></g>
+<polyline id="guide"/><polyline id="alpha"/><polyline id="beta"/>
+<line y1="39" y2="281" stroke="white" opacity=".6" id="mark"/>
+</svg>
+<nav><button id="play">Play</button><input id="frame" aria-label="Frame" type="range" min="0" max="95" value="47"><output id="now"></output></nav>
+</section>
+<table><thead><tr><th>Paired response in stops</th><th id="aName" class="colA"></th><th id="bName" class="colB"></th></tr></thead><tbody id="metrics"></tbody></table>
+<small>Higher values mean faster response during the step. Lower values at 6 Hz mean less of the alternating light gets through. Constant-light measurements below the response rows also check for a soft or noisy result.</small>
+<details><summary>How to read the experiment</summary>
+<p>The dashed input stays at +1 for frames 24–47. Starting at frame 72 it alternates every two frames at 24 fps. Each point averages two independent 1-spp sequences and 48 pavement patches. A positive residual after switch-off means the old light is still visible. The rapid response includes any phase shift.</p>
+<p>The constant-light rows come from the corresponding runs without changes. Frame variation measures consecutive differences. Seed disagreement compares independent noise streams. A model can hold a noisy estimate steady and score well on just the first measure. Detail transfer measures signed reference contrast with two independent 1,024-spp references. One is ideal.</p>
+<p>Translation moves all image inputs together with exact backward motion. The camera matrices stay fixed. This isolates an image-space shift and does not simulate parallax or uncover new surfaces. D, E and F denote preset hints given to the installed RR implementation.</p></details>
+<h2>How long does earlier noise matter?</h2>
+<p>Keep the light fixed. Start with two different 48-frame histories, then give both runs identical new frames. Compare both possible histories and both possible continuations.</p>
+<p><select id="init" aria-label="Noise history"><option value="history">Different from frame zero</option><option value="warm">Identical first 24 frames</option></select></p>
+<section>
+<nav><select id="measure" aria-label="History measurement"><option value="pixel">Pixel brightness</option><option value="color">Patch color</option><option value="energy">Patch brightness</option></select><span class="colA" id="histA"></span><span class="colB" id="histB"></span></nav>
+<svg viewBox="0 0 880 248" role="img" aria-label="Share of output variation attributed to the old noise stream after up to 48 shared frames">
+<path d="M56 20H852 M56 110H852 M56 200H852" stroke="#304958"/>
+<g text-anchor="end"><text x="49" y="25">100%</text><text x="49" y="115">50%</text><text x="49" y="205">0%</text></g>
+<g text-anchor="middle"><text x="56" y="226">0</text><text x="255" y="226">12</text><text x="454" y="226">24</text><text x="653" y="226">36</text><text x="852" y="226">48</text></g>
+<polyline id="oldA"/><polyline id="oldB"/>
+</svg>
+<nav><output id="commonText"></output><input id="common" type="range" min="0" max="48" value="16" aria-label="Identical frames"></nav>
+</section>
+<p><small>The percentage measures the share of variation explained by the first 48 frames across these four runs. It cannot tell us how much RGB is copied. A long memory can preserve detail or trap noise. The shared start tests whether the first samples matter disproportionately. It was measured on the fixed image only.</small></p>
+<p><a href="compare.html#glassalley/gauze/linen">Compare moving images</a> &nbsp;·&nbsp; <a href="docs/lighting.md">Experiment notes</a> &nbsp;·&nbsp; <a href="docs/rr_study.md">RR traces</a></p>
+</main>
+<script src="results/lighting/response.js?v=4"></script>
+<script>
+const el=id=>document.getElementById(id)
+const [a,b,type,mode,frame,plot,play]=['a','b','type','mode','frame','plot','play'].map(el)
+const input=Array.from({length:96},(_,i)=>i<24?0:i<48?1:i<72?0:i%4<2?1:-1)
+const label=n=>({'RR':'DLSS RR','ReLAX':'NRD ReLAX','crestcontrol':'CrestControl'}[n]||n.charAt(0).toUpperCase()+n.slice(1))
+const x=i=>53+800*i/95
+const poly=values=>values.map((v,i)=>x(i)+','+(160-100*v)).join(' ')
+function data(s){return window.responseData[mode.value][s.value]}
+function historyPlot(){
+  const i=+el('common').value
+  el('commonText').textContent=i+' shared frame'+(i===1?'':'s')
+  for(const [side,id] of [[a,'A'],[b,'B']]){
+    const values=data(side)[el('init').value]?.[el('measure').value]
+    el('hist'+id).textContent=label(side.value)+' · '+(values?(100*values[i]).toFixed(2)+'%':'not measured')
+    el('old'+id).setAttribute('points',values?values.map((v,j)=>(56+796*j/48)+','+(200-180*v)).join(' '):'')
+  }
+}
+el('common').oninput=el('measure').onchange=el('init').onchange=historyPlot
+function mark(){
+  const i=+frame.value
+  el('now').textContent='Frame '+i
+  el('u').textContent='Input '+input[i].toFixed(1)
+  el('ca').textContent=label(a.value)+' '+data(a)[type.value][i].toFixed(3)
+  el('cb').textContent=label(b.value)+' '+data(b)[type.value][i].toFixed(3)
+  for(const coord of ['x1','x2']) el('mark').setAttribute(coord,x(i))
+}
+function render(){
+  const axis=type.value
+  const get=(s,k)=>typeof k==='number'?data(s)[axis][k]:data(s)[k]
+  for(const [side,id] of [[a,'alpha'],[b,'beta']])el(id).setAttribute('points',poly(data(side)[axis]))
+  el('guide').setAttribute('points',poly(input))
+  el('aName').textContent=label(a.value)
+  el('bName').textContent=label(b.value)
+  const rows=[['First frame on',24],['After 24 frames on',47],['Four frames after switch-off',51],['24 frames after switch-off',71],['6 Hz amplitude',axis+'_rapid'],['Constant light · frame variation ↓','change_rms'],['Constant light · seed disagreement ↓','seed_rms'],['Constant light · medium transfer ↑','medium'],['Constant light · fine transfer ↑','fine']]
+  el('metrics').replaceChildren(...rows.map(([name,k])=>{
+    const row=document.createElement('tr')
+    for(const text of [name,get(a,k).toFixed(4),get(b,k).toFixed(4)]){
+      const cell=document.createElement('td');cell.textContent=text;row.append(cell)
+    }
+    return row
+  }))
+  mark()
+  historyPlot()
+}
+function choose(){
+  el('init').disabled=mode.value==='tracking'
+  if(el('init').disabled) el('init').value='history'
+  const options=Object.keys(window.responseData[mode.value])
+  for(const s of [a,b]){
+    const prior=s.value
+    s.replaceChildren(...options.map(n=>new Option(label(n),n)))
+    s.value=[prior,...(s===a?['gauze','calm','crest','RR-D']:['RR','RR-F']),options[0]].find(n=>options.includes(n))
+  }
+  render()
+}
+function scrub(e){
+  const r=plot.getBoundingClientRect()
+  frame.value=Math.max(0,Math.min(95,Math.round(((e.clientX-r.left)/r.width*880-53)*95/800)))
+  mark()
+}
+let timer
+function stop(){clearInterval(timer);timer=undefined;play.textContent='Play'}
+play.onclick=()=>{if(timer!==undefined){stop();return}play.textContent='Pause';timer=setInterval(()=>{frame.value=(+frame.value+1)%96;mark()},1000/12)}
+plot.onpointerdown=e=>{stop();plot.setPointerCapture(e.pointerId);scrub(e)}
+plot.onpointermove=e=>{if(plot.hasPointerCapture(e.pointerId))scrub(e)}
+frame.oninput=()=>{stop();mark()}
+mode.onchange=choose
+a.onchange=b.onchange=type.onchange=render
+choose()
+</script>
+</html>

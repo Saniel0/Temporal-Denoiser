@@ -1,0 +1,13 @@
+work/
+*.pt
+*.onnx
+*.plan
+*.log
+# Frame sheets, local galleries and copies of rendered input stay outside Git.
+results/**/*.png
+results/**/*.webp
+results/**/*.jpg
+results/**/*.jpeg
+results/**/*.exr
+results/**/*.npy
+results/**/*.gif

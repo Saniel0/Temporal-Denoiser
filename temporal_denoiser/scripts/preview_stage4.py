@@ -128,7 +128,7 @@ def main():
                     continue
                 cache = Path("results/cache") / f"{scene}_{spp}spp.npz"
                 nppd = "NPPD-Small"
-                if compatible_prediction_cache(cache, albedo_guide_version(archive)):
+                if compatible_prediction_cache(cache, albedo_guide_version(archive), data):
                     with np.load(cache, allow_pickle=False) as baseline:
                         exposure = float(baseline["exposure"][0])
                         ox = baseline["pred_OptiX_Temporal"]

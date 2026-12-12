@@ -1,0 +1,59 @@
+order_by_time,median_ms,fraction,layer
+1,0.6266880035400391,0.10813706038502056,/model/decode/decode.2/DepthToSpace
+2,0.5416960120201111,0.09347141485276743,__myl_MoveGridTranSlicSlicSlicReshMaxMinAddLogDivMulSubAbsMaxAddLogMinReshMulMulAddLogConcCast_myl0_18
+3,0.48844799399375916,0.08428329555229896,/model/stem/stem.0/Conv + PWN(/model/stem/stem.1/LeakyRelu)
+4,0.48844799399375916,0.08428329555229896,/model/final/final.0/final.0.0/Conv + PWN(/model/final/final.0/final.0.1/LeakyRelu)
+5,0.31334400177001953,0.05406853019251028,/model/decode/decode.0/decode.0.0/Conv + PWN(/model/decode/decode.0/decode.0.1/LeakyRelu)
+6,0.3123199939727783,0.05389183430495619,/model/halfway/halfway.1/halfway.1.0/Conv + PWN(/model/halfway/halfway.1/halfway.1.1/LeakyRelu)
+7,0.2385919988155365,0.04116982810833401,__myl_CastCastAddCast_myl26_0
+8,0.23449599742889404,0.040463049700605665,__myl_AddMinMaxExpMulSubMulTanhMulAddMulAddMulSubMulTanhMulAddMulAddMaxMin_myl34_0
+9,0.19968000054359436,0.03445543580615874,/model/core/core.1/core.1.0/Conv + PWN(/model/core/core.1/core.1.1/LeakyRelu)
+10,0.19916799664497375,0.034367087862381705,/model/core/core.2/core.2.0/Conv + PWN(/model/core/core.2/core.2.1/LeakyRelu)
+11,0.18943999707698822,0.03268848978683789,/model/final/final.1/Conv
+12,0.1669120043516159,0.028801211115575997,Reformatting CopyNode for Input Tensor 1 to PWN(/model/Add_10)
+13,0.16486400365829468,0.028447821911711826,Reformatting CopyNode for Output Tensor 5 to {ForeignNode[ONNXTRT_castHelper_0_output[Constant].../model/Cast]}
+14,0.16486400365829468,0.028447821911711826,/model/decode/decode.1/Conv
+15,0.15615999698638916,0.026945917152478096,/model/halfway/halfway.0/halfway.0.0/Conv + PWN(/model/halfway/halfway.0/halfway.0.1/LeakyRelu)
+16,0.12185599654912949,0.02102664991618622,__myl_Cast_myl30_0
+17,0.12185599654912949,0.02102664991618622,__myl_CastCastAddCast_myl18_0
+18,0.11878400295972824,0.020496567396011963,__myl_Tran_myl0_13
+19,0.11878400295972824,0.020496567396011963,/model/middle/middle.0/Conv + PWN(/model/middle/middle.1/LeakyRelu)
+20,0.09932799637317657,0.01713936995930233,/model/core/core.0/core.0.0/Conv + PWN(/model/core/core.0/core.0.1/LeakyRelu)
+21,0.07475200295448303,0.012898702084176268,__myl_SlicMulSlicMulSlicMulAddAddMaxMinDivMulAddLogExpMulMaxMinMeanMean_myl0_10
+22,0.06656000018119812,0.011485145268719582,__myl_Tran_myl0_11
+23,0.0655359998345375,0.011308450666787496,__myl_Tran_myl0_7
+24,0.062463998794555664,0.01077836686099124,rgb copy
+25,0.062463998794555664,0.01077836686099124,/model/wide/wide.1/wide.1.0/Conv + PWN(/model/wide/wide.1/wide.1.1/LeakyRelu)
+26,0.05937600135803223,0.010245522824762949,__myl_TranSlic_myl0_4
+27,0.058368001133203506,0.010071589096073894,/model/wide/wide.2/wide.2.0/Conv + PWN(/model/wide/wide.2/wide.2.1/LeakyRelu)
+28,0.05375999957323074,0.009276463387379509,/model/Resize_1
+29,0.050175998359918594,0.008658032280617208,/model/wide/wide.0/wide.0.0/Conv + PWN(/model/wide/wide.0/wide.0.1/LeakyRelu)
+30,0.04915200173854828,0.008481338321496121,__myl_CastCastAddCast_myl14_0
+31,0.04608000069856644,0.007951254515699864,__myl_ReshSlicReshAddAddMulMulMulMulAddReshAddReshConc_myl0_5
+32,0.02457600086927414,0.0042406691607480606,/model/Log_output_0 copy
+33,0.02457600086927414,0.0042406691607480606,/model/Constant_52_output_0_output copy
+34,0.021503999829292297,0.0037105853549518034,/model/Resize
+35,0.005119999870657921,0.0008834726882549294,__myl_Move_myl0_9
+36,0.005119999870657921,0.0008834726882549294,__myl_Move_myl0_8
+37,0.0,0.0,entry^bb^wait^3_myl0_1
+38,0.0,0.0,entry^bb^wait^2_myl0_2
+39,0.0,0.0,entry^bb^wait^1_myl0_3
+40,0.0,0.0,entry^bb^signal^1_myl0_0
+41,0.0,0.0,__mye10622_myl0_17
+42,0.0,0.0,__mye10620_myl0_6
+43,0.0,0.0,__mye10618_myl0_16
+44,0.0,0.0,__mye10616_myl0_12
+45,0.0,0.0,__mye10614_myl0_15
+46,0.0,0.0,__mye10612_myl0_14
+47,0.0,0.0,"Reformatting CopyNode for Output Tensor 0 to PWN(PWN(PWN(PWN(PWN(PWN(/model/Add_11), PWN(/model/Clip_4)), PWN(/model/Exp_1)), PWN(/model/Mul_7)), PWN(PWN(PWN(/model/Sub_3), PWN(PWN(/model/Sigmoid), PWN(/model/Mul_8))), PWN(/model/Add_12))), PWN((Unnamed Layer* 288) [Constant], PWN(PWN(/model/Constant_51_output_0 + ONNXTRT_Broadcast_215, PWN(PWN(PWN(PWN(PWN(/model/Mul_9), PWN(/model/Sub_4)), PWN(PWN(/model/Sigmoid_1), PWN(/model/Mul_10))), PWN(/model/Add_13)), PWN(/model/Clip_5))), PWN(/model/Clip_5_217))))"
+48,0.0,0.0,"Reformatting CopyNode for Input Tensor 6 to PWN(PWN(PWN(PWN(PWN(PWN(/model/Add_11), PWN(/model/Clip_4)), PWN(/model/Exp_1)), PWN(/model/Mul_7)), PWN(PWN(PWN(/model/Sub_3), PWN(PWN(/model/Sigmoid), PWN(/model/Mul_8))), PWN(/model/Add_12))), PWN((Unnamed Layer* 288) [Constant], PWN(PWN(/model/Constant_51_output_0 + ONNXTRT_Broadcast_215, PWN(PWN(PWN(PWN(PWN(/model/Mul_9), PWN(/model/Sub_4)), PWN(PWN(/model/Sigmoid_1), PWN(/model/Mul_10))), PWN(/model/Add_13)), PWN(/model/Clip_5))), PWN(/model/Clip_5_217))))"
+49,0.0,0.0,"Reformatting CopyNode for Input Tensor 5 to PWN(PWN(PWN(PWN(PWN(PWN(/model/Add_11), PWN(/model/Clip_4)), PWN(/model/Exp_1)), PWN(/model/Mul_7)), PWN(PWN(PWN(/model/Sub_3), PWN(PWN(/model/Sigmoid), PWN(/model/Mul_8))), PWN(/model/Add_12))), PWN((Unnamed Layer* 288) [Constant], PWN(PWN(/model/Constant_51_output_0 + ONNXTRT_Broadcast_215, PWN(PWN(PWN(PWN(PWN(/model/Mul_9), PWN(/model/Sub_4)), PWN(PWN(/model/Sigmoid_1), PWN(/model/Mul_10))), PWN(/model/Add_13)), PWN(/model/Clip_5))), PWN(/model/Clip_5_217))))"
+50,0.0,0.0,"Reformatting CopyNode for Input Tensor 3 to PWN(PWN(PWN(PWN(PWN(PWN(/model/Add_11), PWN(/model/Clip_4)), PWN(/model/Exp_1)), PWN(/model/Mul_7)), PWN(PWN(PWN(/model/Sub_3), PWN(PWN(/model/Sigmoid), PWN(/model/Mul_8))), PWN(/model/Add_12))), PWN((Unnamed Layer* 288) [Constant], PWN(PWN(/model/Constant_51_output_0 + ONNXTRT_Broadcast_215, PWN(PWN(PWN(PWN(PWN(/model/Mul_9), PWN(/model/Sub_4)), PWN(PWN(/model/Sigmoid_1), PWN(/model/Mul_10))), PWN(/model/Add_13)), PWN(/model/Clip_5))), PWN(/model/Clip_5_217))))"
+51,0.0,0.0,Reformatting CopyNode for Input Tensor 1 to PWN(/model/Add_8)
+52,0.0,0.0,Reformatting CopyNode for Input Tensor 0 to PWN(/model/Add_8)
+53,0.0,0.0,Reformatting CopyNode for Input Tensor 0 to PWN(/model/Add_10)
+54,0.0,0.0,Reformatting CopyNode for Input Tensor 0 to /model/middle/middle.0/Conv + PWN(/model/middle/middle.1/LeakyRelu)
+55,0.0,0.0,Reformatting CopyNode for Input Tensor 0 to /model/final/final.0/final.0.0/Conv + PWN(/model/final/final.0/final.0.1/LeakyRelu)
+56,0.0,0.0,Reformatting CopyNode for Input Tensor 0 to /model/decode/decode.2/DepthToSpace
+57,0.0,0.0,ONNXTRT_ShapeShuffle_140
+58,0.0,0.0,/model/Constant_52_output_0

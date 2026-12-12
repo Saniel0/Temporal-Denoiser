@@ -1,0 +1,38 @@
+{
+  "glint": {
+    "sha256": "d4d1b30c42025b265b8f37f0cbb18e712286ba0f2b374aaecfa1b6912a694b20",
+    "parameters": 176899,
+    "validation_step": 1200,
+    "validation_score": 1.7685461044311523
+  },
+  "lattice": {
+    "sha256": "859d82d3daba90ec7ac9dcee068dab4cc64a062c6e86260ef7322eabeee7244e",
+    "parameters": 176907,
+    "validation_step": 1200,
+    "validation_score": 1.7614322900772095
+  },
+  "gauze": {
+    "sha256": "ef9b8959306de8df3056ba5b808c76f7f8d16ecdf4fd4064f507d6afe7ae3451",
+    "parameters": 145043,
+    "validation_step": 1600,
+    "validation_score": 2.0317797660827637
+  },
+  "wick": {
+    "sha256": "4160576171186b662271211cbe9250ec996b78dec1e48aaebf93ffbce687e3a7",
+    "parameters": 145043,
+    "validation_step": 1600,
+    "validation_score": 2.062155246734619
+  },
+  "atrium": {
+    "sha256": "84bd4b8669c2f2b9eb3b8a8f60ed7bc1035aff2cecb3f85beb80d92347b557a8",
+    "parameters": 176899,
+    "validation_step": 1200,
+    "validation_score": 1.6831245422363281
+  },
+  "fresco": {
+    "sha256": "228742d1e3d3437c5e798e121c4e7b46982c7f0c0ddfe2ad442abad5d6647361",
+    "parameters": 176899,
+    "validation_step": 1600,
+    "validation_score": 1.6436002254486084
+  }
+}

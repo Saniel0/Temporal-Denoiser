@@ -20,7 +20,7 @@ from src.baselines import (
 )
 from src.baselines.dlss_rr import DLSSRayReconstruction
 from src.baselines.nrd_relax import NRDRelaxDenoiser
-from src.data.dataset import albedo_guide_version, compatible_prediction_cache, load_sequence_npz
+from src.data.dataset import albedo_guide_version, capture_signature, compatible_prediction_cache, load_sequence_npz
 from src.metrics.evaluator import SequenceEvaluator, auto_exposure_for_reference
 
 
@@ -163,10 +163,11 @@ def main():
                 with np.load(seq_path, allow_pickle=False) as archive:
                     version = albedo_guide_version(archive)
                 cache_payload = {}
-                if args.append and compatible_prediction_cache(cache_file, version):
+                if args.append and compatible_prediction_cache(cache_file, version, seq_path):
                     with np.load(cache_file) as prev_c:
                         cache_payload = {k: prev_c[k] for k in prev_c.files}
                 cache_payload.update({
+                    "capture_signature": capture_signature(seq_path),
                     "albedo_guide_version": np.int32(version),
                     "reference": ref.astype(np.float16),
                     "exposure": np.array([exp], dtype=np.float32),

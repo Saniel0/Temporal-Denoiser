@@ -1,0 +1,56 @@
+{
+  "locations": {
+    "near": [
+      0,
+      66
+    ],
+    "middle": [
+      288,
+      119
+    ],
+    "far": [
+      80,
+      131
+    ]
+  },
+  "names": [
+    "reference",
+    "RR",
+    "ReLAX",
+    "surf",
+    "recall",
+    "veil",
+    "ochre",
+    "fresco",
+    "atrium",
+    "sieve",
+    "forge",
+    "vault",
+    "kiln",
+    "mosaic",
+    "lattice",
+    "glint",
+    "pace",
+    "orbit",
+    "shear",
+    "linen",
+    "gauze",
+    "wick"
+  ],
+  "frames": [
+    40,
+    43,
+    46,
+    49,
+    52,
+    55,
+    58,
+    61,
+    64,
+    67,
+    70,
+    73,
+    76
+  ],
+  "exposure": 4.593684688964429
+}

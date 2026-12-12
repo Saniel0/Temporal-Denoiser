@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="552" viewBox="0 0 1300 552" role="img" aria-labelledby="title detail">
+<title id="title">DaND • Two histories and an OIDN spatial prior</title>
+<desc id="detail">Next frame    /    Save accumulated radiance and denoised RGB with the normal, log depth and age.</desc>
+<defs>
+<marker id="mafc6dc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#afc6dc"/></marker>
+<marker id="m71ebd1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10Z" fill="#71ebd1"/></marker>
+</defs>
+<rect width="1300" height="552" rx="20" fill="#0c1929"/>
+<g font-family="DejaVu Sans, Helvetica, Arial, sans-serif">
+<text x="34" y="56" font-size="33" font-weight="700" fill="#71ebd1">DaND</text><text x="186" y="55" font-size="26" font-weight="600" fill="#f1f5ff">Two histories and an OIDN spatial prior</text>
+<path d="M154 27V61" stroke="#536985" stroke-width="2"/>
+<path d="M294 166H348" stroke="#afc6dc" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#mafc6dc)"/>
+<path d="M294 364H322V203H348" stroke="#afc6dc" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#mafc6dc)"/>
+<path d="M480 238V290" stroke="#afc6dc" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#mafc6dc)"/>
+<path d="M610 166H664" stroke="#afc6dc" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#mafc6dc)"/>
+<path d="M610 364H638V207H664" stroke="#afc6dc" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#mafc6dc)"/>
+<path d="M610 364H664" stroke="#afc6dc" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#mafc6dc)"/>
+<path d="M926 166H954V228H980" stroke="#afc6dc" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#mafc6dc)"/>
+<path d="M926 364H954V302H980" stroke="#afc6dc" stroke-width="3" fill="none" stroke-linejoin="round" marker-end="url(#mafc6dc)"/>
+<path d="M1112 337V468H164V438" stroke="#71ebd1" stroke-width="3" stroke-dasharray="8 6" fill="none" stroke-linejoin="round" marker-end="url(#m71ebd1)"/>
+<path d="M480 436V467" stroke="#71ebd1" stroke-width="3" stroke-dasharray="8 6" fill="none" stroke-linejoin="round" marker-end="url(#m71ebd1)"/>
+<g transform="translate(34 94)">
+<rect width="260" height="144" rx="13" fill="#172c4a" stroke="#9ebfff" stroke-opacity=".62" stroke-width="2"/>
+<text x="16" y="35" font-size="22" font-weight="700" fill="#9ebfff">Current frame</text><text x="16" y="68" font-size="20" font-weight="400" fill="#eff3fb">Averaged HDR color</text><text x="16" y="95" font-size="20" font-weight="400" fill="#eff3fb">Surface guides</text><text x="16" y="122" font-size="20" font-weight="400" fill="#eff3fb">Backward motion</text>
+</g>
+<g transform="translate(34 292)">
+<rect width="260" height="144" rx="13" fill="#103538" stroke="#71ebd1" stroke-opacity=".62" stroke-width="2"/>
+<text x="16" y="35" font-size="22" font-weight="700" fill="#71ebd1">History read</text><text x="16" y="68" font-size="20" font-weight="400" fill="#eff3fb">Reproject 11 channels</text><text x="16" y="95" font-size="20" font-weight="400" fill="#eff3fb">Radiance + clean RGB</text><text x="16" y="122" font-size="20" font-weight="400" fill="#eff3fb">Normal, depth, age</text>
+</g>
+<g transform="translate(350 94)">
+<rect width="260" height="144" rx="13" fill="#2c2647" stroke="#d8b7ff" stroke-opacity=".62" stroke-width="2"/>
+<text x="16" y="35" font-size="22" font-weight="700" fill="#d8b7ff">Temporal U-Net</text><text x="16" y="68" font-size="20" font-weight="400" fill="#eff3fb">21 input features</text><text x="16" y="95" font-size="20" font-weight="400" fill="#eff3fb">24 → 40 → 64 → 96</text><text x="16" y="122" font-size="20" font-weight="400" fill="#eff3fb">Predict gates + filters</text>
+</g>
+<g transform="translate(350 292)">
+<rect width="260" height="144" rx="13" fill="#103538" stroke="#71ebd1" stroke-opacity=".62" stroke-width="2"/>
+<text x="16" y="35" font-size="22" font-weight="700" fill="#71ebd1">Accumulate</text><text x="16" y="68" font-size="20" font-weight="400" fill="#eff3fb">Refine flow up to ±6 px</text><text x="16" y="95" font-size="20" font-weight="400" fill="#eff3fb">Check surface match</text><text x="16" y="122" font-size="20" font-weight="400" fill="#eff3fb">Update HDR radiance</text>
+</g>
+<g transform="translate(666 94)">
+<rect width="260" height="144" rx="13" fill="#172c4a" stroke="#9ebfff" stroke-opacity=".62" stroke-width="2"/>
+<text x="16" y="35" font-size="22" font-weight="700" fill="#9ebfff">Learned filters</text><text x="16" y="68" font-size="20" font-weight="400" fill="#eff3fb">Local 3 × 3 kernels</text><text x="16" y="95" font-size="20" font-weight="400" fill="#eff3fb">Mix four image scales</text><text x="16" y="122" font-size="20" font-weight="400" fill="#eff3fb">Restore reflectance</text>
+</g>
+<g transform="translate(666 292)">
+<rect width="260" height="144" rx="13" fill="#172c4a" stroke="#9ebfff" stroke-opacity=".62" stroke-width="2"/>
+<text x="16" y="35" font-size="22" font-weight="700" fill="#9ebfff">OIDN U-Net</text><text x="16" y="68" font-size="20" font-weight="400" fill="#eff3fb">Accumulated HDR</text><text x="16" y="95" font-size="20" font-weight="400" fill="#eff3fb">Albedo + normals</text><text x="16" y="122" font-size="20" font-weight="400" fill="#eff3fb">Full-resolution prior</text>
+</g>
+<g transform="translate(982 193)">
+<rect width="260" height="144" rx="13" fill="#372e2c" stroke="#ffd69c" stroke-opacity=".62" stroke-width="2"/>
+<text x="16" y="35" font-size="22" font-weight="700" fill="#ffd69c">Fusion → RGB</text><text x="16" y="68" font-size="20" font-weight="400" fill="#eff3fb">Mix both predictions</text><text x="16" y="95" font-size="20" font-weight="400" fill="#eff3fb">Adjust spatial gain</text><text x="16" y="122" font-size="20" font-weight="400" fill="#eff3fb">Gate old clean RGB</text>
+</g>
+<text x="34" y="522" font-size="22" font-weight="500" fill="#71ebd1">Next frame    /    Save accumulated radiance and denoised RGB with the normal, log depth and age.</text>
+</g>
+</svg>

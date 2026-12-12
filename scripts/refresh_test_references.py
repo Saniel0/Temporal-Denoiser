@@ -20,7 +20,9 @@ def refresh(path: Path):
     meta_path = path.with_suffix(".json")
     meta = json.loads(meta_path.read_text())
     w, h, frames = (meta[k] for k in ("width", "height", "num_frames"))
-    scene, update, _, settings = build_scenario(path.stem, w, h, frames)
+    scene, update, _, settings = build_scenario(
+        path.stem, w, h, frames, motion_version=meta.get("motion_version", 1)
+    )
     spp = settings["reference_spp"]
     seed = meta.get("base_seed", settings["base_seed"])
     params = mi.traverse(scene)

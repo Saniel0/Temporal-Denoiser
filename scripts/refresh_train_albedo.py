@@ -40,7 +40,10 @@ def inspect(path, plan_file):
         frames, h, w = ids.shape
         if (frames, h, w) != (meta["num_frames"], meta["height"], meta["width"]):
             raise ValueError(f"Archive dimensions disagree with the metadata: {path}")
-        scene, update, roughness, replay = build_random_training_scene(meta["seed"], w, h, frames, meta["archetype"])
+        scene, update, roughness, replay = build_random_training_scene(
+            meta["seed"], w, h, frames, meta["archetype"],
+            motion_version=meta.get("motion_version", 1),
+        )
         if any(meta.get(k) != replay.get(k) for k in ("seed", "archetype", "real_scene")):
             raise ValueError(f"Replayed a different scene: {path}")
         renderer = SequenceRenderer(scene, w, h, roughness)

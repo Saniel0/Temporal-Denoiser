@@ -1,0 +1,42 @@
+{
+  "scene": "16_midnight_medusae",
+  "crops": {
+    "study16": [
+      [
+        935,
+        455
+      ],
+      1
+    ],
+    "body16": [
+      [
+        944,
+        232
+      ],
+      1
+    ],
+    "dim16": [
+      [
+        944,
+        232
+      ],
+      0.25
+    ]
+  },
+  "spp": 256,
+  "exposure": 8.0,
+  "models": [
+    "recall",
+    "prism",
+    "facet",
+    "relit",
+    "span",
+    "relief",
+    "glide",
+    "veil",
+    "arc",
+    "ReLAX",
+    "RR",
+    "reference"
+  ]
+}

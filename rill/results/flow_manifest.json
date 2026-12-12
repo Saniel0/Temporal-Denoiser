@@ -1,0 +1,292 @@
+{
+  "train_v2_056": {
+    "source": "c291e123c2fd42cc1212d7ddabd8eea62267d21db67002805872a4ec430eb86c",
+    "count": 14190,
+    "changed_disocclusion": 426
+  },
+  "train_v2_155": {
+    "source": "3ebb5dab0ac5d25b037bdacfd2f0fec48d645df15e5e111f1ecce916f3f66994",
+    "count": 51746,
+    "changed_disocclusion": 905
+  },
+  "train_v2_243": {
+    "source": "5b482681494833076168d2dd83485a6524e8216e6b6f5374893e3a577e981a37",
+    "count": 55300,
+    "changed_disocclusion": 2066
+  },
+  "train_v2_188": {
+    "source": "0874a81f7a0eea9e5fca00ba8fccbb939cd80726e6f7de8ae6eb799ac8608b2d",
+    "count": 130365,
+    "changed_disocclusion": 5361
+  },
+  "train_v2_232": {
+    "source": "41047514cc4efa2091959da716ce6b16381b0307ca8a666e1f93cfeb72874c4a",
+    "count": 14388,
+    "changed_disocclusion": 1329
+  },
+  "train_v2_061": {
+    "source": "e688fabfe60e8e4e00785a92b4d33dcd90775408c3734fd966c098b6453f1e74",
+    "count": 75872,
+    "changed_disocclusion": 3477
+  },
+  "train_v2_226": {
+    "source": "9531b2cc77fd97a330b183b5aa37ddf007165a4208a197a2189b19485bee0f45",
+    "count": 304408,
+    "changed_disocclusion": 21496
+  },
+  "train_v2_116": {
+    "source": "34da2b62b516d48153ba8f1ee6f8ba203204e7656fbbcb775e4f12c2750f63e2",
+    "count": 33542,
+    "changed_disocclusion": 6293
+  },
+  "train_v2_028": {
+    "source": "cd65e27f2ee717a160e8af59f8398e2e399a07b910cc8d88b77dcb44b6aa0549",
+    "count": 53055,
+    "changed_disocclusion": 8690
+  },
+  "train_v2_259": {
+    "source": "99d514a6c60598b920b73e0ab520a8a27800126e4c32f6bb6207d9a4d40ee32a",
+    "count": 25668,
+    "changed_disocclusion": 3007
+  },
+  "train_v2_127": {
+    "source": "47191bd3e18bc9d7abbe9525b8daa45f20c10819ecddf3fdf038e01376d099b1",
+    "count": 64145,
+    "changed_disocclusion": 4655
+  },
+  "train_v2_171": {
+    "source": "8d06b73931ae7f5e4ac63b71dbe496ba800b8e5044b6b201fa4c89ee89e2cc07",
+    "count": 89194,
+    "changed_disocclusion": 22764
+  },
+  "train_v2_272": {
+    "source": "2069871b8da88740dee10a1260617173a750c7f795f731a94de2e3e159617978",
+    "count": 48727,
+    "changed_disocclusion": 2730
+  },
+  "train_v2_129": {
+    "source": "a657811368a082f963535b46e9c5b9d9e58f7797d6e7f464378243ec435c433d",
+    "count": 11814,
+    "changed_disocclusion": 1057
+  },
+  "train_v2_008": {
+    "source": "f5fdfed2fc9b4e0d06d83587e34d8b96555ea85cacaffd9c38422c7f2d6a7459",
+    "count": 5220,
+    "changed_disocclusion": 4797
+  },
+  "train_v2_041": {
+    "source": "bf16e1007dc64ade18dc96f948d701c4a6982b7fc64677994834de6fb5b9144b",
+    "count": 334324,
+    "changed_disocclusion": 24629
+  },
+  "train_v2_019": {
+    "source": "359f66505715c2c59d38234de9c892da389d2790372c4a12eb669625b180f649",
+    "count": 66153,
+    "changed_disocclusion": 1545
+  },
+  "train_v2_118": {
+    "source": "0ca00848d0a0b3d0564051d4da224a5bc9575f927fabb12c9dceea232f7fd430",
+    "count": 246549,
+    "changed_disocclusion": 22950
+  },
+  "train_v2_206": {
+    "source": "d3f411e1d22f85e3d4198212a43545c3dfe0c3c77135ff460d95989957424674",
+    "count": 99071,
+    "changed_disocclusion": 7840
+  },
+  "train_v2_239": {
+    "source": "d2a594617925c576b3c73461aa7f24fec85c02c187ae6c5ace30e40d764f68ba",
+    "count": 50876,
+    "changed_disocclusion": 1683
+  },
+  "train_v2_173": {
+    "source": "a4d9b7dc0d6e0ba917a79201fb60b1736ce0cbf9b554dfa1eed1653641d2833a",
+    "count": 28484,
+    "changed_disocclusion": 3611
+  },
+  "train_v2_162": {
+    "source": "6438f942a915dc2c9625a922d5c518f2cc10c3fe48bc97000aaa7ff70a2b25ff",
+    "count": 44875,
+    "changed_disocclusion": 3670
+  },
+  "train_v2_063": {
+    "source": "94ff5775d89d8338d45087d8ea004995c49de78c3713bb869936cbd92897db54",
+    "count": 165438,
+    "changed_disocclusion": 13914
+  },
+  "train_v2_047": {
+    "source": "9aca04b60b1357c4745c5eda56ec18d1d9630a41e376530fb5fb9cd02965121e",
+    "count": 2884,
+    "changed_disocclusion": 636
+  },
+  "train_v2_282": {
+    "source": "c8bd5bb2e44f6d8e8f5eb55ce2e7193631ed7094342190416b60151b08d6b2ed",
+    "count": 50841,
+    "changed_disocclusion": 3059
+  },
+  "train_v2_216": {
+    "source": "f4174cadff563eb32558f646fce0230960d32deb4ca4ecd259e18b39a2c53963",
+    "count": 10685,
+    "changed_disocclusion": 1112
+  },
+  "train_v2_238": {
+    "source": "233cc6587ad4a092ec58122546ae29f61da54b49792c9a36e280c9111abeeec6",
+    "count": 53216,
+    "changed_disocclusion": 2666
+  },
+  "train_v2_161": {
+    "source": "09b1dc0ff5b92e85c5005ed1b0013884c2464c26f35026f2ead9fab202a6bfde",
+    "count": 255136,
+    "changed_disocclusion": 14074
+  },
+  "train_v2_018": {
+    "source": "0687ecc7bbbe22819fe8e6da67eb391075fc981870ee8cbcd0be530005ca09d3",
+    "count": 28847,
+    "changed_disocclusion": 546
+  },
+  "train_v2_015": {
+    "source": "9ec8e78f31fe01039fe4864e97b749b208ba9ed16c7de02868b53bd77be476a7",
+    "count": 314854,
+    "changed_disocclusion": 60287
+  },
+  "train_v2_202": {
+    "source": "89163dbe515187bc84c02607eec61a1833c16bf6091f632e13a765d1182ae8c5",
+    "count": 54947,
+    "changed_disocclusion": 2549
+  },
+  "train_v2_032": {
+    "source": "07cb28c59152d80ec70c33ae43ac00328486c46bdf8803238d7dadd12a607e01",
+    "count": 5696,
+    "changed_disocclusion": 721
+  },
+  "train_v2_109": {
+    "source": "843dcfc2c99e14603f55c01b131cf4b372b26f88370888db92b75c425b65465c",
+    "count": 27330,
+    "changed_disocclusion": 2128
+  },
+  "train_v2_153": {
+    "source": "a4e81642909741f36f91a0966a291c5d32c5d1a534c8c6780ad938f3fe106764",
+    "count": 8216,
+    "changed_disocclusion": 8216
+  },
+  "train_v2_021": {
+    "source": "0a394d95cea16be937d439f6219c0b75a131c08dcfc12bbbaa256f86a800b2d5",
+    "count": 10176,
+    "changed_disocclusion": 5214
+  },
+  "train_v2_263": {
+    "source": "0415c54ad131f654f37e4bb5ad31b0bee4c7285bb10988cdfb1b9e0a56da7a61",
+    "count": 72936,
+    "changed_disocclusion": 3752
+  },
+  "train_v2_055": {
+    "source": "f31b3ec0b04033a48e45fd2291d5b13a4c5163c505399d2303e27e6e724644e9",
+    "count": 40712,
+    "changed_disocclusion": 1794
+  },
+  "train_v2_099": {
+    "source": "808ee8997aab5748e3b5fa16825a25f4b1a2e9a6151fc05d78849e5800509325",
+    "count": 116280,
+    "changed_disocclusion": 69596
+  },
+  "train_v2_154": {
+    "source": "a3dec84694f9b7d1d33e76c26f6152e31c04625dff6f54fdd1c5128d446bafa3",
+    "count": 18288,
+    "changed_disocclusion": 2788
+  },
+  "train_v2_176": {
+    "source": "156f4a164c52c14a7c76dfdd47362958ba86a71d3804a62c6a9ef02ddd746b87",
+    "count": 31256,
+    "changed_disocclusion": 1821
+  },
+  "train_v2_231": {
+    "source": "ed382483b22831b3089add6edb6625a5cf03284407b3bded1272b1c7276e2ed2",
+    "count": 9930,
+    "changed_disocclusion": 3688
+  },
+  "train_v2_198": {
+    "source": "c5c5e245de0242030854889371e5753b6a1bd57825c7b77f41c8b2b4915ba7ad",
+    "count": 66376,
+    "changed_disocclusion": 3415
+  },
+  "train_v2_071": {
+    "source": "9073715707e5d52942b50a19d9846e4716a82a84eb04719223a621fd6e47fa8a",
+    "count": 27580,
+    "changed_disocclusion": 1240
+  },
+  "train_v2_137": {
+    "source": "57e0d64075dc5ee2bbab4a7cb4a1fb26647d82a42651c3078eeb1d50f871c499",
+    "count": 45780,
+    "changed_disocclusion": 5472
+  },
+  "train_v2_060": {
+    "source": "44a3072156781ef07a761410f73b7f525ef092b18b4566fe7b5b647a4dbf58e6",
+    "count": 15849,
+    "changed_disocclusion": 6041
+  },
+  "train_v2_170": {
+    "source": "6b32af8b6de73836ee81c9b759b44acf68c3a9c278ea089641ef0d25807b39da",
+    "count": 314154,
+    "changed_disocclusion": 24001
+  },
+  "train_v2_181": {
+    "source": "d8ad0b3f9e59cedadbdf0674175bcfbdb16ff9dcffeda12921062a1b18c82b0c",
+    "count": 55545,
+    "changed_disocclusion": 3220
+  },
+  "train_v2_104": {
+    "source": "b5df6bcee59d0c2449cdeb1e2b3e2606d3c6cfe63f7cac01225f88f8b4114e08",
+    "count": 25732,
+    "changed_disocclusion": 9126
+  },
+  "train_v2_258": {
+    "source": "fac260fa6edf83ec44cde66349b9582a7439fcdde864bd4b13e8869d22465a45",
+    "count": 849,
+    "changed_disocclusion": 90
+  },
+  "train_v2_159": {
+    "source": "b6583a0b5e143ce17154a2092955eb7b4af6ad2665382c41d190160c16227a91",
+    "count": 4571,
+    "changed_disocclusion": 2740
+  },
+  "train_v2_148": {
+    "source": "9a63ca9ad87907cb5b0893fb864f88b79875e9f0955d00d83593c48c00bf08fe",
+    "count": 27576,
+    "changed_disocclusion": 2672
+  },
+  "train_v2_046": {
+    "source": "d9f2391e8499b35fb2b4bb26e6b5550a51835e92b316f0b9df32a23e56cdeb94",
+    "count": 104935,
+    "changed_disocclusion": 8773
+  },
+  "train_v2_013": {
+    "source": "e7c869256147826ab18aa3d82b9fd054f4e5f025ffb394da59127ca9588ef74d",
+    "count": 44625,
+    "changed_disocclusion": 1280
+  },
+  "train_v2_189": {
+    "source": "d60ac9ecd3c0bfb2643a932576c5abde66e9b966bbcc5433baf9f92c7398fb3f",
+    "count": 543957,
+    "changed_disocclusion": 33901
+  },
+  "train_v2_222": {
+    "source": "07242eb091f3c739fbe77c131feee20d84fdd71675d87f9ad1606fcca60b4c0b",
+    "count": 43605,
+    "changed_disocclusion": 1955
+  },
+  "train_v2_277": {
+    "source": "38cea893842a57dbc87b1ec27fab4722e983427d8f480f0b440ae44d54ccf6f0",
+    "count": 424952,
+    "changed_disocclusion": 19883
+  },
+  "train_v2_266": {
+    "source": "9da871745bf423f96a432da65d75bf2933938071afc882e5d3cc94574486eb96",
+    "count": 59182,
+    "changed_disocclusion": 1489
+  },
+  "train_v2_233": {
+    "source": "65016b1ed28be2b1612e360ce0df2d91a89098b3a29ae7d7977652f49d9f106e",
+    "count": 132494,
+    "changed_disocclusion": 10363
+  }
+}

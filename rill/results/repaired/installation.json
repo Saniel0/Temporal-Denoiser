@@ -1,0 +1,58 @@
+{
+  "03_moving_light_shadows.npz": [
+    "b4d2132bc6ffd176ea64860d2aa73b04929aa3f6481b592f01e5e2db42bd454a",
+    "76d0ac7500dde4299042f581cc625907bb09e2452314e9d76278975323a24d18"
+  ],
+  "03_moving_light_shadows.json": [
+    "ced77f7e60d0de63ec4bca7ce0f400f82c778ff7e10f06c882106272dbf3dc21",
+    "6e14ba1f898711611a1e2c43f857c4c9a8c7f9a7d0e411a6b29ff5b43da1adb7"
+  ],
+  "04_glossy_specular_reflections.npz": [
+    "116f011011c0353f8ed91773f7522d4e43ff4e69c3a292402b4de6f460a530ed",
+    "897184f4c633ac66e64c7620eab8b4dd6092db515f6b28771849eccacab0e274"
+  ],
+  "04_glossy_specular_reflections.json": [
+    "0ea7ab5f981f0520693c59256f74fa0f1f626c19ed981d90b5fdc9bebd91b4f5",
+    "83f3b4a45621037ed7747a979f42f1317b1d49067b596b5497766f44d74a5fee"
+  ],
+  "08_subsurface_scattering.npz": [
+    "ecda998858d0bc4a33c97272becebfd25262c5466d33444eda5e46f9215a286c",
+    "cb081d3bd19d67296b0f49745e989b71930f0a583f8b625a68a68003623f0a2f"
+  ],
+  "08_subsurface_scattering.json": [
+    "d8479640428761ded53da3eaa2572ed9ca9a2fe7f23b67d2a52ae70f5f718c55",
+    "728a1d0bb546805ed4ee745c8a761fc818b2eef94a00ca72940ac1535d7c505e"
+  ],
+  "09_translucent_frosted_layered.npz": [
+    "e29221e39c19df0fcd1aa8bd907d9617165a5993368c623aa09e71b26fab7df4",
+    "f53cbdfc2ed7b948c42551873531f5d0dbf84179d6e71be8433ad7b5d4cf1796"
+  ],
+  "09_translucent_frosted_layered.json": [
+    "0ba64ffe6e40be580fdd4e4001789fb4da0c40fbc6db5c2877f9ce0f91b9ca11",
+    "9a542e4192083f932cbe321820ca3124fcbf250ae5f1c4b26fc35cd14ce6f1a8"
+  ],
+  "10_volumetric_fog_godrays.npz": [
+    "e5e4aadecfef7bceb94deb412912f4bfee555c94db103c926138ea6155fb27d3",
+    "27458f36bfff368ae2a8fae0265018e5ca791b8add97e4226b11b877ea4bd8b8"
+  ],
+  "10_volumetric_fog_godrays.json": [
+    "4241924f7176ee968bf47a507b169c50164968837e8ea09591a45c0136321d15",
+    "668430a93bd511907a0a4ad15e99cb1bddb87381d69b0b981d90134939619b6c"
+  ],
+  "11_moving_hair_strands.npz": [
+    "8e85eb63565d92e67b8b186d10da33b8cfa54074aa81e6553e09058c8f9975fd",
+    "19ff1bd48b00edaa14d9e74076b258d2c2a822ac0304212e79d356921fbbab88"
+  ],
+  "11_moving_hair_strands.json": [
+    "9a56f586cf56e5acd68ac12a400e483634c48b37d7baffebe8b5a3fa0fe9ba66",
+    "a2ebb34f2526c267a89c1842dbab5f2749ef08f30e13d83d8dc56b3ed3151ed9"
+  ],
+  "12_realistic_face_sss.npz": [
+    "f83a5eec8ed37e18660bae87a0840e78b574b8c5cc8ca9396147f9fbee1faa65",
+    "416e357114abcc638d0ed033f9954660bd1390e7e3c44e1a7b68903cda0b8f6e"
+  ],
+  "12_realistic_face_sss.json": [
+    "12bf2a4bbc2206885a5ee63ac4917a372d4a296bafff0269dfa22a02320e68a8",
+    "c0d66f8428eb552c0686b4e381dbd86259adaa4e699401c1a2191e9fbb1c811f"
+  ]
+}

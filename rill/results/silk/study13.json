@@ -1,0 +1,22 @@
+{
+  "scene": "13_kinetic_mirror_gallery",
+  "crops": {
+    "study13": [
+      [
+        760,
+        344
+      ],
+      1
+    ]
+  },
+  "spp": 128,
+  "exposure": 2.1812560844275493,
+  "models": [
+    "relief",
+    "veil",
+    "silk",
+    "ReLAX",
+    "RR",
+    "reference"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "scene": "15_lantern_alley",
+  "crops": {
+    "study15": [
+      [
+        740,
+        696
+      ],
+      1
+    ]
+  },
+  "spp": 256,
+  "exposure": 5.016626654130217,
+  "models": [
+    "relief",
+    "veil",
+    "silk",
+    "ReLAX",
+    "RR",
+    "reference"
+  ]
+}

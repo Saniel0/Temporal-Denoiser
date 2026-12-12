@@ -1,5 +1,11 @@
 # Temporal denoiser release weights
 
+## Rill
+
+The [six published networks](rill/selection.json) and [two parent initializers](rill/initializers/selection.json) include configuration and tensor weights. The manifests give parameter counts, validation selections and SHA-256. Run `python -m rill.corpus --weights` from the repository root to verify the files and run two recurrent frames per network on CPU. [Using Rill](../../rill/README.md#run-a-model) · [Results and training replay](../../rill/release.md)
+
+## DaND
+
 Both PyTorch checkpoints contain the 4,299,902-parameter hybrid model. Use the fine-tuned checkpoint for inference. The base checkpoint reproduces the frozen first-stage comparison.
 
 | Checkpoint | Selected update | SHA-256 |

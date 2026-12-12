@@ -26,6 +26,10 @@ def main():
     parser.add_argument("--frames", type=int, default=16)
     parser.add_argument("--ref-spp", type=int, default=256)
     parser.add_argument("--seed-offset", type=int, default=70000)
+    parser.add_argument("--motion-version", type=int, choices=(1, 2), default=2,
+                        help="Use 1 only when replaying pre-repair captures")
+    parser.add_argument("--reference-sampler", choices=("multijitter", "sensor"), default="multijitter",
+                        help="Use sensor for the historical generator's default sampling path")
     parser.add_argument("--include-8spp", action="store_true")
     parser.add_argument("--save-8spp-samples", action="store_true", help="Store all 8 independent 1-spp buffers per frame")
     parser.add_argument("--include-4spp-qmc", action="store_true", help="Store an extra correlated 4-spp QMC pass per frame")
@@ -67,7 +71,13 @@ def main():
                 height=args.height,
                 num_frames=args.frames,
                 archetype=arch,
+                motion_version=args.motion_version,
             )
+            # The imported production scene builder returns a camera-only
+            # dictionary. Record the chosen replay version on that path too.
+            meta["motion_version"] = args.motion_version
+            meta["reference_sampler"] = args.reference_sampler
+            meta["ray_seed"] = seed + 7
             custom_prev_pos_fn = meta.pop("custom_prev_pos_fn", None)
             fut = render_and_save_sequence(
                 output_dir=args.out_dir,
@@ -84,6 +94,7 @@ def main():
                 include_8spp=args.include_8spp,
                 save_8spp_samples=args.save_8spp_samples,
                 include_4spp_qmc=args.include_4spp_qmc,
+                qmc_reference=args.reference_sampler == "multijitter",
                 extra_meta=meta,
                 async_executor=io_pool,
             )

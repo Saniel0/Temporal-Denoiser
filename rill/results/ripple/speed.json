@@ -1,0 +1,39 @@
+{
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "torch": "2.15.0+cu132",
+  "config": {
+    "family": "surf",
+    "attention": false,
+    "energy": true,
+    "compact": true,
+    "scale_side": 8,
+    "fast_context": true,
+    "split_display": false,
+    "recall": true,
+    "facet": false,
+    "span": false,
+    "arc": false,
+    "cubic": true
+  },
+  "parameters": 176032,
+  "repeats": 40,
+  "model": "rill/work/ripple.pt",
+  "clips": {
+    "13_kinetic_mirror_gallery": {
+      "eager": {
+        "n": 480,
+        "p50": 9.107376098632812,
+        "p95": 9.357262372970581,
+        "maximum": 9.999360084533691
+      }
+    },
+    "14_chromatic_lightwell": {
+      "eager": {
+        "n": 480,
+        "p50": 9.153535842895508,
+        "p95": 9.217075061798095,
+        "maximum": 9.90617561340332
+      }
+    }
+  }
+}

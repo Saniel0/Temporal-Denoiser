@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rill · Detail comparison</title>
+<style>
+:root {color-scheme:dark; font:16px/1.45 system-ui,sans-serif; color:#e4edf1; background:#0b141a}
+main {max-width:1010px; margin:auto; padding:32px 16px}
+h1 {letter-spacing:-.03em; margin:4px 0}
+p,small {color:#b4c6cf; margin:0 0 16px}
+strong {color:#76e3c2; font-size:12px; letter-spacing:.14em}
+nav,header {display:flex; flex-wrap:wrap; gap:12px; align-items:center}
+nav {margin:24px 0 18px}
+select,button {max-width:100%; font:inherit; border:1px solid #39515d; background:#152832; color:inherit; border-radius:7px; padding:8px 12px}
+button {cursor:pointer}
+#stage {overflow:auto}
+#box {position:relative; overflow:hidden; background:#142029; touch-action:pan-y; cursor:ew-resize}
+#box img {position:absolute; max-width:none; image-rendering:pixelated; pointer-events:none; user-select:none}
+#layer {position:absolute; inset:0; overflow:hidden; border-right:1px solid white}
+input {display:block; accent-color:#76e3c2; margin:14px 0}
+#moment:not([hidden]) {display:flex; align-items:center; flex-wrap:wrap; gap:12px}
+#moment input {width:min(310px,50vw)}
+section {max-width:640px;margin-top:8px}
+section svg {width:100%;display:block;background:#101e26;border-radius:6px;margin:6px 0}
+section polyline {fill:none;stroke-width:2}
+section text {font:13px system-ui;fill:#b4c6cf}
+#legend,#rimLegend {font-size:14px;display:flex;gap:12px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+footer {max-width:780px; border-top:1px solid #29404b; padding-top:16px; margin-top:14px}
+a {color:#76e3c2}
+</style>
+<main>
+<strong>RILL &nbsp; / &nbsp; MODEL COMPARISON &nbsp; / &nbsp; 1 SPP &nbsp; / &nbsp; FRAME <span id="number">79</span></strong>
+<h1>Fine detail in motion</h1>
+<p>Inspect the same pixel locations after temporal denoising. Drag across the image to move the dividing line.</p>
+<header>
+<button type="button" id="toggle" aria-pressed="false">Compare Veil and Silk</button>
+<select id="scene" aria-label="Scene and render resolution">
+<optgroup label="Full-resolution study · 1080p">
+<option value="study16">16 · Medusae · Strands</option>
+<option value="body16">16 · Medusae · Bell</option>
+<option value="dim16">16 · Medusae · Bell at −2 EV</option>
+<option value="study15" selected>15 · Lantern Alley · Paving</option>
+<option value="study13">13 · Mirror Gallery · Rings</option>
+<option value="rims">13 · Moving rings · 8 frames at 1080p</option>
+</optgroup>
+<optgroup label="Edge and lighting experiments">
+<option value="study14">14 · Frosted glass · 1080p</option>
+<option value="hold">14 · Stationary glass · 12 frames</option>
+<option value="pan">14 · Glass during pan · 13 frames</option>
+<option value="glassrings">13 · Check moving rings · 13 frames</option>
+<option value="wall_near">15 · Neon · Near sign</option>
+<option value="wall_middle">15 · Neon · Fish sign</option>
+<option value="wall_far">15 · Neon · Distant sign</option>
+<option value="wall_left">15 · Left wall · 13 frames</option>
+<option value="wall_right">15 · Right wall · 13 frames</option>
+<option value="glassalley">15 · Check paving · 16 frames</option>
+</optgroup>
+<optgroup label="Motion · 512 × 512">
+<option value="rings">13 · Moving rings · 13 frames</option>
+<option value="trail">13 · Mirror reflections · 7 frames</option>
+<option value="alley">15 · Blue reflection · 16 frames</option>
+</optgroup>
+<optgroup label="Earlier models · 1080p">
+<option value="native15">15 · Lantern Alley · Earlier models</option>
+<option value="native16">16 · Midnight Medusae · Earlier models</option>
+</optgroup>
+<optgroup label="All models · 512 × 512">
+<option value="crop13">13 · Mirror Gallery · 512 × 512</option>
+<option value="crop14">14 · Chromatic Lightwell · 512 × 512</option>
+<option value="crop15">15 · Lantern Alley · 512 × 512</option>
+<option value="crop16">16 · Midnight Medusae · 512 × 512</option>
+</optgroup>
+</select>
+<select id="zoom" aria-label="Magnification">
+<option value="1">1× · Actual pixels</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option>
+</select>
+</header>
+<nav>
+<label>Left <select id="left"></select></label>
+<button id="swap" aria-label="Swap left and right">⇄ Swap</button>
+<label>Right <select id="right"></select></label>
+</nav>
+<div id="moment" hidden><button id="play">Play</button>
+<select id="rate" aria-label="Playback speed"><option value="8">8 images/s</option><option value="4">4 images/s</option><option value="12">12 images/s</option><option value="24">24 images/s</option></select>
+Frame <input type="range" min="16" max="28" step="2" value="22" id="time" aria-label="Sequence frame">
+<output id="current" for="time">22</output></div>
+<p id="missing" role="alert" hidden>These images are missing or out of date. Reload the page before comparing.</p>
+<div id="stage">
+<div id="box"><img id="b" alt="Right view"><div id="layer"><img id="a" alt="Left view"></div></div>
+<input type="range" min="0" max="1000" value="500" id="position" aria-label="Width of left view">
+</div>
+<section id="light" hidden>
+<div id="legend"><span id="one" style="color:#76e3c2"></span><span id="two" style="color:#ffb570"></span><span id="truth" style="color:#ddd"></span></div>
+<svg viewBox="0 0 640 174" role="img" aria-label="Blue to red ratio in stops over the left side of the paving, frames 55 to 101">
+<path d="M66 21H618 M66 81H618 M66 141H618" stroke="#385361" fill="none"/>
+<text x="10" y="23">Bluer</text><text x="10" y="84">Equal</text><text x="10" y="144">Redder</text>
+<text x="59" y="165">55</text><text x="322" y="165">Frame 79</text><text x="594" y="165">101</text>
+<polyline id="curveRef" stroke="#ddd" stroke-dasharray="4,4"/>
+<polyline id="curveA" stroke="#76e3c2"/>
+<polyline id="curveB" stroke="#ffb570"/>
+<line id="cursor" y1="8" y2="149" stroke="white" opacity=".8"/>
+</svg>
+<small>Average blue-to-red ratio in stops across 48 patches in the lower left of the crop. Each patch averages linear light before the color ratio is measured.</small>
+</section>
+<section id="rim" hidden>
+<div id="rimLegend"><span id="rimOne" style="color:#76e3c2"></span><span id="rimTwo" style="color:#ffb570"></span></div>
+<svg viewBox="0 0 640 162" role="img" aria-label="Frame by frame jitter on moving ring contours">
+<path d="M66 21H618 M66 76H618 M66 131H618" stroke="#385361" fill="none"/>
+<text x="10" y="24" id="rimMax"></text><text x="10" y="80" id="rimMid"></text><text x="10" y="135">0</text>
+<text x="59" y="151">73</text><text x="315" y="151">Frame 79</text><text x="600" y="151">85</text>
+<polyline id="rimA" stroke="#76e3c2"/>
+<polyline id="rimB" stroke="#ffb570"/>
+<line id="rimCursor" y1="8" y2="135" stroke="white" opacity=".8"/>
+</svg>
+<small>Lower jitter means less change in fine-detail error along the moving rings. Contrast measures how much of the reference edge survives across these 13 frames. Both use the entire frame and two independent 1-spp draws.</small>
+</section>
+<footer>
+<p id="info"></p>
+<small>Both sides share the same exposure. Magnification repeats pixels. Explore the <a href="docs/edges.md">edge profiles</a>, <a href="lighting.html">lighting response</a>, <a href="docs/contrast.md">contrast study</a>, <a href="docs/motion.md">motion audit</a>, <a href="docs/optics.md">full-resolution study</a>, <a href="results/comparison.csv">measurements</a> and <a href="docs/overnight.md#final-comparison">earlier tests</a>.</small>
+</footer>
+</main>
+<script src="results/surface/pavement.js?v=1"></script>
+<script src="results/surface/rings_pan.js?v=1"></script>
+<script>window.glassData={light:window.paving,rim:window.ringStudy}</script>
+<script src="results/swatch/pavement.js?v=1"></script>
+<script src="results/swatch/rings_pan.js?v=1"></script>
+<script>window.glassData={light:{...window.paving,...window.glassData.light},rim:{...window.ringStudy,...window.glassData.rim}}</script>
+<script src="results/registration/pavement.js?v=1"></script>
+<script src="results/registration/rings_pan.js?v=1"></script>
+<script>window.glassData={light:{...window.paving,...window.glassData.light},rim:{...window.ringStudy,...window.glassData.rim}}</script>
+<script src="results/transport/pavement.js?v=1"></script>
+<script src="results/transport/rings_pan.js?v=1"></script>
+<script>window.glassData={light:{...window.paving,...window.glassData.light},rim:{...window.ringStudy,...window.glassData.rim}}</script>
+<script src="results/response/pavement.js?v=1"></script>
+<script src="results/response/rings_pan.js?v=1"></script>
+<script>window.glassData={light:{...window.paving,...window.glassData.light},rim:{...window.ringStudy,...window.glassData.rim}}</script>
+<script src="results/capacity/pavement.js?v=1"></script>
+<script src="results/capacity/rings_pan.js?v=1"></script>
+<script>window.glassData={light:{...window.paving,...window.glassData.light},rim:{...window.ringStudy,...window.glassData.rim}}</script>
+<script src="results/basis/pavement.js?v=1"></script>
+<script src="results/basis/rings_pan.js?v=1"></script>
+<script>window.glassData={light:{...window.paving,...window.glassData.light},rim:{...window.ringStudy,...window.glassData.rim}}</script>
+<script src="results/native_path/pavement.js?v=1"></script>
+<script src="results/native_path/rings_pan.js?v=1"></script>
+<script>window.glassData={light:{...window.paving,...window.glassData.light},rim:{...window.ringStudy,...window.glassData.rim}}</script>
+<script src="results/velocity/pavement.js?v=1"></script>
+<script src="results/velocity/rings_pan.js?v=1"></script>
+<script>window.glassData={light:{...window.paving,...window.glassData.light},rim:{...window.ringStudy,...window.glassData.rim}}</script>
+<script src="results/clarity/pavement.js?v=1"></script>
+<script src="results/clarity/rings_pan.js?v=1"></script>
+<script>window.glassData={light:{...window.paving,...window.glassData.light},rim:{...window.ringStudy,...window.glassData.rim}}</script>
+<script src="results/silk/pavement.js?v=1"></script>
+<script src="results/silk/rings_pan.js?v=1"></script>
+<script>window.silkData={light:window.paving,rim:window.ringStudy}</script>
+<script src="results/optics/pavement.js?v=14"></script>
+<script src="results/optics/rings_pan.js?v=14"></script>
+<script>
+const byId = id => document.getElementById(id)
+const [scene,zoom,left,right,box,layer,bar] = ['scene','zoom','left','right','box','layer','position'].map(byId)
+const common = ['NRD ReLAX','DLSS RR','Reference']
+const variants = ['Compact','Long','Fastlong','Swift','Swiftcontrol','Swiftlines','Split','Streak','Recall','Lag']
+const recent = ['Prism','Facet','Relit','Span','Relief','Glide','Veil','Arc']
+const studyNames = ['Recall',...recent,...common]
+const nativeMotion = studyNames.slice(0,-1)
+const trailRows = ['Reference','DLSS RR','NRD ReLAX','Surf','Hybrid',...variants,...recent]
+const ringRows = ['Reference','DLSS RR','NRD ReLAX','Recall',...recent]
+const alleyRows = [...ringRows,'Lag']
+const nativeNames = ['Reveal','Dense','Trace','Surf','Hybrid',...variants,...common]
+const silkStudy = ['Relief','Veil','Silk',...common]
+const silkRows = ['Reference','DLSS RR','NRD ReLAX','Relief','Veil','Silk']
+const glassViews=['study14','hold','pan','glassrings','glassalley']
+const extraStudies={"swatch":["Veil","Crest","Calm","Cove","Shoal","Strand","Pigment","Etch","Tint"],"registration":["Veil","Crest","Calm","Cove","Shoal","Strand","Anchor","Keel","Splice"],"transport":["Veil","Crest","Calm","Cove","Ripple","Bezel","Cliff","Mesa","Flint"],"response":["Veil","Crest","Calm","Tint","Mesa","Flint","Amber","Ochre","Topaz"],"capacity":["Veil","Crest","Calm","Tint","Ochre","Topaz","Forge","Sieve","Vault"],"basis":["Veil","Crest","Ochre","Forge","Sieve","Vault","Fresco","Kiln","Mosaic"],"native_path":["Veil","Crest","Ochre","Forge","Sieve","Fresco","Atrium","Lattice","Glint"],"velocity":["Veil","Crest","Ochre","Fresco","Atrium","Lattice","Pace","Orbit","Shear"],"clarity":["Veil","Crest","Ochre","Fresco","Atrium","Shear","Linen","Gauze","Wick"]}
+const extraNames=Object.values(extraStudies).flatMap(rows=>rows.slice(6))
+function subgroup(name){return Object.keys(extraStudies).find(group=>extraStudies[group].slice(6).includes(name))}
+const glassModels=['Veil','Silk','Glaze']
+function glass() {return glassViews.includes(scene.value)}
+function signView(){return ['wall_near','wall_middle','wall_far'].includes(scene.value)}
+function wallView(){return scene.value.startsWith('wall_')}
+function glassTime() {return wallView() || ['hold','pan'].includes(scene.value)}
+function isRings() {return scene.value==='rings'||scene.value==='glassrings'}
+function isAlley() {return scene.value==='alley'||scene.value==='glassalley'}
+let followup = false
+const followups=['GlazeFlow','Lustre','Rim','CrestControl','Crest','Chisel','Weft','Ripple','Calm','Tide','Brook','Still','Haven','Ledge','Inlay','Bezel','Cove','Shoal','Strand']
+function glassNames() {return [...glassModels,...followups.slice(0,5),'Relief',...followups.slice(5),'Lag']}
+function collection(name) { if(wallView())return 'wall_final'+(signView()?'/signs':''); if(isStudy() || scene.value==='rims')return 'native_larger';return glass() ? (subgroup(name)||'surface') : followup ? 'silk' : 'optics' }
+function rowNames(view, name) {
+  if(wallView())return ["Reference","DLSS RR","NRD ReLAX","Surf","Recall","Veil","Ochre","Fresco","Atrium","Sieve","Forge","Vault","Kiln","Mosaic","Lattice","Glint","Pace","Orbit","Shear","Linen","Gauze","Wick"]
+  if(glass()&&subgroup(name))return ['Reference','DLSS RR','NRD ReLAX',...extraStudies[subgroup(name)]]
+  if (glass()) return ['Reference','DLSS RR','NRD ReLAX',...glassNames()]
+  if (view === 'rims') return gridNames().slice(0,-1)
+  if (followup) return silkRows
+  return view === 'alley' ? alleyRows : view === 'rings' ? ringRows : trailRows
+}
+function gridNames(name) {if(isStudy() || scene.value==='rims')return [...glassNames(),...extraNames.slice(0,24),'Recall','Prism','Facet','Relit','Span','Glide','Arc','Surf','Hybrid',...extraNames.slice(24),...common];return glass() ? [...(extraStudies[subgroup(name)]||glassNames()),...common] : followup ? silkStudy : studyNames}
+function showSheet(img, path, width, height) {
+  img.expected = [width,height]
+  if (img.sheet === path) return
+  img.sheet = path
+  img.style.visibility='hidden'
+  function verify(ok) {
+    if (path !== img.sheet) return
+    const [w,h]=img.expected
+    img.failed= !ok || img.naturalWidth!==w || img.naturalHeight!==h
+    img.style.visibility=img.failed ? 'hidden' : 'visible'
+    byId('missing').hidden=!(byId('a').failed || byId('b').failed)
+  }
+  img.onload=()=>verify(true)
+  img.onerror=()=>verify(false)
+  img.src=path+'?v=14'
+}
+const time = byId('time')
+const play = byId('play')
+let timer
+function pause() {
+  clearInterval(timer)
+  timer = undefined
+  play.textContent = 'Play'
+}
+play.onclick=()=>{
+  if(timer !== undefined) return pause()
+  play.textContent='Pause'
+  timer=setInterval(()=>{
+    const next=Number(time.value)+Number(time.step)
+    time.value=next>Number(time.max) ? time.min : String(next)
+    render()
+  },1000/Number(byId('rate').value))
+}
+byId('rate').onchange=()=>{if(timer!==undefined){pause();play.onclick()}}
+function isStudy() {return /^(study|body|dim)/.test(scene.value)}
+function seriesName(name) {
+  return ({'NRD ReLAX':'ReLAX','DLSS RR':'RR'})[name] || name.toLowerCase()
+}
+function plotRim() {
+  const x = t=>66+46*(t-73)
+  const t = Number(time.value)
+  const series=glass() ? window.glassData.rim : followup ? window.silkData.rim : window.ringStudy
+  const peak=Math.max(...Object.values(series).flatMap(d=>d.jitter.slice(73,86)))
+  const top = Math.ceil(peak*25)/25
+  byId('rimMax').textContent=top.toFixed(2)
+  byId('rimMid').textContent=(top/2).toFixed(2)
+  for (const [name,curve,label] of [[left.value,'rimA','rimOne'],[right.value,'rimB','rimTwo']]) {
+    const data=name==='Reference' ? {jitter:Array(86).fill(0),transfer:1} : series[seriesName(name)]
+    const points = data.jitter.slice(73,86).map((v,i)=>x(i+73)+','+(131-110*v/top)).join(' ')
+    byId(curve).setAttribute('points',points)
+    byId(label).textContent=name+' · jitter '+data.jitter[t].toFixed(3)+' · contrast '+(data.transfer*100).toFixed(0)+'%'
+  }
+  byId('rimCursor').setAttribute('x1',x(t))
+  byId('rimCursor').setAttribute('x2',x(t))
+}
+function plotLight() {
+  const x = t=>66+12*(t-55)
+  const t = Number(time.value)
+  for (const [name,curve,label] of [[left.value,'curveA','one'],[right.value,'curveB','two'],['Reference','curveRef','truth']]) {
+    const data=(glass() ? window.glassData.light : followup ? window.silkData.light : window.paving)[seriesName(name)]
+    const points = data.slice(55,102).map((v,i)=>x(i+55)+','+(81-24*v)).join(' ')
+    byId(curve).setAttribute('points',points)
+    byId(label).textContent=name+' '+(data[t]>0?'+':'')+data[t].toFixed(2)
+  }
+  byId('cursor').setAttribute('x1',x(t))
+  byId('cursor').setAttribute('x2',x(t))
+}
+function split() {
+  layer.style.width = bar.value / 10 + '%'
+  layer.style.borderRightWidth = bar.value === '0' || bar.value === '1000' ? '0' : '1px'
+}
+function render() {
+  const study = isStudy()
+  const native = study || scene.value.startsWith('native')
+  const trail = scene.value==='trail'
+  const rings = isRings()
+  const rims = scene.value==='rims'
+  const alley = isAlley()
+  byId('light').hidden = !alley
+  byId('rim').hidden = !rings
+  if(alley) plotLight()
+  if(rings) plotRim()
+  if (native) {
+    const spp=study && ['study16','study15','body16','dim16'].includes(scene.value) ? 256 : 128
+    const note=scene.value==='dim16' ? ' Display exposure is two stops lower. The denoiser output is unchanged.' : ''
+    byId('info').textContent = '384 × 384 crop from a 1920 × 1080 render. Each model sees the same 12 frames starting at frame 68. The independent '+spp+'-spp reference still contains noise.'+note
+  }
+  byId('number').textContent = trail || rings || rims || alley || glassTime() ? time.value : '79'
+  byId('current').textContent = time.value + ' / ' + time.max
+  byId('moment').hidden = !(trail || rings || rims || alley || glassTime())
+  const z = Number(zoom.value)
+  const size = native ? 384 : trail ? 128 : rims ? 224 : 192
+  const dim = size*z + 'px'
+  box.style.width = box.style.height = bar.style.width = dim
+  for (const [select,id] of [[left,'a'],[right,'b']]) {
+    const img = byId(id)
+    img.alt=select.value
+    if (trail || rings || alley || rims || glassTime()) {
+      const rows = rowNames(scene.value,select.value)
+      const width = 100+(1+(time.max-time.min)/time.step)*size
+      const filename = trail ? 'trails' : rims ? 'native_rings' : rings ? 'rings' : alley ? 'alley' : scene.value
+      showSheet(img,'results/'+collection(select.value)+'/'+filename+'.png',width,24+rows.length*size)
+      img.style.width=width*z+'px'
+      img.style.left=-(100+((Number(time.value)-Number(time.min))/Number(time.step))*size)*z+'px'
+      img.style.top=-(24+rows.indexOf(select.value)*size)*z+'px'
+      continue
+    }
+    const variant = variants.includes(select.value) || recent.includes(select.value) || ['Silk','Glaze',...followups,...extraNames].includes(select.value)
+    const newer = variant || ['Surf','Hybrid'].includes(select.value)
+    const cols = native ? 3 : newer ? 6 : 8
+    const idx = native ? (study ? gridNames(select.value) : nativeNames).indexOf(select.value) : newer ? (select.value === 'Surf' ? 1 : 2) : ['Reveal','Fine','Pixel','Dense','Trace',...common].indexOf(select.value)
+    const folder = study ? collection(select.value) : native ? 'matched' : variant ? select.value.toLowerCase() : newer ? 'hybrid' : 'detail'
+    const height=native ? (study ? gridNames(select.value) : nativeNames).length/3*408 : 216
+    showSheet(img,'results/'+folder+'/'+scene.value+'.png',cols*size,height)
+    img.style.width=cols*size*z+'px'
+    img.style.left=-(idx%cols)*size*z+'px'
+    img.style.top=-(24+Math.floor(idx/cols)*(size+24))*z+'px'
+  }
+  split()
+}
+function changeScene() {
+  pause()
+  const native = scene.value.startsWith('native')
+  const trail = scene.value==='trail'
+  const rings = isRings()
+  const rims = scene.value==='rims'
+  const alley = isAlley()
+  byId('toggle').hidden=wallView() || glass() || isStudy() || rims
+  if (signView()){
+    time.min='40'
+    time.max='76'
+    time.step='3'
+    time.value='61'
+  } else if (glassTime()){
+    const moving=wallView() || scene.value==='pan'
+    time.min=moving?'73':'19'
+    time.max=moving?'85':'52'
+    time.step=moving?'1':'3'
+    time.value=moving?'79':'34'
+  } else if (rings || trail || alley || rims) {
+    time.min=alley ? '63' : rings ? '73' : rims ? '72' : '16'
+    time.max=alley ? '93' : rings ? '85' : rims ? '79' : '28'
+    time.step=rings || rims ? '1' : '2'
+    time.value=trail ? '22' : '79'
+  }
+  const names = (alley || rings || rims || trail || glassTime()) ? rowNames(scene.value) : isStudy() ? gridNames() : native ? nativeNames : followup ? silkStudy : ['Reveal','Fine','Pixel','Dense','Trace',...common,'Surf','Hybrid',...variants,...recent,'Glaze',...followups,...extraNames]
+  if (glass() && !isStudy()) names.push(...extraNames)
+  for (const select of [left,right]) {
+    const old = select.value
+    select.replaceChildren(...names.map(name=>new Option(name,name)))
+    select.value = [old, ...(select===left?['Veil','Recall','Surf']:['DLSS RR']),names[0]].find(n=>names.includes(n))
+  }
+  byId('info').textContent = '192 × 192 crop from the 512 × 512 stress suite. History starts at frame 0. The reference uses 1,024 spp.'
+  if (trail) byId('info').textContent = '128 × 128 crop inside Mirror Gallery during the camera hold. Step through frames 16–28 in intervals of two. Watch the pale ring emerge from behind the orange ring and check the color left at its old position. History starts at frame 0.'
+  if (rings) byId('info').textContent = '192 × 192 crop from the 512 × 512 sequence. Watch the thin highlights on the moving copper and teal rims. Choose 24 images/s for the original speed.'
+  if (rims) byId('info').textContent = '224 × 224 crop from the native 1920 × 1080 render. Frames 72–79 share the exposure of the frame 79 reference. History starts at 68. Only the still view has a high-sample reference.'
+  if (alley) byId('info').textContent = 'Frames 63–93 of Lantern Alley at 512 × 512 in steps of two. Compare when the blue reflection appears and whether the mortar stays visible as the color changes.'
+  if (signView()) byId('info').textContent='Lantern Alley at 512 × 512. Frames 40–76 in steps of three, with history from frame zero. Inspect the gaps between bright tubes, their intensity and the light left behind as they move.'
+  else if (wallView()) byId('info').textContent='Lantern Alley at 512 × 512. Frames 73–85 follow the shopfronts during the pan. Watch the narrow wooden slats and the light on the paper screens.'
+  else if (glassTime()) byId('info').textContent=scene.value==='pan' ?
+    'Frames 73–85 at 512 × 512. The camera moves past the arch while the colored illumination changes. Look at both sides of the bevel.' :
+    'Frames 19–52 in steps of three at 512 × 512. With the camera still, check how the outline holds as the lighting changes.'
+  render()
+}
+function move(e) {
+  const r=box.getBoundingClientRect()
+  bar.value=Math.round(1000*(e.clientX-r.left)/r.width)
+  split()
+}
+scene.onchange=changeScene
+zoom.onchange=left.onchange=right.onchange=render
+bar.oninput=split
+time.oninput=()=>{pause();render()}
+byId('swap').onclick=()=>{const tmp=left.value; left.value=right.value; right.value=tmp; render()}
+box.onpointerdown=e=>{box.setPointerCapture(e.pointerId); move(e)}
+box.onpointermove=e=>{if(box.hasPointerCapture(e.pointerId)) move(e)}
+function setCollection(next) {
+  followup=next
+  const switcher=byId('toggle')
+  switcher.setAttribute('aria-pressed',String(followup))
+  switcher.textContent=followup ? 'Back to Veil study' : 'Compare Veil and Silk'
+  for (const opt of scene.options) if(opt.value.startsWith('native')) opt.disabled=followup
+  if (followup && scene.value.startsWith('native')) scene.value=scene.value.replace('native','study')
+  changeScene()
+}
+byId('toggle').onclick=()=>{
+  setCollection(!followup)
+  left.value='Veil'
+  right.value=followup ? 'Silk' : 'DLSS RR'
+  render()
+}
+function openComparison() {
+  const [view, first, second] = window.location.hash.slice(1).split('/')
+  function choose(select, text) {
+    const option = Array.from(select.options).find(o=>o.value.toLowerCase().replaceAll(' ','-')===text)
+    if (option) select.value=option.value
+  }
+  choose(scene,view)
+  setCollection(!glass() && (first==='silk'||second==='silk') && ![first,second].includes('glaze'))
+  choose(left,first)
+  choose(right,second)
+  render()
+}
+window.onhashchange=openComparison
+openComparison()
+</script>
+</html>

@@ -1,0 +1,39 @@
+{
+  "locations": {
+    "right": [
+      320,
+      192
+    ],
+    "left": [
+      0,
+      200
+    ]
+  },
+  "names": [
+    "reference",
+    "RR",
+    "ReLAX",
+    "veil",
+    "ochre",
+    "fresco",
+    "atrium",
+    "sieve",
+    "kiln"
+  ],
+  "frames": [
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85
+  ],
+  "exposure": 4.593684688964429
+}

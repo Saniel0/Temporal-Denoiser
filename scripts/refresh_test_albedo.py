@@ -71,7 +71,11 @@ def refresh(path):
         guide = archive["albedo"]
         ids = archive["instance_id"]
         frames, h, w = ids.shape
-        scene, update, roughness, _ = build_scenario(path.stem, w, h, frames)
+        sidecar = path.with_suffix(".json")
+        meta = json.loads(sidecar.read_text()) if sidecar.exists() else {}
+        scene, update, roughness, _ = build_scenario(
+            path.stem, w, h, frames, motion_version=meta.get("motion_version", 1)
+        )
         renderer = SequenceRenderer(scene, w, h, roughness)
         excluded = identify_materials(renderer, update, frames, ids, archive["depth"], archive["normal"], guide)
     if not excluded:
