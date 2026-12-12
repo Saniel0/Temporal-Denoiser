@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1360" height="685" viewBox="0 0 1360 685" role="img" aria-labelledby="title detail">
-<title id="title">Rill and DLSS Ray Reconstruction at native 1080p</title>
-<desc id="detail">RTX 3090 at 1 spp. Larger of two scene medians. Glint 3.93 ms, Lattice 5.07 ms, Gauze 8.87 ms, Wick 8.88 ms, DLSS RR 9.74 ms, Atrium 12.03 ms, Fresco 25.88 ms. Rill uses TensorRT FP16. DLSS RR uses NVIDIA NGX at native resolution. Timed separately.</desc>
+<title id="title">Rill and DLSS 4.5 Ray Reconstruction at native 1080p</title>
+<desc id="detail">RTX 3090 at 1 spp. Larger of two scene medians. Glint 3.93 ms, Lattice 5.07 ms, Gauze 8.87 ms, Wick 8.88 ms, DLSS 4.5 RR 9.74 ms, Atrium 12.03 ms, Fresco 25.88 ms. Rill uses TensorRT FP16. DLSS 4.5 RR uses NVIDIA NGX at native resolution. Timed separately.</desc>
   <rect x="0" y="0" width="1360" height="685" rx="22" fill="#0c1929" opacity="1"/>
 <g font-family="DejaVu Sans, Helvetica, Arial, sans-serif">
-  <text x="34" y="54" font-size="32" text-anchor="start" font-weight="700" fill="#f2f7ff">Rill and DLSS Ray Reconstruction</text>
+  <text x="34" y="54" font-size="32" text-anchor="start" font-weight="700" fill="#f2f7ff">Rill and DLSS 4.5 Ray Reconstruction</text>
   <text x="1326" y="52" font-size="23" text-anchor="end" font-weight="600" fill="#b5cbe4">RTX 3090   /   Native 1080p   /   1 spp</text>
   <text x="34" y="97" font-size="22" text-anchor="start" font-weight="500" fill="#b5cbe4">GPU time per frame</text>
   <text x="1326" y="97" font-size="22" text-anchor="end" font-weight="500" fill="#b5cbe4">Rill context maps · width and height relative to input</text>
@@ -86,7 +86,7 @@
 </g>
 <g>
   <rect x="16" y="408" width="1328" height="54" rx="9" fill="#ffcd83" opacity="0.095"/>
-  <text x="34" y="443" font-size="23" text-anchor="start" font-weight="700" fill="#ffcd83">DLSS RR</text>
+  <text x="34" y="443" font-size="17" text-anchor="start" font-weight="700" fill="#ffcd83">DLSS 4.5 RR</text>
   <rect x="173" y="426" width="146.104" height="18" rx="5" fill="#ffcd83" opacity="1"/>
   <text x="698" y="443" font-size="23" text-anchor="end" font-weight="700" fill="#ffcd83">9.74 ms</text>
   <text x="1030" y="443" font-size="22" text-anchor="middle" font-weight="500" fill="#ffcd83">NVIDIA NGX   /   Native DLAA mode</text>

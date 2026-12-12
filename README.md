@@ -170,13 +170,15 @@ Validation used two noise draws on each of 22 fixed clips at 1 and 4 spp. The se
 
 ## Rill
 
-**Glint took 3.93 ms per frame and DLSS 4.5 Ray Reconstruction took 9.74 ms** at native 1080p and 1 spp on the RTX 3090. At 60 fps, denoising alone would use **24% of the 16.67 ms frame budget with Glint** and **58% with RR**. These figures use each model’s slower scene median.
+We compared Rill with **NVIDIA NRD ReLAX** and **[DLSS 4.5 Ray Reconstruction (RR)](rill/docs/rr_study.md#version-used-in-the-comparison-videos)** at 1 spp.
 
-[![Kinetic Mirror Gallery at one sample per pixel. DaND, Rill Glint and DLSS 4.5 RR side by side.](docs/media/mirror.webp)](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/rings.mp4)
+**Glint took 3.93 ms per frame and RR took 9.74 ms** at native 1080p on the RTX 3090. At 60 fps, denoising alone would use **24% of the 16.67 ms frame budget with Glint** and **58% with RR**. These figures use each model’s slower scene median.
 
-*Mirror Gallery · 1 spp.* Follow the gold ring where it crosses the turquoise ring, then look at the reflected arc. Glint recovers the reflection, but the moving outlines shimmer more than they do with RR.
+[![Kinetic Mirror Gallery at one sample per pixel. NRD ReLAX, Rill Glint and DLSS 4.5 Ray Reconstruction side by side.](docs/media/mirror.webp)](docs/media/mirror.webp)
 
-**RR keeps more moving edges intact.** In the [512 × 512 ring test](rill/docs/edges.md), RR lost **3.4%** of sampled edges, compared with **14.4%** for Glint and **13.2%** for Lattice. For the surviving edges, frame-to-frame position error changed by 0.239 pixels with RR, 0.356 with Glint and 0.369 with Lattice. Lattice recovers more contrast than Glint at **5.07 ms**, with slightly more jitter.
+*Mirror Gallery · 1 spp.* Follow the gold ring where it crosses the turquoise ring, then look at the reflected arc. Glint recovers the reflection, but the moving outlines shimmer more than they do with ReLAX or RR.
+
+**RR keeps more moving edges intact.** In the [512 × 512 ring test](rill/docs/edges.md), RR lost **3.4%** of sampled edges, compared with **11.5%** for ReLAX, **14.4%** for Glint and **13.2%** for Lattice. For the surviving edges, frame-to-frame position error changed by 0.239 pixels with RR, 0.298 with ReLAX, 0.356 with Glint and 0.369 with Lattice. Lattice recovers more contrast than Glint at **5.07 ms**, with slightly more jitter.
 
 ![RTX 3090 native 1080p GPU time per frame and Rill feature resolutions. Glint takes 3.93 ms, Lattice 5.07 ms, Gauze 8.87 ms, Wick 8.88 ms, DLSS 4.5 RR 9.74 ms, Atrium 12.03 ms and Fresco 25.88 ms.](docs/media/context.svg)
 
@@ -186,7 +188,7 @@ The chart compares [Rill in TensorRT FP16](rill/benchmark.py) with [native RR in
 
 **Watch the full 1-spp comparisons** &nbsp; [Mirror Gallery](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/rings.mp4) · [Lightwell](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/lightwell.mp4) · [Lantern Alley](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/alley.mp4) · [Midnight Medusae](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/medusae.mp4)
 
-Each five-second video shows NRD ReLAX, RR, DaND and the 1,024-spp reference above Glint, Lattice, Wick and Fresco. The panels are 512 × 512 at 24 fps.
+Each five-second video includes NRD ReLAX, DLSS 4.5 Ray Reconstruction and the 1,024-spp reference alongside the model outputs. The panels are 512 × 512 at 24 fps.
 
 ### Which Rill model to choose
 
@@ -195,7 +197,7 @@ Each five-second video shows NRD ReLAX, RR, DaND and the 1,024-spp reference abo
 *Midnight Medusae · native 1080p · frame 79.* Compare the crossing strands on the left of each crop and the light around the pink folds.
 
 - **[Glint](results/weights/rill/glint.pt) · 3.93 ms** is the starting point for interactive use. It learns from the slower Fresco during training. At inference it runs alone, with six channels of history. Fine strands can merge into the background.
-- **[Lattice](results/weights/rill/lattice.pt) · 5.07 ms** is the stronger choice for moving contours and frosted glass. It learns a scalar identifier for each surface and stores five extra statistics. When a history lookup lands between two surfaces, the network can estimate the color belonging to the current one. On the moving rings, Lattice recovered 0.625 of the reference contrast versus 0.525 for Glint and 0.683 for RR.
+- **[Lattice](results/weights/rill/lattice.pt) · 5.07 ms** is the stronger choice for moving contours and frosted glass. It learns a scalar identifier for each surface and stores five extra statistics. When a history lookup lands between two surfaces, the network can estimate the color belonging to the current one. On the moving rings, Lattice recovered 0.625 of the reference contrast versus 0.525 for Glint, 0.683 for RR and 0.899 for ReLAX.
 - **[Gauze](results/weights/rill/gauze.pt) · 8.87 ms** favors quieter walls and gradual lighting changes. **[Wick](results/weights/rill/wick.pt) · 8.88 ms** uses the same network with six additional training sequences of glowing curves. Wick separates more filaments and neon strokes, at the cost of more visible grain nearby.
 
 ### How Rill spends its frame budget

@@ -165,7 +165,7 @@ def main():
         "rings",
         "mirror",
         "trim=start_frame=12:end_frame=108,setpts=PTS-STARTPTS",
-        ("DaND", "glint", "RR"),
+        ("ReLAX", "glint", "RR"),
         48,
     )
 
@@ -174,7 +174,14 @@ def preview(movie, name, window, keys, count):
     graph = [f"[0:v]{window},fps=12,split=3[a][b][c]"]
     for label, key in zip("abc", keys, strict=True):
         row, col = divmod(list(PANEL).index(key), 4)
-        graph.append(f"[{label}]crop=512:556:{512 * col}:{556 * row}[{key}]")
+        crop = f"[{label}]crop=512:556:{512 * col}:{556 * row}"
+        if key == "RR":
+            crop += (
+                ",drawbox=x=0:y=0:w=512:h=44:color=0x101D2E:t=fill,"
+                f"drawtext=fontfile='{FONT}':text='DLSS 4.5 Ray Reconstruction':"
+                "x=16:y=11:fontsize=23:fontcolor=0xF1F6FE"
+            )
+        graph.append(f"{crop}[{key}]")
     graph.append(
         "".join(f"[{key}]" for key in keys)
         + "hstack=inputs=3,scale=1152:-2:flags=lanczos[out]"
