@@ -1,50 +1,20 @@
 # DaND
 
-**DaND stabilizes path-traced HDR animation at just 1 spp.** Built on Intel’s spatial denoiser, Open Image Denoise (OIDN), DaND was trained at **1–12 samples per pixel**.
+**DaND is a cross-platform temporal denoiser for path tracing. It competes with state-of-the-art methods at just one sample per pixel (1 spp).**
 
-[![15-second comparison at one sample per pixel. NPPD-Small, OptiX Temporal, DaND and DLSS Ray Reconstruction on Mirror Gallery, Lightwell and Moving Hair.](docs/media/comparison.webp)](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand.mp4)
+<a href="https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand-comparison.mp4">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/dand-comparison.webp">
+    <source type="image/avif" srcset="docs/media/dand-comparison.avif">
+    <img src="docs/media/dand-comparison.webp" width="100%" alt="Scenes 13–16 at 1 spp above and 4 spp below. NPPD-Small, OptiX Temporal, DaND, DLSS 4.5 Ray Reconstruction and the 1,024-spp reference.">
+  </picture>
+</a>
 
-[▶ Full-resolution video · 15 s](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand.mp4)
+**[▶ Watch all four scenes · 20 s · 24 fps](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand-comparison.mp4)** &nbsp; · &nbsp; 1 spp above, 4 spp below
 
-DaND beat NPPD-Small on quiet-region stability in **14 of 16 scenes** at both 1 and 4 spp, with **72% fewer parameters**.
+DaND builds on Intel’s spatial denoiser, Open Image Denoise (OIDN), and learns to reuse light from earlier frames. We trained it at **1–12 spp** and tested it on CPU, NVIDIA CUDA and Apple Silicon.
 
-## Stability and changing light
-
-### 1 spp
-
-![Kinetic Mirror Gallery at 1 spp. NPPD-Small, OptiX Temporal, DaND, DLSS RR and the 1,024-spp reference.](docs/media/gallery.webp)
-
-![Chromatic Lightwell at 1 spp. NPPD-Small, OptiX Temporal, DaND, DLSS RR and the 1,024-spp reference.](docs/media/relight.webp)
-
-![Lantern Alley at 1 spp. NPPD-Small, OptiX Temporal, DaND, DLSS RR and the 1,024-spp reference.](docs/media/lantern.webp)
-
-![Midnight Medusae at 1 spp. NPPD-Small, OptiX Temporal, DaND, DLSS RR and the 1,024-spp reference.](docs/media/medusae.webp)
-
-![Volumetric Fog and God Rays at 1 spp. NPPD-Small, OptiX Temporal, DaND, DLSS RR and the 1,024-spp reference.](docs/media/fog.webp)
-
-<details>
-<summary><strong>4 spp</strong></summary>
-
-![Kinetic Mirror Gallery at 4 spp. NPPD-Small, OptiX Temporal, DaND, DLSS RR and the 1,024-spp reference.](docs/media/gallery4.webp)
-
-![Chromatic Lightwell at 4 spp. NPPD-Small, OptiX Temporal, DaND, DLSS RR and the 1,024-spp reference.](docs/media/relight4.webp)
-
-![Lantern Alley at 4 spp. NPPD-Small, OptiX Temporal, DaND, DLSS RR and the 1,024-spp reference.](docs/media/lantern4.webp)
-
-![Midnight Medusae at 4 spp. NPPD-Small, OptiX Temporal, DaND, DLSS RR and the 1,024-spp reference.](docs/media/medusae4.webp)
-
-![Volumetric Fog and God Rays at 4 spp. NPPD-Small, OptiX Temporal, DaND, DLSS RR and the 1,024-spp reference.](docs/media/fog4.webp)
-
-</details>
-
-| Method | Quiet error ↓<br>1 spp | Lightwell error ↓<br>1 spp | Delay<br>1 spp | Quiet error ↓<br>4 spp | Lightwell error ↓<br>4 spp | Delay<br>4 spp |
-|---|---:|---:|---:|---:|---:|---:|
-| NPPD-Small | 2.394 | 5.41 | 1 frame | 1.779 | 4.10 | 1 frame |
-| OptiX Temporal | 1.931 | 8.23 | 4 frames | 1.690 | 7.85 | 4 frames |
-| **DaND** | **1.981** | **6.63** | **3 frames** | **1.642** | **5.45** | **3 frames** |
-| DLSS RR | 1.584 | 8.83 | 5 frames | 1.490 | 6.78 | 3 frames |
-
-[How we measure stability, lighting changes and delay](docs/metrics/README.md)
+DaND beat NPPD-Small on quiet-region stability in **14 of 16 scenes** at both 1 and 4 spp, with **72% fewer parameters**. DLSS 4.5 Ray Reconstruction was steadier overall, while DaND followed the changing light in Lightwell more closely. [Results and metrics](docs/metrics/README.md)
 
 ## From OIDN-High to DaND
 
@@ -52,27 +22,55 @@ DaND beat NPPD-Small on quiet-region stability in **14 of 16 scenes** at both 1 
 
 ![Frame 33. The noisy input, OIDN-High and DaND show the same columns and backlit fog.](docs/media/oidn.png)
 
-**The same shot in motion**
+**[▶ The same shot in motion · 5 s · 24 fps](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/oidn.mp4)**
 
-![Five seconds of Fog and God Rays at 1 spp, with the same input, OIDN-High and DaND side by side.](docs/media/oidn.webp)
+<a href="https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/oidn.mp4">
+  <picture>
+    <source type="image/avif" srcset="docs/media/oidn.avif">
+    <img src="docs/media/oidn.webp" width="100%" alt="Fog and God Rays at 1 spp. OIDN-High and DaND side by side.">
+  </picture>
+</a>
 
 OIDN-High cleans up a single frame remarkably well. It processes each frame independently, so the remaining noise shifts across the fog and creates visible flicker. DaND reduced quiet-region error by **31% in this shot** and **48% across all 16 scenes** at 1 spp.
 
-## DaND in motion
+## DaND-fast
 
-### Midnight Medusae
+**DaND-fast is the real-time variant of DaND.** It ran faster than DLSS 4.5 Ray Reconstruction in both 1080p test scenes, using **20–22% less GPU time** on the RTX 3090 at 1 spp.
 
-![Midnight Medusae at 1 spp. NPPD-Small, OptiX Temporal, DaND and DLSS RR on the same frames.](docs/media/dand.webp)
+| Median GPU time at 1 spp | DaND-fast · TensorRT FP16 | DLSS 4.5 RR · NGX |
+|---|---:|---:|
+| Kinetic Mirror Gallery | **7.45 ms** | 9.32 ms |
+| Chromatic Lightwell | **7.62 ms** | 9.74 ms |
 
-*1 spp.* Follow the pink folds and the thin strands below the large bell. On this shot DaND showed **21% less variation in quiet regions** than either NPPD-Small or OptiX. RR was slightly steadier and kept the finest strands more distinct.
+The [matched test](temporal_denoiser/runs/fast02/native_comparison.md#gpu-inference-times) measures denoising on identical GPU-resident frames, excluding rendering and transfers.
 
-### Moving hair at 1 spp
+[![DaND, DaND-fast and the 1,024-spp reference.](docs/media/fast.webp)](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/fast.mp4)
 
-[![Moving Hair frame 70. NPPD-Small, OptiX Temporal, DaND and DLSS RR show the same highlights around the parting.](docs/media/hair.png)](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand.mp4)
+**[▶ Watch at 24 fps · 10 seconds](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/fast.mp4)**
 
-*Frame 70 · matched 352 × 324 crops. Moving Hair starts at 0:10 in the [comparison video](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand.mp4).*
+<details>
+<summary>How DaND-fast works, training and comparison with full DaND</summary>
 
-DaND smooths the bright flecks near the parting, though it also softens some individual hairs. Across this shot, [quiet-region change error](rill/docs/playback.md) was **1.70** for DaND, **1.96** for NPPD-Small and **1.90** for OptiX. RR was the most stable at **1.36**. Lower is better.
+Full DaND had lower quiet-region error in [12 of 16 scenes at 1 spp and 13 at 4 spp](rill/docs/playback.md#where-dand-fast-loses-detail).
+
+**Where the speedup comes from.** DaND-fast keeps the 3.85-million-parameter spatial U-Net but runs it at **640 × 360** for a 1920 × 1080 frame. That is one ninth of the input pixels. It still stores two full-resolution RGB histories. A smaller [reconstruction network](temporal_denoiser/model/fast_temporal.py) uses a local 3 × 3 estimate, material contrast and a learned history gate to restore detail. Fine features that disappear during averaging can be difficult to recover.
+
+**How it learned.** The [student](temporal_denoiser/runs/fast02/README.md#training-and-temporal-stability) trained on paired 1–4 spp clips with the [phase-two loss](#how-dand-was-trained). On one draw, it also learned to match the frozen DaND model’s log RGB and spatial gradients. Validation selected update 792 of 1,056. The student’s error tracking eight-frame changes was **73.4% higher** than the teacher’s on validation, even though its two noise draws agreed slightly better.
+
+| RTX 3090 at 1080p, 4 spp | Parameters | TensorRT FP16 median | p95 | Eager median |
+|---|---:|---:|---:|---:|
+| DaND | 4,299,902 | 46.31 ms | 49.36 ms | 109.79 ms |
+| [DaND-fast](temporal_denoiser/runs/fast02/fp16.pt) | 3,857,777 | 7.84 ms | 8.19 ms | 17.11 ms |
+
+In optimized FP16 PyTorch, [DaND took 80.36 ms](temporal_denoiser/runs/fp16_speed01/README.md) at 1080p and 4 spp. [NPPD-Small took 148.87–149.69 ms](temporal_denoiser/runs/fast02/native_comparison.md#gpu-inference-times) in mixed-precision PyTorch. The two runs used different frame windows. DaND has 4.30 million parameters compared with [15.6 million for NPPD-Small](docs/03_dataset_and_benchmark_design.md).
+
+The [interleaved timing run](temporal_denoiser/runs/fast02/README.md#native-1920--1080-latency) used 96 measured frames per model from one native clip at a 250 W limit. DaND's eager figure comes from the earlier run.
+
+In a [separate 1-spp run](temporal_denoiser/runs/fast02/README.md#one-sample-per-pixel) on two 12-frame windows, DaND took 41.89–43.77 ms and DaND-fast took 7.11–7.33 ms. The matched RR comparison above used different frame windows.
+
+On the [historical six-scene evaluation](temporal_denoiser/runs/fast02/quality.csv), mean HDR-FLIP across 1 and 4 spp rose from 0.13665 to 0.14107 with the faster model. The average hides a reversal. At 1 spp the student scored 2.4% lower, while at 4 spp it scored 10.4% higher. Lower HDR-FLIP is better. These scores predate the test-scene corrections described below.
+
+</details>
 
 ## DaND architecture
 
@@ -87,6 +85,8 @@ DaND remembers **two images**. Accumulated radiance gives the network more ray s
 **DaND fine-tunes the pretrained OIDN weights in both phases.** The spatial U-Net learns to clean up accumulated radiance while the temporal branch learns what to keep from earlier frames. To preserve OIDN’s spatial detail, we set its learning rate to **1/50 of the temporal rate** during [initial training](temporal_denoiser/scripts/train_stage4.py) and **1/25** during [paired fine-tuning](temporal_denoiser/scripts/train_full_temporal.py).
 
 ### What the renderer supplies
+
+**HDR means high dynamic range.** The renderer stores RGB values proportional to light. If a white wall has a value of 1 in one channel, a reflection ten times as bright can have a value of 10 in that channel. DaND denoises these values before any display transform, so you can still adjust exposure afterward. The comparison videos apply tone mapping after denoising to fit the result on a standard display.
 
 **DaND only needs the final averaged HDR image and five guides.** At 4 spp, NPPD's [sample encoder](src/baselines/nppd_wrapper.py) reads all four ray colors separately. DaND reads their average, the same Combined pass a renderer can already export. The input layout stays fixed from 1 to 12 spp. No sample count, individual ray paths, reference image or previous clean frame is required from the renderer.
 
@@ -168,50 +168,17 @@ Validation used two noise draws on each of 22 fixed clips at 1 and 4 spp. The se
 
 </details>
 
-### DaND-fast and measured latency
-
-**DaND-fast cuts the median from 46.31 ms to 7.84 ms** at 1080p on the [250 W RTX 3090](#benchmark-system). The tradeoff is easiest to see on soft materials and thin moving edges.
-
-[![DaND, DaND-fast and the 1,024-spp reference. Translucent objects at 1 spp, then thin bars against a checkerboard at 4 spp.](docs/media/fast.webp)](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/fast.mp4)
-
-**[▶ Watch at 24 fps · 10 seconds](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/fast.mp4)** &nbsp; · &nbsp; DaND on the left, DaND-fast in the middle, reference on the right.
-
-- **0:00 · Subsurface scattering · 1 spp.** Look for bright speckles on the colored spheres and the softer wing outline in DaND-fast. Its quiet-region change error was **28% higher** than DaND’s.
-- **0:05 · Thin geometry · 4 spp.** Follow the vertical bars against the checkerboard. DaND-fast blurs their edges and the checks behind them. Its quiet-region change error was **24% higher**.
-
-These shots highlight failure cases. Across the [16-scene suite](rill/results/playback_metrics.csv), DaND had lower quiet-region error in **12 of 16 scenes at 1 spp** and **13 at 4 spp**. Use DaND-fast when the frame budget is tight and these artifacts are tolerable.
-
-**Where the speedup comes from.** DaND-fast keeps the 3.85-million-parameter spatial U-Net but runs it at **640 × 360** for a 1920 × 1080 frame. That is one ninth of the input pixels. It still stores two full-resolution RGB histories. A smaller [reconstruction network](temporal_denoiser/model/fast_temporal.py) uses a local 3 × 3 estimate, material contrast and a learned history gate to restore detail. Fine features that disappear during averaging can be difficult to recover.
-
-**How it learned.** The [student](temporal_denoiser/runs/fast02/README.md#training-and-temporal-stability) trained on paired 1–4 spp clips with the phase-two loss above. On one draw, it also learned to match the frozen DaND model’s log RGB and spatial gradients. Validation selected update 792 of 1,056. The student’s error tracking eight-frame changes was **73.4% higher** than the teacher’s on validation, even though its two noise draws agreed slightly better.
-
-| RTX 3090 at 1080p, 4 spp | Parameters | TensorRT FP16 median | p95 | Eager median |
-|---|---:|---:|---:|---:|
-| DaND | 4,299,902 | 46.31 ms | 49.36 ms | 109.79 ms |
-| [DaND-fast](temporal_denoiser/runs/fast02/fp16.pt) | 3,857,777 | 7.84 ms | 8.19 ms | 17.11 ms |
-
-In optimized FP16 PyTorch, [DaND took 80.36 ms](temporal_denoiser/runs/fp16_speed01/README.md) at 1080p and 4 spp. [NPPD-Small took 148.87–152.74 ms](temporal_denoiser/runs/fast02/native_comparison.md#gpu-inference-times) in mixed-precision PyTorch. The two runs used different frame windows. DaND has 4.30 million parameters compared with [15.6 million for NPPD-Small](docs/03_dataset_and_benchmark_design.md).
-
-The [interleaved timing run](temporal_denoiser/runs/fast02/README.md#native-1920--1080-latency) used 96 measured frames per model from one native clip at a 250 W limit. DaND's eager figure comes from the earlier run. In a separate [matched 1-spp comparison](temporal_denoiser/runs/fast02/native_comparison.md#gpu-inference-times), DaND-fast took 7.45–7.62 ms median and native DLSS RR took 9.32–9.74 ms on Mirror Gallery and Lightwell.
-
-<details>
-<summary>DaND-fast quality across the earlier six-scene benchmark</summary>
-
-On the [historical six-scene evaluation](temporal_denoiser/runs/fast02/quality.csv), mean HDR-FLIP across 1 and 4 spp rose from 0.13665 to 0.14107 with the faster model. The average hides a reversal. At 1 spp the student scored 2.4% lower, while at 4 spp it scored 10.4% higher. Lower HDR-FLIP is better. These scores predate the test-scene corrections described below.
-
-</details>
-
 ## Rill
 
-**Glint took 3.93 ms per frame and DLSS Ray Reconstruction took 9.74 ms** at native 1080p and 1 spp on the RTX 3090. At 60 fps, denoising alone would use **24% of the 16.67 ms frame budget with Glint** and **58% with RR**. These figures use each model’s slower scene median.
+**Glint took 3.93 ms per frame and DLSS 4.5 Ray Reconstruction took 9.74 ms** at native 1080p and 1 spp on the RTX 3090. At 60 fps, denoising alone would use **24% of the 16.67 ms frame budget with Glint** and **58% with RR**. These figures use each model’s slower scene median.
 
-[![Kinetic Mirror Gallery at one sample per pixel. DaND, Rill Glint and DLSS RR side by side.](docs/media/mirror.webp)](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/rings.mp4)
+[![Kinetic Mirror Gallery at one sample per pixel. DaND, Rill Glint and DLSS 4.5 RR side by side.](docs/media/mirror.webp)](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/rings.mp4)
 
 *Mirror Gallery · 1 spp.* Follow the gold ring where it crosses the turquoise ring, then look at the reflected arc. Glint recovers the reflection, but the moving outlines shimmer more than they do with RR.
 
 **RR keeps more moving edges intact.** In the [512 × 512 ring test](rill/docs/edges.md), RR lost **3.4%** of sampled edges, compared with **14.4%** for Glint and **13.2%** for Lattice. For the surviving edges, frame-to-frame position error changed by 0.239 pixels with RR, 0.356 with Glint and 0.369 with Lattice. Lattice recovers more contrast than Glint at **5.07 ms**, with slightly more jitter.
 
-![RTX 3090 native 1080p GPU time per frame and Rill feature resolutions. Glint takes 3.93 ms, Lattice 5.07 ms, Gauze 8.87 ms, Wick 8.88 ms, DLSS RR 9.74 ms, Atrium 12.03 ms and Fresco 25.88 ms.](docs/media/context.svg)
+![RTX 3090 native 1080p GPU time per frame and Rill feature resolutions. Glint takes 3.93 ms, Lattice 5.07 ms, Gauze 8.87 ms, Wick 8.88 ms, DLSS 4.5 RR 9.74 ms, Atrium 12.03 ms and Fresco 25.88 ms.](docs/media/context.svg)
 
 **Where the speed advantage narrows.** Wick takes just **0.86 ms less than RR** and still misses some fine strands. Atrium and Fresco both cost more than RR. Glint and Lattice offer the largest time savings among the six finalists, though neither reaches the original 3 ms target.
 
@@ -242,7 +209,7 @@ Glint devotes **172,232 of its 176,899 parameters** to the context encoder and d
 Glint and Lattice start the context encoder with stride three. Gauze and Wick keep its outer layers at full resolution and reduce their width from Atrium's 32 channels to 16. **Fresco** uses dilated convolutions at full resolution throughout. It has exactly as many parameters as Glint and takes **6.6 times as long**. Fresco serves as a teacher during training.
 
 <details>
-<summary><strong>Rill and DLSS RR · native 1080p timings and model sizes</strong></summary>
+<summary><strong>Rill and DLSS 4.5 RR · native 1080p timings and model sizes</strong></summary>
 
 | Model and measurement | Parameters | History channels | GPU median | GPU p95 | Eager FP16 median |
 |---|---:|---:|---:|---:|---:|
@@ -250,7 +217,7 @@ Glint and Lattice start the context encoder with stride three. Gauze and Wick ke
 | [Lattice](rill/results/lattice/deployment.json) | 176,907 | 11 | 5.07 ms | 5.11 ms | 10.31 ms |
 | [Gauze](rill/results/gauze/deployment.json) | 145,043 | 6 | 8.87 ms | 9.01 ms | 18.73 ms |
 | [Wick](rill/results/wick/deployment.json) | 145,043 | 6 | 8.88 ms | 9.03 ms | 18.77 ms |
-| [DLSS RR](temporal_denoiser/runs/fast02/native_baselines.csv) | — | — | **9.74 ms** | **9.79 ms** | — |
+| [DLSS 4.5 RR](temporal_denoiser/runs/fast02/native_baselines.csv) | — | — | **9.74 ms** | **9.79 ms** | — |
 | [Atrium](rill/results/atrium/deployment.json) | 176,899 | 6 | 12.03 ms | 12.24 ms | 24.23 ms |
 | [Fresco](rill/results/fresco/deployment.json) | 176,899 | 6 | 25.88 ms | 26.86 ms | 58.86 ms |
 
@@ -260,7 +227,7 @@ Timing columns use the higher of the two scene values for each statistic. The RT
 |---|---:|---:|
 | [Glint](rill/results/glint/deployment.json) | 3.91 ms | 3.93 ms |
 | [Lattice](rill/results/lattice/deployment.json) | 5.01 ms | 5.07 ms |
-| [DLSS RR](temporal_denoiser/runs/fast02/native_comparison.md#gpu-inference-times) | 9.32 ms | 9.74 ms |
+| [DLSS 4.5 RR](temporal_denoiser/runs/fast02/native_comparison.md#gpu-inference-times) | 9.32 ms | 9.74 ms |
 
 The [Rill benchmark](rill/benchmark.py) measures 40 passes of 12 frames per scene after warm-up, giving 480 samples. The [RR benchmark](temporal_denoiser/runs/fast02/native_baselines.py) measures two 16-frame windows three times each. It omits the first four frames of each pass, leaving 72 samples per scene. The RR records use the original scene numbers 15 and 16 for Mirror Gallery and Lightwell. The current suite numbers them 13 and 14. These measurements apply to this GPU and configuration.
 
@@ -275,7 +242,7 @@ How much of a moving edge survives, and how much does its position vary? A model
 
 | Method | Central contrast ↑ | Lost edges ↓ | Wander in pixels ↓ | Native glass detail ↑ | Native strand and lace detail ↑ |
 |---|---:|---:|---:|---:|---:|
-| DLSS RR | 0.683 | 3.4% | 0.239 | 0.850 | 0.687 |
+| DLSS 4.5 RR | 0.683 | 3.4% | 0.239 | 0.850 | 0.687 |
 | NRD ReLAX | 0.899 | 11.5% | 0.298 | 0.854 | 0.727 |
 | Glint | 0.525 | 14.4% | 0.356 | 0.609 | 0.299 |
 | Lattice | 0.625 | 13.2% | 0.369 | 0.649 | 0.337 |
@@ -301,6 +268,7 @@ We measured DaND, DaND-fast, Rill and the native baselines on the same machine. 
 | Tensor Cores | [`gpu_unlock`](https://github.com/Zagitta/gpu-unlock) 2.0.0 active for mixed-precision operations with FP32 accumulation |
 | RAM | 128 GiB, four 32 GiB Samsung DDR4-2400 DIMMs running at 2,133 MT/s |
 | OS | Arch Linux x86-64, kernel `7.3.7-arch1-1`, NVIDIA driver `620.85.02` |
+| [DLSS 4.5 Ray Reconstruction](rill/docs/rr_study.md#version-used-in-the-comparison-videos) | Native resolution, DLAA mode, NGX default matching preset F (RR2), Linux DLSSD build `310.9.0` |
 | Compute software | CUDA Toolkit 13.5.1, PyTorch `2.15.0+cu132` (CUDA 13.2), TensorRT `10.16.1.11` |
 
 The unlock affects Tensor Core throughput when FP16, BF16 or TF32 products accumulate in FP32. Its effect on frame time depends on the kernels each backend uses. We have no stock-card timing for these runs. The models run without the modification.

@@ -2,6 +2,12 @@
 
 [Launch records](../results/rr_stages/launches.json) · [Profiler](../studies/rr_launches.py) · [One-frame perturbations](../results/rr_stages/edges.csv) · [Earlier tests of presets and lighting](research.md) · [Medium-scale contrast](contrast.md)
 
+## Version used in the comparison videos
+
+The gallery labels the NVIDIA baseline **DLSS 4.5 Ray Reconstruction**. NVIDIA identifies [DLSS 4.5 RR](https://www.nvidia.com/en-us/geforce/news/gamescom-2026-dlss-4-5-ray-reconstruction-release-announcements-trailers/) as its second-generation transformer. The [NGX header used in this project](https://github.com/NVIDIA/DLSS/blob/9981c6350dc58c0ce21f024fd65e31e851c31689/include/nvsdk_ngx_defs_dlssd.h#L44) identifies preset F as the default RR2 model. The release name and the installed Linux library build number describe different things.
+
+The [adapter](../../src/baselines/dlss_rr_native.cpp) requests native-resolution DLAA and leaves the preset at the NGX default. The [recorded probe](../results/rr_stages/launches.json) produced identical output SHA-256 hashes for the default and preset F at both 512 × 512 and 1920 × 1080. The installed `libnvidia-ngx-builtin-dlssd.so.310.9.0` on driver `620.85.02` matched the probe’s library hash when the videos were prepared. This identifies the path on the capture machine. A newer driver may select a different default.
+
 ## Direct measurements on the RTX 3090
 
 I inspected the active Linux driver library, its exported NGX interfaces and its embedded CUDA kernel names. A list of names alone includes kernels that might never run. I then traced four actual frames for each DLAA hint with torch.profiler and CUPTI using the project's NGX adapter. The library was libnvidia-ngx-builtin-dlssd.so.310.9.0, SHA-256 c220c87263770cd732e4f391d70d37e9a7a3d51de4ed6ee940dafa79cfa5a559. The four 512 × 512 inputs are frames 0–3 of Lightwell. For the 1920 × 1080 scheduling check I tiled their input arrays. The latter is a shape probe. No quality or latency figure comes from the tiled images.

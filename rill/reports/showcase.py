@@ -15,7 +15,7 @@ MEDIA = Path("docs/media")
 SHOTS = {13: "rings", 14: "lightwell", 15: "alley", 16: "medusae"}
 PANEL = {
     "ReLAX": "NRD ReLAX",
-    "RR": "DLSS RR",
+    "RR": "DLSS 4.5 RR",
     "DaND": "DaND",
     "reference": "1024 spp reference",
     "glint": "Rill / Glint",

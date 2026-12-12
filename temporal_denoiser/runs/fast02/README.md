@@ -17,6 +17,56 @@ The 250 W RTX 3090 processed the same 12 native scene 16 frames at 4 spp. One wa
 
 After retiring the other students, a repeat on the same 12-frame clip measured fast02 alone for 48 frames per backend. TensorRT took 6.86 ms median and 6.90 ms p95. Eager PyTorch took 16.69 ms median. Their mean absolute log-RGB difference was 0.000382 and their mean absolute difference in frame-to-frame log-RGB change was 0.000414. The table above uses the separate interleaved model comparison. [Repeat measurements](native_parity_repeat.csv) · [Verification script](native_parity.py)
 
+### One sample per pixel
+
+On 12 December 2026 we measured the two released models directly at 1 spp on the [250 W RTX 3090](../../../README.md#benchmark-system). Each number below is a CUDA event time for one full 1920 × 1080 denoising step with resident inputs, including packing and the history update. Rendering, transfers and presentation are separate.
+
+| Scene | DaND median | DaND p95 | DaND-fast median | DaND-fast p95 |
+|---|---:|---:|---:|---:|
+| 13 · Kinetic Mirror Gallery | 41.89 ms | 48.04 ms | 7.11 ms | 7.60 ms |
+| 14 · Chromatic Lightwell | 43.77 ms | 50.74 ms | 7.33 ms | 7.82 ms |
+
+Full DaND exceeded the 33.33 ms frame budget for 30 fps in all 96 measurements. DaND-fast stayed below 16.67 ms for all 96, leaving some time for the rest of the renderer at 60 fps. These short clips give a latency check. They cannot establish an end-to-end frame rate. The four-engine 4-spp run above used a different mix of engines and frames, so the timing difference between runs cannot be attributed to sample count.
+
+[Individual measurements](dand_1spp.csv) use `folded-1080` for DaND and `fast02` for DaND-fast. The [native clip generator](../hybrid2ms01/native_clip.py) rendered poses 48–59. We selected the first independent ray and packed it with the five guides as contiguous FP32. The [timing harness](../fp16_speed02/stream_latency.py) ran one warm-up and four measured passes per model per scene. It balanced the engine order and cleared the history at each pass.
+
+<details>
+<summary>Reproduce the 1-spp latency check</summary>
+
+Build the two TensorRT engines first. From the project root on the benchmark machine, use the same Python environment as the 4-spp measurements.
+
+```bash
+python - <<'PY'
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import subprocess
+import sys
+import numpy as np
+from temporal_denoiser.runs.fp16_speed01.native_probe import KEYS
+
+for scene in ("13_kinetic_mirror_gallery", "14_chromatic_lightwell"):
+    with TemporaryDirectory() as work:
+        clip = Path(work) / "clip.npz"
+        data = Path(work) / "one.npy"
+        subprocess.run([sys.executable, "-m", "temporal_denoiser.runs.hybrid2ms01.native_clip",
+                        str(clip), "--scene", scene], check=True)
+        with np.load(clip) as archive:
+            arrays = [archive["samples_4spp"][:, 0]]
+            for key in KEYS[1:]:
+                x = archive[key]
+                arrays.append(x[..., None] if x.ndim == 3 else x)
+            np.save(data, np.concatenate(arrays, axis=-1, dtype="f4"))
+        subprocess.run([sys.executable, "-m", "temporal_denoiser.runs.fp16_speed02.stream_latency",
+                        "--engines", "results/cache/fp16_speed01/folded-1080.plan",
+                        "results/cache/fast02/fast02.plan", "--frames", str(data),
+                        "--output", f"{scene}_1spp.csv"], check=True)
+PY
+```
+
+The published CSV combines the two files with the scene name as the first column.
+
+</details>
+
 ## Held-out test scenes
 
 Each row averages six scenes at both 1 and 4 spp, giving each scene and budget equal weight. The 512 × 512 test sequences contain 120 frames with 1,024-spp references. HDR-FLIP samples every sixteenth frame. Log-RGB error, motion-compensated temporal error and second-order flicker error use the full sequences. Lower values are better. The native timing clip has no high-spp reference. [Per-scene scores](quality.csv) · [Evaluation script](evaluate.py)

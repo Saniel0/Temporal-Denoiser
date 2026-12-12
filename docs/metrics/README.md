@@ -1,8 +1,15 @@
 # Reading the DaND stability scores
 
-[Back to the comparisons](../../README.md#stability-and-changing-light)
+[Back to DaND](../../README.md#dand) · [Watch scenes 13–16 at 1 and 4 spp](../../docs/media/dand-comparison.mp4)
 
 A denoiser should keep a wall steady when the light stays still and change its color when a lamp moves. Holding on to old frames can help with the first task and hurt the second. The table measures both.
+
+| Method | Quiet error ↓<br>1 spp | Lightwell error ↓<br>1 spp | Delay<br>1 spp | Quiet error ↓<br>4 spp | Lightwell error ↓<br>4 spp | Delay<br>4 spp |
+|---|---:|---:|---:|---:|---:|---:|
+| NPPD-Small | 2.394 | 5.41 | 1 frame | 1.779 | 4.10 | 1 frame |
+| OptiX Temporal | 1.931 | 8.23 | 4 frames | 1.690 | 7.85 | 4 frames |
+| **DaND** | **1.981** | **6.63** | **3 frames** | **1.642** | **5.45** | **3 frames** |
+| DLSS 4.5 RR | 1.584 | 8.83 | 5 frames | 1.490 | 6.78 | 3 frames |
 
 | Column | What it tells you | Where we measure it |
 |---|---|---|
@@ -31,8 +38,20 @@ At 1 spp, DaND’s estimated delay was **three frames** and DLSS Ray Reconstruct
 
 ## Scope of the comparison
 
-At both 1 and 4 spp, DLSS RR had the lowest average quiet error. NPPD-Small responded fastest in Lightwell. DaND had lower quiet error than NPPD-Small in 14 of 16 scenes at each sample count. The Lightwell results describe one lighting transition.
+At both 1 and 4 spp, [DLSS 4.5 RR](../../rill/docs/rr_study.md#version-used-in-the-comparison-videos) had the lowest average quiet error. NPPD-Small responded fastest in Lightwell. DaND had lower quiet error than NPPD-Small in 14 of 16 scenes at each sample count. The Lightwell results describe one lighting transition.
 
-We measured the original tone-mapped comparison videos at 24 fps, before resizing them for the README. Compression can affect small differences. The five previews per sample count are a selection from the full suite. NPPD-Small used its nearest published checkpoint, trained at 2 spp, for the single-sample input and its 4-spp checkpoint for the four-sample input.
+We measured the original tone-mapped comparison videos at 24 fps, before resizing them for the README. Compression can affect small differences. The introduction shows four of the 16 scenes. Each five-second shot plays at the original rate, with 1 spp above 4 spp. NPPD-Small used its nearest published checkpoint, trained at 2 spp, for the single-sample input and its 4-spp checkpoint for the four-sample input.
 
 [Detailed protocol and caveats](../../rill/docs/playback.md) · [Per-scene scores](../../rill/results/playback_metrics.csv) · [Measurement code](../../rill/reports/playback_metrics.py)
+
+## Individual clips
+
+Each link opens one five-panel comparison. The first four show the fixed-camera portion at half speed. The fog clips cover the full shot at normal speed.
+
+| Scene | 1 spp | 4 spp |
+|---|---|---|
+| 13 · Kinetic Mirror Gallery | [1 spp](../media/gallery.webp) | [4 spp](../media/gallery4.webp) |
+| 14 · Chromatic Lightwell | [1 spp](../media/relight.webp) | [4 spp](../media/relight4.webp) |
+| 15 · Lantern Alley | [1 spp](../media/lantern.webp) | [4 spp](../media/lantern4.webp) |
+| 16 · Midnight Medusae | [1 spp](../media/medusae.webp) | [4 spp](../media/medusae4.webp) |
+| 10 · Volumetric Fog and God Rays | [1 spp](../media/fog.webp) | [4 spp](../media/fog4.webp) |

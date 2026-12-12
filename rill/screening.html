@@ -45,7 +45,7 @@ footer{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);display
 'use strict'
 const get=id=>document.getElementById(id)
 const scene=get('scene'), layout=get('layout'), left=get('left'), right=get('right'), film=get('film'), canvas=get('image'), ctx=canvas.getContext('2d')
-const disk=location.protocol==='file:', names={ReLAX:'NRD ReLAX', RR:'DLSS RR',reference:'Reference · 1,024 spp',compact792:'Compact 792'}
+const disk=location.protocol==='file:', names={ReLAX:'NRD ReLAX', RR:'DLSS 4.5 RR',reference:'Reference · 1,024 spp',compact792:'Compact 792'}
 const label=k=>names[k]||k.charAt(0).toUpperCase()+k.slice(1)
 let input=null, record=null, version=0, frame=79, pending=0
 function notice(text){get('notice').hidden=!text;get('notice').textContent=text}
