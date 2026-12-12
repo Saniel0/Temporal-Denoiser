@@ -1,0 +1,48 @@
+{
+  "by_family": {
+    "phase4_compact": "phase4_compact_792",
+    "phase4_memory": "phase4_memory_792",
+    "native_spatial": "native_spatial_792",
+    "native_luma": "native_luma_792",
+    "native_history": "native_history_792",
+    "full_native8": "full_native8_528",
+    "full_native_atrous8": "full_native_atrous8_1584",
+    "compact_point": "compact_point_396",
+    "compact_blob10": "compact_blob10_396"
+  },
+  "temporal_selections": [
+    "phase4_compact_792",
+    "phase4_compact_792",
+    "full_native_atrous8_1056"
+  ],
+  "timing": [
+    "phase4_compact_792",
+    "phase4_memory_792",
+    "native_spatial_792",
+    "full_native_atrous8_1584",
+    "compact_point_396",
+    "compact_blob10_396"
+  ],
+  "contenders": [
+    "phase4_compact_792",
+    "compact_point_396",
+    "phase4_memory_792",
+    "full_native_atrous8_1584",
+    "compact_blob10_396"
+  ],
+  "mixed": "phase4_memory_792",
+  "fully_native": "full_native_atrous8_1584",
+  "practical": "compact_point_396",
+  "scores": {
+    "phase4_compact_792": 1.0,
+    "phase4_memory_792": 1.0061060812386118,
+    "native_spatial_792": 1.0634713713651527,
+    "native_luma_792": 1.0446196364118634,
+    "native_history_792": 1.0326763566541324,
+    "full_native8_528": 1.2662285511906792,
+    "full_native_atrous8_1584": 1.1364721270513314,
+    "compact_point_396": 0.990088421385612,
+    "compact_blob10_396": 0.9978949869706711,
+    "full_native_atrous8_1056": 1.1568002714327879
+  }
+}

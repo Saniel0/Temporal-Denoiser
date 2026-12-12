@@ -1,0 +1,10 @@
+{
+  "steps": 528,
+  "clips_per_model": 12672,
+  "batch": 24,
+  "elapsed_s": 494.66387699600455,
+  "model_clips_s": 51.234790286101095,
+  "gpu_pct": 60.332995951417004,
+  "watts": 224.33480769230772,
+  "peak_reserved_gib": 21.6796875
+}

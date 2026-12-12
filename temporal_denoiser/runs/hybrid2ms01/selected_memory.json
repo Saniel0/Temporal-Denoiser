@@ -1,0 +1,28 @@
+{
+  "selected": "phase4_compact_792",
+  "hybrid-alternate": "compact_point_396",
+  "hybrid-native": "full_native_atrous8_1584",
+  "fully_native": "full_native_atrous8_1584",
+  "p95_ms": {
+    "phase4_compact_792": 1.8794583,
+    "phase4_memory_792": 2.099633,
+    "native_spatial_792": 2.09285925,
+    "full_native_atrous8_1584": 8.0989844,
+    "compact_point_396": 3.0300403,
+    "compact_blob10_396": 4.9640749
+  },
+  "engine_prefix": "memory_phase4_compact_792_comparison_renderer",
+  "selection": "Minimum held-out mottle, noise and detail cost among measured synchronized p95 up to 2.5 ms. If all exceed it, select the fastest p95.",
+  "validation_costs": {
+    "phase4_compact_792": 1.0,
+    "phase4_memory_792": 1.0061060812386118,
+    "native_spatial_792": 1.0634713713651527,
+    "native_luma_792": 1.0446196364118634,
+    "native_history_792": 1.0326763566541324,
+    "full_native8_528": 1.2662285511906792,
+    "full_native_atrous8_1584": 1.1364721270513314,
+    "compact_point_396": 0.990088421385612,
+    "compact_blob10_396": 0.9978949869706711,
+    "full_native_atrous8_1056": 1.1568002714327879
+  }
+}

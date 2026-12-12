@@ -1,0 +1,16 @@
+# Working checkpoints, GPU-specific engines and unaggregated timing samples stay on the compute server.
+*.pt
+*.plan
+*_latency.json
+!memory_phase4_compact_792.pt
+!memory_phase4_compact_792_dynamic.onnx
+
+# Publish the stills used in the reports. Intermediate preview sheets stay in the run.
+*.png
+!scene_quality.png
+!scenes_13_14*.png
+!memory_1080p_detail.png
+!memory_1080p_mottle.png
+!memory_1080p_tile_detail.png
+!memory_final_validation_1spp.png
+!memory_final_validation_4spp.png

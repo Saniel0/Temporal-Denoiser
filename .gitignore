@@ -2,6 +2,7 @@
 __pycache__/
 *.py[cod]
 .DS_Store
+._*
 /data/
 /assets/
 /third_party/

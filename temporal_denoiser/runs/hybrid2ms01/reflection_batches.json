@@ -1,0 +1,116 @@
+{
+  "trials": [
+    {
+      "batch": 1,
+      "bf16": false,
+      "frames": 16,
+      "side": 128,
+      "clips_s": 5.613330490651941,
+      "gpu_pct": 15.5,
+      "watts": 129.85500000000002,
+      "reserved_gib": 1.4453125,
+      "rate_score": 4.431062769040214
+    },
+    {
+      "batch": 1,
+      "bf16": false,
+      "frames": 24,
+      "side": 160,
+      "clips_s": 3.6601663268671456,
+      "gpu_pct": 18.25,
+      "watts": 134.5,
+      "reserved_gib": 1.2109375,
+      "rate_score": 4.431062769040214
+    },
+    {
+      "batch": 1,
+      "bf16": true,
+      "frames": 16,
+      "side": 128,
+      "clips_s": 5.3133661496762645,
+      "gpu_pct": 15.0,
+      "watts": 130.76999999999998,
+      "reserved_gib": 0.826171875,
+      "rate_score": 4.287600983657603
+    },
+    {
+      "batch": 1,
+      "bf16": true,
+      "frames": 24,
+      "side": 160,
+      "clips_s": 3.5938037556471625,
+      "gpu_pct": 17.0,
+      "watts": 134.9275,
+      "reserved_gib": 1.1640625,
+      "rate_score": 4.287600983657603
+    },
+    {
+      "batch": 2,
+      "bf16": true,
+      "frames": 16,
+      "side": 128,
+      "clips_s": 10.337847558420098,
+      "gpu_pct": 19.0,
+      "watts": 135.91333333333333,
+      "reserved_gib": 1.11328125,
+      "rate_score": 8.424365859295541
+    },
+    {
+      "batch": 2,
+      "bf16": true,
+      "frames": 24,
+      "side": 160,
+      "clips_s": 7.1086008872159,
+      "gpu_pct": 20.5,
+      "watts": 143.08,
+      "reserved_gib": 1.734375,
+      "rate_score": 8.424365859295541
+    },
+    {
+      "batch": 4,
+      "bf16": true,
+      "frames": 16,
+      "side": 128,
+      "clips_s": 20.80990654045852,
+      "gpu_pct": 24.333333333333332,
+      "watts": 144.39666666666668,
+      "reserved_gib": 1.64453125,
+      "rate_score": 16.826851173484187
+    },
+    {
+      "batch": 4,
+      "bf16": true,
+      "frames": 24,
+      "side": 160,
+      "clips_s": 14.123572713812475,
+      "gpu_pct": 28.25,
+      "watts": 155.49,
+      "reserved_gib": 2.939453125,
+      "rate_score": 16.826851173484187
+    },
+    {
+      "batch": 8,
+      "bf16": true,
+      "frames": 16,
+      "side": 128,
+      "clips_s": 41.513023453327115,
+      "gpu_pct": 34.666666666666664,
+      "watts": 171.47333333333333,
+      "reserved_gib": 2.794921875,
+      "rate_score": 32.17339549876476
+    },
+    {
+      "batch": 8,
+      "bf16": true,
+      "frames": 24,
+      "side": 160,
+      "clips_s": 26.264410703001776,
+      "gpu_pct": 41.0,
+      "watts": 214.93,
+      "reserved_gib": 5.314453125,
+      "rate_score": 32.17339549876476
+    }
+  ],
+  "batch": 8,
+  "bf16": true
+}

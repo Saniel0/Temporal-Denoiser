@@ -1,0 +1,46 @@
+{
+  "train": [
+    "control",
+    "memory3",
+    "phase4_compact",
+    "phase4_joint"
+  ],
+  "pilot_timings": {
+    "phase4_fast": {
+      "frames": 96,
+      "wall_p95_ms": 1.64845125,
+      "wall_max_ms": 1.667761,
+      "gpu_max_ms": 1.5831040143966675
+    },
+    "phase4_memory": {
+      "frames": 96,
+      "wall_p95_ms": 2.070364,
+      "wall_max_ms": 2.083659,
+      "gpu_max_ms": 2.067456007003784
+    },
+    "phase3_memory": {
+      "frames": 96,
+      "wall_p95_ms": 2.625121,
+      "wall_max_ms": 2.636522,
+      "gpu_max_ms": 2.602911949157715
+    },
+    "memory3": {
+      "frames": 96,
+      "wall_p95_ms": 1.79885675,
+      "wall_max_ms": 1.810545,
+      "gpu_max_ms": 1.745919942855835
+    },
+    "phase4_compact": {
+      "frames": 96,
+      "wall_p95_ms": 1.848527,
+      "wall_max_ms": 1.864064,
+      "gpu_max_ms": 1.8063360452651978
+    },
+    "phase4_joint": {
+      "frames": 96,
+      "wall_p95_ms": 1.8517925000000002,
+      "wall_max_ms": 1.858738,
+      "gpu_max_ms": 1.7980480194091797
+    }
+  }
+}

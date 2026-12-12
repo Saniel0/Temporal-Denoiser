@@ -1,0 +1,15 @@
+{
+  "steps": 792,
+  "batch": 16,
+  "clips_per_model": 12672,
+  "seconds": 2699.2083097419963,
+  "gpu_pct": 45.134544106745736,
+  "watts": 206.27200889547848,
+  "peak_reserved_gib": 14.677734375,
+  "choices": [
+    "phase4_memory",
+    "native_spatial",
+    "native_luma",
+    "native_history"
+  ]
+}

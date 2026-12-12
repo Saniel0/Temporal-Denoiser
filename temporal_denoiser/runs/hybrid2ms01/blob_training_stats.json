@@ -1,0 +1,10 @@
+{
+  "steps": 396,
+  "clips_per_head": 3168,
+  "elapsed_s": 357.97299609900074,
+  "parameters": {
+    "compact_point": 1043,
+    "compact_blob10": 1286
+  },
+  "peak_reserved_gib": 1.189453125
+}

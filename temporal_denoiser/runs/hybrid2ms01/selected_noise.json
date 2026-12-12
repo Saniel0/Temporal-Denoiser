@@ -1,0 +1,11 @@
+{
+  "validation_order": [
+    "core_528",
+    "core_264"
+  ],
+  "timed": [
+    "core_528"
+  ],
+  "selected": "core_528",
+  "engine_prefix": "noise_core_528"
+}

@@ -1,0 +1,14 @@
+{
+  "validation_order": [
+    "edge_flash",
+    "reflection_detail",
+    "tile3wide",
+    "original_loss"
+  ],
+  "timed": [
+    "edge_flash",
+    "reflection_detail",
+    "tile3wide"
+  ],
+  "selected": "tile3wide"
+}

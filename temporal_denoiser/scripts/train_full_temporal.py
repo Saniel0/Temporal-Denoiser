@@ -39,7 +39,7 @@ NAMES = (
 )
 
 
-def stream_sequences(names, seed, first, last):
+def stream_sequences(names, seed, first, last, reader=load_fields):
     # Mix draws from six full archives with independent cached crops at every update.
     # Prefetch six more archives while the GPU trains on the current group.
     group_size, repeats = 6, 4
@@ -57,11 +57,11 @@ def stream_sequences(names, seed, first, last):
     first_block = (first - 1) // block_steps
     last_block = (last - 1) // block_steps
     with ThreadPoolExecutor(4) as pool:
-        pending = [pool.submit(load_fields, p) for p in paths(first_block)]
+        pending = [pool.submit(reader, p) for p in paths(first_block)]
         for block in range(first_block, last_block + 1):
             sequences = [job.result() for job in pending]
             pending = (
-                [pool.submit(load_fields, p) for p in paths(block + 1)]
+                [pool.submit(reader, p) for p in paths(block + 1)]
                 if block < last_block
                 else []
             )

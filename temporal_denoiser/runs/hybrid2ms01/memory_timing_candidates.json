@@ -1,0 +1,164 @@
+{
+  "phase4_compact_792": {
+    "engine_prefix": "memory_phase4_compact_792_comparison_renderer",
+    "timings": [
+      {
+        "mode": "cuda_event",
+        "clip": "all",
+        "backend": "trt",
+        "frames": "3840",
+        "p50_ms": "1.6732159852981567",
+        "p95_ms": "1.7704960107803345",
+        "p99_ms": "1.7950719594955444",
+        "max_ms": "1.8184640407562256",
+        "frames_at_or_over_2ms": "0"
+      },
+      {
+        "mode": "synchronized_wall",
+        "clip": "all",
+        "backend": "trt",
+        "frames": "3840",
+        "p50_ms": "1.853605",
+        "p95_ms": "1.8794583",
+        "p99_ms": "1.88963737",
+        "max_ms": "2.337351",
+        "frames_at_or_over_2ms": "1"
+      }
+    ]
+  },
+  "phase4_memory_792": {
+    "engine_prefix": "memory_phase4_memory_792_comparison_renderer",
+    "timings": [
+      {
+        "mode": "cuda_event",
+        "clip": "all",
+        "backend": "trt",
+        "frames": "3840",
+        "p50_ms": "1.9128320217132568",
+        "p95_ms": "2.007040023803711",
+        "p99_ms": "2.0305919647216797",
+        "max_ms": "2.052095890045166",
+        "frames_at_or_over_2ms": "299"
+      },
+      {
+        "mode": "synchronized_wall",
+        "clip": "all",
+        "backend": "trt",
+        "frames": "3840",
+        "p50_ms": "2.071835",
+        "p95_ms": "2.099633",
+        "p99_ms": "2.10886422",
+        "max_ms": "2.498865",
+        "frames_at_or_over_2ms": "3840"
+      }
+    ]
+  },
+  "native_spatial_792": {
+    "engine_prefix": "memory_native_spatial_792_comparison_renderer",
+    "timings": [
+      {
+        "mode": "cuda_event",
+        "clip": "all",
+        "backend": "trt",
+        "frames": "3840",
+        "p50_ms": "1.9046399593353271",
+        "p95_ms": "1.99782395362854",
+        "p99_ms": "2.018087024688721",
+        "max_ms": "2.0612800121307373",
+        "frames_at_or_over_2ms": "158"
+      },
+      {
+        "mode": "synchronized_wall",
+        "clip": "all",
+        "backend": "trt",
+        "frames": "3840",
+        "p50_ms": "2.0683645",
+        "p95_ms": "2.09285925",
+        "p99_ms": "2.10344868",
+        "max_ms": "2.909128",
+        "frames_at_or_over_2ms": "3840"
+      }
+    ]
+  },
+  "full_native_atrous8_1584": {
+    "engine_prefix": "memory_full_native_atrous8_1584_comparison_renderer",
+    "timings": [
+      {
+        "mode": "cuda_event",
+        "clip": "all",
+        "backend": "trt",
+        "frames": "3840",
+        "p50_ms": "7.870463848114014",
+        "p95_ms": "8.29849624633789",
+        "p99_ms": "8.42956829071045",
+        "max_ms": "9.2293119430542",
+        "frames_at_or_over_2ms": "3840"
+      },
+      {
+        "mode": "synchronized_wall",
+        "clip": "all",
+        "backend": "trt",
+        "frames": "3840",
+        "p50_ms": "7.91893",
+        "p95_ms": "8.0989844",
+        "p99_ms": "8.1751693",
+        "max_ms": "8.506795",
+        "frames_at_or_over_2ms": "3840"
+      }
+    ]
+  },
+  "compact_point_396": {
+    "engine_prefix": "memory_compact_point_396_comparison_renderer",
+    "timings": [
+      {
+        "mode": "cuda_event",
+        "clip": "all",
+        "backend": "trt",
+        "frames": "3840",
+        "p50_ms": "2.8231680393218994",
+        "p95_ms": "2.91427366733551",
+        "p99_ms": "2.9511680603027344",
+        "max_ms": "3.3034238815307617",
+        "frames_at_or_over_2ms": "3840"
+      },
+      {
+        "mode": "synchronized_wall",
+        "clip": "all",
+        "backend": "trt",
+        "frames": "3840",
+        "p50_ms": "2.99172",
+        "p95_ms": "3.0300403",
+        "p99_ms": "3.04431945",
+        "max_ms": "3.376211",
+        "frames_at_or_over_2ms": "3840"
+      }
+    ]
+  },
+  "compact_blob10_396": {
+    "engine_prefix": "memory_compact_blob10_396_comparison_renderer",
+    "timings": [
+      {
+        "mode": "cuda_event",
+        "clip": "all",
+        "backend": "trt",
+        "frames": "3840",
+        "p50_ms": "4.660223960876465",
+        "p95_ms": "5.006336212158203",
+        "p99_ms": "5.091328144073486",
+        "max_ms": "5.459968090057373",
+        "frames_at_or_over_2ms": "3840"
+      },
+      {
+        "mode": "synchronized_wall",
+        "clip": "all",
+        "backend": "trt",
+        "frames": "3840",
+        "p50_ms": "4.897786",
+        "p95_ms": "4.9640749",
+        "p99_ms": "4.98700702",
+        "max_ms": "5.313773",
+        "frames_at_or_over_2ms": "3840"
+      }
+    ]
+  }
+}

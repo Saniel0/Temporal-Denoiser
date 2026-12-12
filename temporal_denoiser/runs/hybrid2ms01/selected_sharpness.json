@@ -1,0 +1,14 @@
+{
+  "validation_order": [
+    "gain_kernel",
+    "kernel",
+    "gain_material",
+    "gain_boost",
+    "material"
+  ],
+  "timed": [
+    "gain_kernel"
+  ],
+  "selected": "gain_kernel",
+  "engine_prefix": "sharp_gain_kernel"
+}

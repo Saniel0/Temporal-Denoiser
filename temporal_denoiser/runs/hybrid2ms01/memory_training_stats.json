@@ -1,0 +1,15 @@
+{
+  "steps": 792,
+  "batch": 16,
+  "clips_per_model": 12672,
+  "seconds": 1062.7941769320023,
+  "gpu_pct": 53.373352165725045,
+  "watts": 226.65244821092236,
+  "peak_reserved_gib": 14.609375,
+  "choices": [
+    "control",
+    "memory3",
+    "phase4_compact",
+    "phase4_joint"
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "train": 264,
+  "validation": 22,
+  "resident_gib": 109.3447265625,
+  "elapsed_s": 392.17619086299965,
+  "available_gib_after_load": 10.206306457519531,
+  "verified_windows": 12
+}
