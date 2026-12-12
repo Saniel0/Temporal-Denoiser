@@ -2,11 +2,11 @@
 
 **Temporal denoising for path-traced animation at one sample per pixel.**
 
-[![Midnight Medusae at one sample per pixel. The noisy input, OIDN-High and DaND reconstruct the same moving jellyfish.](docs/media/dand.webp)](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand.mp4)
+[![Midnight Medusae at 1 spp. NPPD-Small, OptiX Temporal, DaND and DLSS Ray Reconstruction on the same frames.](docs/media/dand.webp)](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand.mp4)
 
-**[▶ Watch the 15-second comparison](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand.mp4)** &nbsp; · &nbsp; [DaND architecture](#dand-architecture) &nbsp; · &nbsp; [Rill](#rill) &nbsp; · &nbsp; [Run locally](#run-a-model)
+**[▶ Watch the 15-second comparison](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand.mp4)** &nbsp; · &nbsp; [From OIDN to DaND](#from-oidn-high-to-dand) &nbsp; · &nbsp; [Architecture](#dand-architecture) &nbsp; · &nbsp; [Rill](#rill) &nbsp; · &nbsp; [Run locally](#run-a-model)
 
-*Midnight Medusae · 1 spp.* Follow the fine pink strands below the large bell. DaND removes much of the dark speckling that survives OIDN-High. On this shot, [quiet regions](rill/docs/playback.md) showed **50% less unexplained variation than OIDN-High** and **21% less than OptiX Temporal**. DLSS Ray Reconstruction (RR) was slightly steadier.
+*Midnight Medusae · 1 spp.* Watch the blue water around the jellyfish and the thin strands below the large bell. DaND showed **21% less variation in quiet regions** than either NPPD-Small or OptiX Temporal on this shot. DLSS Ray Reconstruction (RR) was slightly steadier and kept the finest strands more distinct.
 
 DaND combines a spatial denoiser with a learned memory of previous frames. Its **4.30 million parameters** fit in an **8.2 MiB** FP16 checkpoint. At native 1080p and 4 spp on an RTX 3090, DaND took **46.31 ms** per frame and DaND-fast took **7.84 ms** with TensorRT FP16.
 
@@ -14,42 +14,49 @@ DaND combines a spatial denoiser with a learned memory of previous frames. Its *
 
 ### Moving hair at 1 spp
 
-[![Frame 70 of Moving Hair. OIDN-High and ReLAX leave grain across the hair. OptiX and DaND preserve a smoother band of light around the parting.](docs/media/hair.png)](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand.mp4)
+[![Moving Hair frame 70. NPPD-Small, OptiX Temporal, DaND and DLSS RR show the same highlights around the parting.](docs/media/hair.png)](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand.mp4)
 
-*Frame 70 · identical 352 × 324 crops. The hair sequence starts at 0:05 in the [comparison video](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand.mp4).*
+*Frame 70 · matched 352 × 324 crops. Moving Hair starts at 0:05 in the [comparison video](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand.mp4).*
 
-Look at the highlights on either side of the parting. DaND suppresses the bright flecks visible in OptiX and ReLAX, though it also softens some individual hairs. Across the shot, its quiet-region error was **1.70** against **1.90** for OptiX and **3.31** for ReLAX. RR scored **1.36**. Lower is better.
+DaND smooths the bright flecks near the parting, though it also softens some individual hairs. Across this shot, [quiet-region change error](rill/docs/playback.md) was **1.70** for DaND, **1.96** for NPPD-Small and **1.90** for OptiX. RR was the most stable at **1.36**. Lower is better.
 
 ### Stability and changing light
 
-[![Chromatic Lightwell during the first lighting transition. DaND, DLSS RR and the 1,024-spp reference at half speed.](docs/media/relight.webp)](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/lightwell.mp4)
+[![Chromatic Lightwell during the first lighting transition. DaND, DLSS RR and the 1,024-spp reference at half speed.](docs/media/relight.webp)](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand.mp4)
 
-*Chromatic Lightwell · 1 spp · first 59 frames at half speed. [Play the full shot at 24 fps](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/lightwell.mp4).*
+*Chromatic Lightwell · 1 spp · first 59 frames at half speed. Lightwell starts at 0:10 in the [four-way comparison](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand.mp4).*
 
-**RR is steadier overall. DaND follows this light change sooner.** Before the camera moves, the light shifts from amber toward cyan. Watch the warm reflection on the ball and the color behind the frosted glass. At frame 32 the reference has already lost most of its amber cast.
+**RR is steadier overall. DaND follows this light change sooner.** Before the camera moves, the light shifts from amber toward cyan. At frame 32, the ball and frosted glass still look warmer in OptiX and RR than in the reference.
 
-![Matched frame 32 crops of OptiX, DLSS RR, DaND and the reference. The ball and glass remain warmer in OptiX and RR.](docs/media/light.png)
+![Lightwell frame 32. NPPD-Small, OptiX Temporal, DaND and DLSS RR beside the 1,024-spp reference.](docs/media/light.png)
 
-At 1 spp the best match to the reference was **three frames behind for DaND** and **five for RR**. DaND's error in the eight-frame color change was **25% lower**. At 4 spp both delays were three frames, and DaND's change error was 19.6% lower. This test measures one transition in Lightwell.
-
-Across all 16 scenes, DaND had lower average variation in quiet regions than A-SVGF, OIDN-High, NPPD-Small and ReLAX at both sample counts. The OptiX comparison was close. OptiX led at 1 spp and DaND led at 4 spp.
+NPPD-Small followed the transition fastest, with an estimated **one-frame delay**. DaND trailed the reference by **three frames**, OptiX by **four** and RR by **five**. DaND's error in the eight-frame color change was **25% lower than RR's**. NPPD-Small showed more variation in quiet regions than the other three.
 
 <details>
-<summary><strong>See the 16-scene stability scores and measurement method</strong></summary>
+<summary><strong>All 16 scenes · stability scores and measurement method</strong></summary>
 
 | Quiet-region change error ↓ | 1 spp | 4 spp |
 |---|---:|---:|
-| A-SVGF | 3.393 | 2.214 |
-| OIDN-High | 3.784 | 2.648 |
 | NPPD-Small | 2.394 | 1.779 |
-| NRD ReLAX | 2.094 | 1.871 |
-| OptiX-Temporal | 1.931 | 1.690 |
+| OptiX Temporal | 1.931 | 1.690 |
 | **DaND** | **1.981** | **1.642** |
 | DLSS RR | 1.584 | 1.490 |
+
+DaND had lower error than NPPD-Small on 14 of 16 scenes at each sample count. OptiX led DaND slightly at 1 spp and DaND led slightly at 4 spp. RR had the lowest average error at both sample counts.
+
+Each method receives one ray per pixel for the 1-spp comparison. NPPD-Small uses the authors' nearest available checkpoint, `small_2_spp`, trained at 2 spp. The 4-spp comparison uses `small_4_spp`. [NPPD configuration and guide checks](docs/03_dataset_and_benchmark_design.md)
 
 These measurements use decoded, tone-mapped comparison videos. The table shows how much the four-frame RGB change differs from the reference in quiet 8 × 8 blocks, in 8-bit display units, with equal weight per scene. Compression and blur can affect the ranking. [Method and limits](rill/docs/playback.md) · [Per-scene scores](rill/results/playback_metrics.csv)
 
 </details>
+
+### From OIDN-High to DaND
+
+![Midnight Medusae at 1 spp, from left to right. Noisy input, single-frame OIDN-High and recurrent DaND.](docs/media/oidn.webp)
+
+*The same Medusae frames as the opening comparison. Watch the dark speckles under the bells and between the strands.*
+
+The High preset of Intel Open Image Denoise (OIDN) filters each frame independently. DaND adapts its spatial U-Net, feeds it accumulated light and trains it jointly with a temporal network. On Medusae, quiet-region error fell from **8.00 to 3.96**. Across all 16 scenes at 1 spp, it fell from **3.78 to 1.98**, a **48% reduction**. This compares the two complete denoisers. The gain includes both temporal processing and retraining.
 
 ## DaND architecture
 
@@ -59,7 +66,7 @@ DaND remembers **two images**. Accumulated radiance gives the network more ray s
 
 1. **Find the same surface.** Backward motion vectors locate the previous pixel. DaND checks depth, surface normals and image bounds, then learns a correction of up to six pixels per axis. This helps when a reflection moves differently from the surface carrying it.
 2. **Accumulate and filter.** A temporal U-Net reads 21 features, including exposure-normalized log radiance, material and geometry cues, and history. The encoder widens from 24 to 40, 64 and 96 channels. Its decoder controls accumulation and predicts local 3 × 3 filters at four scales.
-3. **Reconstruct and blend.** A second U-Net adapted from Intel Open Image Denoise (OIDN) receives accumulated HDR color, albedo and normals. A small fusion network combines this result with the filtered estimate and controls reuse of the previous clean RGB. The next frame gets both RGB images, a normal, log depth and age, for 11 channels in total.
+3. **Reconstruct and blend.** A second U-Net adapted from OIDN receives accumulated HDR color, albedo and normals. A small fusion network combines this result with the filtered estimate and controls reuse of the previous clean RGB. The next frame gets both RGB images, a normal, log depth and age, for 11 channels in total.
 
 ### Where the parameters go
 
@@ -215,7 +222,7 @@ See the [Cycles adapter and pass conventions](docs/ARCHITECTURE_AND_HANDOFF.md) 
 
 ## Reproduce the results
 
-1. **View the published clips.** [docs/media](docs/media/) includes the DaND comparison reel, four multi-model clips, three animations and three matched screenshots. The full [DaND](rill/results/dand.js) and [Rill](rill/results/screening.js) collections contain 84 source videos on the compute server. See the [screening room](rill/release.md#view-the-results) for playback.
+1. **View the published clips.** [docs/media](docs/media/) includes the DaND comparison reel, four multi-model clips, four animations and three matched screenshots. The full [DaND](rill/results/dand.js) and [Rill](rill/results/screening.js) collections contain 84 source videos on the compute server. See the [screening room](rill/release.md#view-the-results) for playback.
 2. **Rebuild the scenes.** The [release guide](rill/release.md#reproduce-the-release) lists the external meshes, HDR environments, scene packages and commands for rendering. Raw archives and vendor SDKs are separate. The original training metadata omitted the reference sampler, so fresh renders can differ from the original captures.
 3. **Replay training.** Follow the [DaND base run](temporal_denoiser/docs/04_model_and_training.md#running-the-experiment) and [paired fine-tune](temporal_denoiser/docs/05_paired_temporal_experiment.md), or use the [Rill training scripts](rill/retrain.sh) and [published initializers](results/weights/rill/initializers/selection.json). DaND's base and fine-tuned checkpoints were selected at updates 2,750 and 2,800 respectively.
 4. **Compare the outputs.** The [video recipes](rill/release.md#reproduce-the-release) cover baseline inference, rendering and verification. The [playback study](rill/docs/playback.md) reproduces the stability and lighting measurements. [Results by budget](rill/shortlist.md) and [unsuccessful experiments](rill/lessons.md) explain the model choices.

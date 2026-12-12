@@ -18,13 +18,18 @@ At each frame from 16 through 119 inclusive, compute the RGB difference from fou
 | A-SVGF | 3.393 | 2.214 | 16 | 15 |
 | OIDN-High | 3.784 | 2.648 | 16 | 16 |
 | NPPD-Small | 2.394 | 1.779 | 14 | 14 |
-| NRD ReLAX | 2.094 | 1.871 | 7 | 11 |
 | OptiX-Temporal | 1.931 | 1.690 | 8 | 9 |
 | DLSS RR | 1.584 | 1.490 | 1 | 2 |
 | DaND | 1.981 | 1.642 | — | — |
 | DaND-fast | 2.093 | 1.775 | 12 | 13 |
 
-DaND is consistently quieter than the open baselines in this group on average. Its 1-spp mean is lower than ReLAX's even though ReLAX wins more individual scenes. The small differences against OptiX go in opposite directions at 1 and 4 spp. On Lightwell specifically, DaND scores 2.655 and 2.350 against 3.246 and 3.015 for OptiX. RR scores 2.370 and 2.098 there.
+DaND has lower quiet-region error than NPPD-Small in 14 of 16 scenes at each sample count. For 1 spp, NPPD-Small runs the published `small_2_spp` weights on a single ray per pixel. For 4 spp it runs `small_4_spp`. See the [checkpoint and geometry guide tests](../../docs/03_dataset_and_benchmark_design.md). The small differences against OptiX go in opposite directions at 1 and 4 spp. On Lightwell specifically, DaND scores 2.655 and 2.350 against 3.246 and 3.015 for OptiX. RR scores 2.370 and 2.098 there.
+
+### Matched Medusae comparisons
+
+The [four-way animation](../../docs/media/dand.webp) and [OIDN-High comparison](../../docs/media/oidn.webp) show the same first-ray sequence and frame interval. The headline percentages use the entire measured portion of the shot, frames 16–119. With 33,766 accepted block and frame pairs, DaND scored 3.964, NPPD-Small 5.012, OptiX 4.998 and RR 3.873. Relative to each comparator, DaND's error was 20.9% lower than NPPD-Small's, 20.7% lower than OptiX's and 2.4% higher than RR's.
+
+On the same shot OIDN-High scored 7.998. The 50.4% drop to DaND combines changes to training, accumulation, spatial reconstruction and reuse of the previous denoised frame. Across the 16 scene means at 1 spp the corresponding reduction is 47.6%. These percentages describe variation in quiet blocks and do not measure edge fidelity.
 
 ## Chromatic Lightwell during the camera hold
 
@@ -37,7 +42,6 @@ The [scene recipe](../../src/rendering/scenarios.py) starts moving the camera at
 | Method | 1 spp change error ↓ | Gain | Delay in frames | 4 spp change error ↓ | Gain | Delay in frames |
 |---|---:|---:|---:|---:|---:|---:|
 | OptiX-Temporal | 8.233 | 0.721 | 4 | 7.848 | 0.736 | 4 |
-| NRD ReLAX | 8.828 | 0.608 | 6 | 8.454 | 0.625 | 6 |
 | DLSS RR | 8.832 | 0.628 | 5 | 6.779 | 0.820 | 3 |
 | **DaND** | **6.627** | **0.810** | **3** | **5.451** | **0.890** | **3** |
 | DaND-fast | 5.518 | 0.908 | 2 | 5.424 | 0.901 | 3 |

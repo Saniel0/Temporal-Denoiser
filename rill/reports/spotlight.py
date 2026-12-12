@@ -17,10 +17,10 @@ from rill.reports.showcase import (
     tile,
 )
 
-MOVIE = ("OIDN-High", "ReLAX", "OptiX", "DaND", "RR", "reference")
+MOVIE = ("NPPD-Small", "OptiX", "DaND", "RR")
+COLUMNS = 2
 TITLES = {
     "noisy": "Input  /  1 spp",
-    "ReLAX": "NRD ReLAX",
     "RR": "DLSS RR",
     "OptiX": "OptiX Temporal",
     "reference": "1024 spp reference",
@@ -75,7 +75,8 @@ def verify_reel(dest, sources):
     """Compare all panels with matching input frames after the final encode."""
     reader = ff.read_frames(str(dest), input_params=["-threads", "4"])
     meta = next(reader)
-    if meta["size"] != (1536, 1112) or meta["fps"] != 24:
+    width, height = COLUMNS * 512, (len(MOVIE) // COLUMNS) * 556
+    if meta["size"] != (width, height) or meta["fps"] != 24:
         raise ValueError(meta)
     worst = 0
     check = (0, 40, 79, 119)
@@ -86,10 +87,10 @@ def verify_reel(dest, sources):
         if frame not in check:
             continue
         record, original = sources[shot]
-        image = np.frombuffer(buf, np.uint8).reshape(1, 1112, 1536, 3)
+        image = np.frombuffer(buf, np.uint8).reshape(1, height, width, 3)
         idx = check.index(frame)
         for j, key in enumerate(MOVIE):
-            x, y = j % 3 * 512, j // 3 * 556
+            x, y = j % COLUMNS * 512, j // COLUMNS * 556
             if (image[:, y : y + 44, x : x + 512].mean(-1) > 135).sum() < 100:
                 raise ValueError(f"Missing label for {key}")
             expected = tile(original[idx : idx + 1], origin(record, key))
@@ -105,7 +106,14 @@ def reel(shots):
     for i, (r, p) in enumerate(shots):
         sources.append((r, samples(p, tuple(r["size"]))))
         graph.extend(
-            grid(r, MOVIE, cols=3, crop=(512, 512, 0, 0), interval=(0, 120), stream=i)
+            grid(
+                r,
+                MOVIE,
+                cols=COLUMNS,
+                crop=(512, 512, 0, 0),
+                interval=(0, 120),
+                stream=i,
+            )
         )
     graph.append(
         "".join(f"[g{i}]" for i in range(len(shots)))
@@ -123,7 +131,7 @@ def reel(shots):
         "-preset",
         "medium",
         "-crf",
-        "20",
+        "18",
         "-g",
         "24",
         "-pix_fmt",
@@ -153,17 +161,16 @@ def still(source, name, keys, crop, t):
         im.verify()
 
 
-def highlights(shots, detail):
-    sea, hair, light = shots
+def medusae(sea, name, keys, size):
     graph = grid(
         sea[0],
-        ("noisy", "OIDN-High", "DaND"),
-        cols=3,
+        keys,
+        cols=len(keys),
         crop=(512, 512, 0, 0),
         interval=(36, 108),
     )
-    graph.append("[g0]fps=12,scale=1104:-2:flags=lanczos[out]")
-    dest = MEDIA / "dand.webp"
+    graph.append(f"[g0]fps=12,scale={size[0]}:-2:flags=lanczos[out]")
+    dest = MEDIA / f"{name}.webp"
     encode(
         [sea[1]],
         ";".join(graph),
@@ -178,13 +185,19 @@ def highlights(shots, detail):
         "3",
     )
     with Image.open(dest) as im:
-        if im.size != (1104, 400) or im.n_frames != 36 or im.info["loop"] != 0:
+        if im.size != size or im.n_frames != 36 or im.info["loop"] != 0:
             raise ValueError((im.size, im.n_frames))
         for i in range(im.n_frames):
             im.seek(i)
             im.load()
-    still(hair, "hair", ("OIDN-High", "ReLAX", "OptiX", "DaND"), (352, 324, 80, 40), 70)
-    still(light, "light", ("OptiX", "RR", "DaND", "reference"), (352, 324, 90, 66), 32)
+
+
+def highlights(shots, detail):
+    sea, hair, light = shots
+    medusae(sea, "dand", MOVIE, (1536, 418))
+    medusae(sea, "oidn", ("noisy", "OIDN-High", "DaND"), (1104, 400))
+    still(hair, "hair", MOVIE, (352, 324, 80, 40), 70)
+    still(light, "light", (*MOVIE, "reference"), (352, 324, 90, 66), 32)
     still(
         detail,
         "filaments",
