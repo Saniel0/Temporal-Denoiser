@@ -37,12 +37,12 @@ OIDN-High cleans up a single frame remarkably well. It processes each frame inde
 
 **DaND-fast is the real-time variant of DaND.** It ran faster than DLSS 4.5 Ray Reconstruction in both 1080p test scenes, using **20–22% less GPU time** on the RTX 3090 at 1 spp.
 
-| Median GPU time at 1 spp | DaND-fast · TensorRT FP16 | DLSS 4.5 RR · NGX |
-|---|---:|---:|
-| Kinetic Mirror Gallery | **7.45 ms** | 9.32 ms |
-| Chromatic Lightwell | **7.62 ms** | 9.74 ms |
+| Median GPU time at 1 spp | DaND · TensorRT FP16 | DaND-fast · TensorRT FP16 | DLSS 4.5 RR · NGX |
+|---|---:|---:|---:|
+| Kinetic Mirror Gallery | 41.89 ms | **7.45 ms** | 9.32 ms |
+| Chromatic Lightwell | 43.77 ms | **7.62 ms** | 9.74 ms |
 
-The [matched test](temporal_denoiser/runs/fast02/native_comparison.md#gpu-inference-times) measures denoising on identical GPU-resident frames, excluding rendering and transfers.
+[DaND-fast and DLSS RR](temporal_denoiser/runs/fast02/native_comparison.md#gpu-inference-times) ran on identical frames. We measured [full DaND](temporal_denoiser/runs/fast02/README.md#one-sample-per-pixel) on a different 12-frame segment of each scene. All timings exclude rendering and transfers.
 
 [![DaND, DaND-fast and the 1,024-spp reference.](docs/media/fast.webp)](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/fast.mp4)
 
