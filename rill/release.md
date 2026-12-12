@@ -4,7 +4,9 @@
 
 ## View the results
 
-Start with [DaND in motion](../docs/media/dand.mp4). Three 1-spp shots show the same four panels at 24 fps. Midnight Medusae starts at 0:00, Moving Hair at 0:05 and Chromatic Lightwell at 0:10. Compare NPPD-Small and OptiX Temporal on top with DaND and DLSS RR below. The separate [OIDN-High comparison](../README.md#from-oidn-high-to-dand) shows the noisy input, OIDN-High and DaND on the same Medusae frames.
+The [15-second DaND reel](../docs/media/dand.mp4) starts with Mirror Gallery at 0:00, followed by Chromatic Lightwell at 0:05 and Moving Hair at 0:10. In the 24 fps MP4, compare NPPD-Small and OptiX Temporal on top with DaND and DLSS RR below. The [inline version](../docs/media/comparison.webp) keeps all 360 frames and arranges the panels in one row. The [stability comparisons](../README.md#stability-and-changing-light) cover both 1 and 4 spp in Lightwell. The separate [OIDN-High comparison](../README.md#from-oidn-high-to-dand) uses the same fog sequence as the four-way fog animation.
+
+In the [DaND-fast comparison](../docs/media/fast.mp4), look at the pink and green spheres in Subsurface Scattering at 1 spp, then follow the moving bars in Thin Geometry at 4 spp. The [measurements](docs/playback.md#where-dand-fast-loses-detail) use the original ten-panel videos.
 
 The [GitHub gallery](../README.md) also includes [Mirror Gallery](../docs/media/rings.mp4), [Lightwell](../docs/media/lightwell.mp4), [Lantern Alley](../docs/media/alley.mp4) and [Midnight Medusae](../docs/media/medusae.mp4). Each 1-spp clip lasts five seconds at 24 fps and preserves eight 512 × 512 panels. The [builder](reports/showcase.py) checks matching source archive signatures and movie hashes, removes the original headers, then labels and combines corresponding frames. The DaND panel comes from the standard collection. The other seven come from the Rill collection. These H.264 copies use CRF 17. Use the original collections below to inspect very fine noise or to compare all models.
 
@@ -114,7 +116,7 @@ python -m temporal_denoiser.runs.hybrid2ms01.comparison_videos
 python -m rill.dand_index
 ```
 
-**Rebuild the GitHub gallery and display measurements.** After indexing the complete collections, run the following from the root. The first command writes the four eight-panel movies and two animated WebP previews under `docs/media/`. The [second](reports/spotlight.py) builds the DaND reel, two Medusae animations and three aligned screenshots. The last recomputes [quiet regions and Lightwell response](docs/playback.md) from the 32 standard movies in `results/videos/dand/`.
+**Rebuild the GitHub gallery and display measurements.** After indexing the complete collections, run the following from the root. The first command writes the four eight-panel movies and the Rill Mirror Gallery preview under `docs/media/`. The [second](reports/spotlight.py) builds both DaND reels, seven inline animations and four aligned screenshots. The last recomputes [quiet regions and Lightwell response](docs/playback.md) from the 32 standard movies in `results/videos/dand/`.
 
 ```bash
 python -m rill.reports.showcase
@@ -122,8 +124,12 @@ python -m rill.reports.spotlight
 python -m rill.reports.playback_metrics
 ```
 
-**DaND reel and screenshots.** The 1024 × 1112 H.264 reel uses CRF 18 and all 360 frames from three standard ten-panel movies. The builder checks source hashes, decodes the complete reel and checks label presence and panel error at frames 0, 40, 79 and 119 of each shot. The maximum measured panel MAE was 2.305 display units out of 255. Both Medusae animations use frames 36–107 at 12 fps. The hair and Lightwell comparisons keep the reel's panel order from left to right. Lightwell adds the 1,024-spp reference on the right. The hair and Lightwell PNGs show crops from the original comparison videos at frames 70 and 32. The four Rill crops show frame 79 from the native 1080p Medusae detail comparison. No sharpening or per-method color changes are applied.
+**DaND reel and screenshots.** The 1024 × 1112 H.264 reel uses CRF 18 and all 360 frames from three standard ten-panel movies. The builder checks source hashes, decodes the complete reel and checks label presence and panel error at frames 0, 40, 79 and 119 of each shot. The maximum observed panel MAE was 2.289 display units out of 255. The inline WebP scales each panel to 256 × 278 including its label. It runs at the same speed as the MP4.
 
-**Eight-panel videos.** All four demos decoded as 120 frames at 2048 × 1112. The builder checks labels and compares panels at frames 0, 40, 79 and 119. In the released copies, maximum per-panel mean absolute RGB error against the decoded inputs was 3.78 on a 0–255 scale. The reference panels from the two input collections differed by at most 2.98 on that measure. The 48-frame Mirror Gallery preview skips alternate frames at normal speed. The 59-frame Lightwell preview plays the camera hold at half speed.
+The two Lightwell animations show frames 0–58 at half speed with the corresponding 1,024-spp reference. Each frame-32 crop uses the same coordinates. The two Fog and God Rays animations use every other frame of the five-second 1-spp shot, played at normal speed. The Medusae animation covers frames 36–107 at 12 fps. The hair screenshot uses frame 70, and the four Rill crops show frame 79 from the native 1080p Medusae detail comparison. No sharpening or per-method color changes are applied.
+
+**DaND-fast reel.** The ten-second H.264 encode joins two complete 120-frame clips at 24 fps. Each row contains DaND, DaND-fast and the 1,024-spp reference from one verified capture. The 1536 × 556 MP4 uses the same label and panel checks as the main reel, with maximum observed panel MAE 2.413. Its 1104 × 400 inline version shows alternate frames at 12 fps.
+
+**Eight-panel videos.** All four demos decoded as 120 frames at 2048 × 1112. The builder checks labels and compares panels at frames 0, 40, 79 and 119. In the released copies, maximum per-panel mean absolute RGB error against the decoded inputs was 3.78 on a 0–255 scale. The reference panels from the two input collections differed by at most 2.98 on that measure. The 48-frame Mirror Gallery preview skips alternate frames at normal speed.
 
 `--freeze` is a maintainer operation on a research workspace with the original selected checkpoints. It is unnecessary in a fresh checkout. The recovered uncompressed images, prediction caches, temporary timing engines, working checkpoints, visual diagnostic sheets and the complete server video collections stay outside Git. The Mac viewer uses local stills and streams the full movies over SSH. The installed models and results can be checked without starting any persistent service.

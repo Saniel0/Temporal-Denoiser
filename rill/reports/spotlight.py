@@ -1,4 +1,4 @@
-"""Extract matched frames and the DaND comparison reel for the landing page."""
+"""Extract matched frames and the DaND comparison reels for the landing page."""
 
 import imageio_ffmpeg as ff
 import numpy as np
@@ -9,6 +9,7 @@ from rill.reports.showcase import (
     FONT,
     MEDIA,
     RILL,
+    animate,
     encode,
     error,
     records,
@@ -25,7 +26,14 @@ TITLES = {
     "OptiX": "OptiX Temporal",
     "reference": "1024 spp reference",
 }
-SHOTS = ("16_midnight_medusae", "11_moving_hair_strands", "14_chromatic_lightwell")
+GALLERY = "13_kinetic_mirror_gallery"
+LIGHT = "14_chromatic_lightwell"
+HAIR = "11_moving_hair_strands"
+SEA = "16_midnight_medusae"
+FOG = "10_volumetric_fog_godrays"
+SHOTS = (GALLERY, LIGHT, HAIR)
+FAST_SHOTS = (("08_subsurface_scattering", 1), ("05_high_freq_textures_thin_geo", 4))
+FAST = ("DaND", "DaND-fast", "reference")
 
 
 def origin(record, key):
@@ -53,6 +61,10 @@ def grid(record, keys, *, cols, crop, interval, stream=0):
             else ("A9C6FF" if key.islower() and key not in TITLES else "F1F6FE")
         )
         name = TITLES.get(key, key.capitalize() if key.islower() else key)
+        if keys == FAST and key != "reference":
+            name += f"  /  {record['spp']} spp"
+            if key == "DaND-fast":
+                color = "FFCE88"
         graph.append(
             f"[v{stream}_{j}]crop={w}:{h}:{x + dx}:{y + dy},pad={w}:{h + 44}:0:44:color=0x101D2E,"
             f"drawtext=fontfile='{FONT}':text='{name}':x=16:y=11:fontsize=23:fontcolor=0x{color}[p{stream}_{j}]"
@@ -71,11 +83,11 @@ def grid(record, keys, *, cols, crop, interval, stream=0):
     return graph
 
 
-def verify_reel(dest, sources):
+def verify_reel(dest, sources, keys, cols):
     """Compare all panels with matching input frames after the final encode."""
     reader = ff.read_frames(str(dest), input_params=["-threads", "4"])
     meta = next(reader)
-    width, height = COLUMNS * 512, (len(MOVIE) // COLUMNS) * 556
+    width, height = cols * 512, (len(keys) // cols) * 556
     if meta["size"] != (width, height) or meta["fps"] != 24:
         raise ValueError(meta)
     worst = 0
@@ -89,8 +101,8 @@ def verify_reel(dest, sources):
         record, original = sources[shot]
         image = np.frombuffer(buf, np.uint8).reshape(1, height, width, 3)
         idx = check.index(frame)
-        for j, key in enumerate(MOVIE):
-            x, y = j % COLUMNS * 512, j // COLUMNS * 556
+        for j, key in enumerate(keys):
+            x, y = j % cols * 512, j // cols * 556
             if (image[:, y : y + 44, x : x + 512].mean(-1) > 135).sum() < 100:
                 raise ValueError(f"Missing label for {key}")
             expected = tile(original[idx : idx + 1], origin(record, key))
@@ -100,7 +112,7 @@ def verify_reel(dest, sources):
         raise ValueError(dest)
 
 
-def reel(shots):
+def reel(shots, name, keys, cols):
     sources = []
     graph = []
     for i, (r, p) in enumerate(shots):
@@ -108,8 +120,8 @@ def reel(shots):
         graph.extend(
             grid(
                 r,
-                MOVIE,
-                cols=COLUMNS,
+                keys,
+                cols=cols,
                 crop=(512, 512, 0, 0),
                 interval=(0, 120),
                 stream=i,
@@ -119,7 +131,7 @@ def reel(shots):
         "".join(f"[g{i}]" for i in range(len(shots)))
         + f"concat=n={len(shots)}:v=1:a=0[out]"
     )
-    dest = MEDIA / "dand.mp4"
+    dest = MEDIA / f"{name}.mp4"
     encode(
         [p for _, p in shots],
         ";".join(graph),
@@ -139,7 +151,7 @@ def reel(shots):
         "-movflags",
         "+faststart",
     )
-    verify_reel(dest, sources)
+    verify_reel(dest, sources, keys, cols)
 
 
 def still(source, name, keys, crop, t):
@@ -161,45 +173,40 @@ def still(source, name, keys, crop, t):
         im.verify()
 
 
-def medusae(sea, name, keys, size):
-    graph = grid(
-        sea[0],
-        keys,
-        cols=len(keys),
-        crop=(512, 512, 0, 0),
-        interval=(36, 108),
-    )
-    graph.append(f"[g0]fps=12,scale={size[0]}:-2:flags=lanczos[out]")
-    dest = MEDIA / f"{name}.webp"
-    encode(
-        [sea[1]],
-        ";".join(graph),
-        dest,
-        "-c:v",
-        "libwebp_anim",
-        "-loop",
-        "0",
-        "-quality",
-        "76",
-        "-compression_level",
-        "3",
-    )
-    with Image.open(dest) as im:
-        if im.size != size or im.n_frames != 36 or im.info["loop"] != 0:
-            raise ValueError((im.size, im.n_frames))
-        for i in range(im.n_frames):
-            im.seek(i)
-            im.load()
+def inline_reel():
+    # Keep the presentation short vertically in the README. Preserve the MP4's
+    # row-major panel order, timestamps and all 360 frames in a single row.
+    graph = ["[0:v]split=4[a][b][c][d]"]
+    for i, label in enumerate("abcd"):
+        y, x = divmod(i, COLUMNS)
+        graph.append(f"[{label}]crop=512:556:{512 * x}:{556 * y}[p{i}]")
+    graph.append("[p0][p1][p2][p3]hstack=inputs=4,scale=1024:278:flags=lanczos[out]")
+    animate([MEDIA / "dand.mp4"], graph, "comparison", (1024, 278), 360, quality=68)
 
 
-def highlights(shots, detail):
-    sea, hair, light = shots
-    medusae(sea, "dand", MOVIE, (1536, 418))
-    medusae(sea, "oidn", ("noisy", "OIDN-High", "DaND"), (1104, 400))
-    still(hair, "hair", MOVIE, (352, 324, 80, 40), 70)
-    still(light, "light", (*MOVIE, "reference"), (352, 324, 90, 66), 32)
+def clip(source, name, keys, size, interval, slow=False):
+    record, path = source
+    graph = grid(record, keys, cols=len(keys), crop=(512, 512, 0, 0), interval=interval)
+    clock = "setpts=2*PTS," if slow else ""
+    graph.append(f"[g0]{clock}fps=12,scale={size[0]}:-2:flags=lanczos[out]")
+    count = (interval[1] - interval[0]) // (1 if slow else 2)
+    animate([path], graph, name, size, count)
+
+
+def highlights():
+    sea = source(SEA)
+    clip(sea, "dand", MOVIE, (1536, 418), (36, 108))
+    still(source(HAIR), "hair", MOVIE, (352, 324, 80, 40), 70)
+    for spp, suffix in [(1, ""), (4, "4")]:
+        light = source(LIGHT, spp)
+        keys = (*MOVIE, "reference")
+        clip(light, "relight" + suffix, keys, (1280, 278), (0, 59), slow=True)
+        still(light, "light" + suffix, keys, (352, 324, 90, 66), 32)
+    fog = source(FOG)
+    clip(fog, "fog", MOVIE, (1152, 312), (0, 120))
+    clip(fog, "oidn", ("noisy", "OIDN-High", "DaND"), (1104, 400), (0, 120))
     still(
-        detail,
+        source(SEA, detail=True),
         "filaments",
         ("glint", "lattice", "gauze", "wick"),
         (384, 324, 32, 62),
@@ -207,19 +214,38 @@ def highlights(shots, detail):
     )
 
 
-def inputs():
-    standard = records("dand")
-    shots = [(standard[f"standard_{s}_1spp"], DAND / f"{s}_1spp.mp4") for s in SHOTS]
-    key = "detail_" + SHOTS[0]
-    detail = (records("screening")[key], RILL / key / "grid.mp4")
-    for r, p in [*shots, detail]:
-        if sha(p) != r["sha256"]:
-            raise ValueError(p)
-    return shots, detail
+def source(scene, spp=1, *, detail=False):
+    if detail:
+        key = "detail_" + scene
+        record = records("screening")[key]
+        path = RILL / key / "grid.mp4"
+    else:
+        stem = f"{scene}_{spp}spp"
+        record = records("dand")["standard_" + stem]
+        path = DAND / f"{stem}.mp4"
+    if (
+        record["scene"] != scene
+        or record.get("spp", 1) != spp
+        or sha(path) != record["sha256"]
+    ):
+        raise ValueError(path)
+    return record, path
+
+
+def fast_reel():
+    reel([source(scene, spp) for scene, spp in FAST_SHOTS], "fast", FAST, len(FAST))
+    animate(
+        [MEDIA / "fast.mp4"],
+        ["[0:v]fps=12,scale=1104:-2:flags=lanczos[out]"],
+        "fast",
+        (1104, 400),
+        120,
+    )
 
 
 if __name__ == "__main__":
     MEDIA.mkdir(parents=True, exist_ok=True)
-    shots, detail = inputs()
-    highlights(shots, detail)
-    reel(shots)
+    reel([source(s) for s in SHOTS], "dand", MOVIE, COLUMNS)
+    inline_reel()
+    highlights()
+    fast_reel()

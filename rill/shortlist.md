@@ -6,7 +6,7 @@ Updated 12 December 2026 after the Wick run. [Full budget table](results/by_budg
 
 ## Current picks by time
 
-These are cumulative budgets. A faster model can retain the recommendation when spending more buys little. Measurements use 1 spp, native 1920 × 1080 on the RTX 3090 and optional FP16 TensorRT. Each column gives the maximum of the two measured clip statistics, Gallery and Lightwell. The p95 determines eligibility using unrounded values. Rankings are judgments about clean motion, grain, edge contrast, missing edges and trails, with little weight on matching the instantaneous brightness of a moving light. They are separate from training checkpoint selection.
+These are cumulative budgets. A faster model can retain the recommendation when spending more buys little. Measurements use 1 spp, native 1920 × 1080 on the [250 W RTX 3090 with the FP32 accumulation unlock](../README.md#benchmark-system) and optional FP16 TensorRT. Each column gives the maximum of the two measured clip statistics, Gallery and Lightwell. The p95 determines eligibility using unrounded values. Rankings are judgments about clean motion, grain, edge contrast, missing edges and trails, with little weight on matching the instantaneous brightness of a moving light. They are separate from training checkpoint selection.
 
 | Budget | Recommended starting point | p50 ms | p95 ms | Why choose it | What to watch |
 |---|---|---:|---:|---|---|

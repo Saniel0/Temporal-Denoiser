@@ -161,10 +161,6 @@ def main():
         number = int(r["scene"][:2])
         if r["stem"].startswith("full_") and number in SHOTS:
             publish(r, standard[f"standard_{r['scene']}_1spp"], SHOTS[number])
-    previews()
-
-
-def previews():
     preview(
         "rings",
         "mirror",
@@ -172,18 +168,9 @@ def previews():
         ("DaND", "glint", "RR"),
         48,
     )
-    preview(
-        "lightwell",
-        "relight",
-        "trim=end_frame=59,setpts=2*PTS",
-        ("DaND", "RR", "reference"),
-        59,
-    )
 
 
 def preview(movie, name, window, keys, count):
-    from PIL import Image
-
     graph = [f"[0:v]{window},fps=12,split=3[a][b][c]"]
     for label, key in zip("abc", keys, strict=True):
         row, col = divmod(list(PANEL).index(key), 4)
@@ -192,9 +179,16 @@ def preview(movie, name, window, keys, count):
         "".join(f"[{key}]" for key in keys)
         + "hstack=inputs=3,scale=1152:-2:flags=lanczos[out]"
     )
+    animate([MEDIA / f"{movie}.mp4"], graph, name, (1152, 418), count)
+
+
+def animate(paths, graph, name, size, count, quality=76):
+    """Write an inline, looping copy and decode every frame to check its integrity."""
+    from PIL import Image
+
     dest = MEDIA / f"{name}.webp"
     encode(
-        [MEDIA / f"{movie}.mp4"],
+        paths,
         ";".join(graph),
         dest,
         "-c:v",
@@ -202,16 +196,17 @@ def preview(movie, name, window, keys, count):
         "-loop",
         "0",
         "-quality",
-        "76",
+        str(quality),
         "-compression_level",
         "3",
     )
     with Image.open(dest) as im:
-        if im.size != (1152, 418) or im.n_frames != count or im.info["loop"] != 0:
+        if im.size != size or im.n_frames != count or im.info["loop"] != 0:
             raise ValueError(f"{name}: {im.n_frames} preview frames, expected {count}")
         for i in range(count):
             im.seek(i)
             im.load()
+    print(name, count, size, dest.stat().st_size, flush=True)
 
 
 if __name__ == "__main__":

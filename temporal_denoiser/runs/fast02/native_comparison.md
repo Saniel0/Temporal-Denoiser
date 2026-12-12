@@ -11,7 +11,7 @@ The 1-spp inputs use genuine single-path renders and share the 4-spp guide frame
 
 ## GPU inference times
 
-Entries are median / 95th-percentile milliseconds per frame, with 72 steady-state measurements per cell. All methods processed the same native-resolution timing clips with GPU-resident inputs. Results describe the repository’s implementations on the RTX 3090 at its 250 W limit.
+Entries are median / 95th-percentile milliseconds per frame, with 72 steady-state measurements per cell. All methods processed the same native-resolution timing clips with GPU-resident inputs. Results describe the repository’s implementations on the [RTX 3090 benchmark system](../../../README.md#benchmark-system) with a 250 W power limit and the Tensor Core FP32 accumulation unlock enabled.
 
 | Scene | SPP | fast02 TensorRT FP16 | Native DLSS RR | NPPD-Small PyTorch FP32 | NPPD-Small PyTorch mixed FP16 |
 |---|---:|---:|---:|---:|---:|

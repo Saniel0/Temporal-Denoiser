@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="414" viewBox="0 0 1300 414" role="img" aria-labelledby="title detail">
+<title id="title">DaND after paired training</title><desc id="detail">Error reduction from the frozen base model to the selected fine-tune at step 2800. The largest gain is agreement on temporal changes between two different noise draws.</desc>
+  <rect x="0" y="0" width="1300" height="414" rx="20" fill="#0c1929"/>
+<g font-family="DejaVu Sans, Helvetica, Arial, sans-serif">
+  <text x="34" y="54" font-size="30" text-anchor="start" font-weight="700" fill="#eff5ff">How much did paired training reduce error?</text>
+  <text x="1266" y="51" font-size="21" text-anchor="end" font-weight="500" fill="#bbd0ea">22 validation clips</text>
+  <text x="34" y="102" font-size="21" text-anchor="start" font-weight="600" fill="#bcd0ea">Metric</text>
+  <text x="527" y="102" font-size="22" text-anchor="start" font-weight="700" fill="#71ebd1">1 spp</text>
+  <text x="922" y="102" font-size="22" text-anchor="start" font-weight="700" fill="#aacbff">4 spp</text>
+<path d="M32 119H1266" stroke="#293b50"/>
+  <text x="34" y="151" font-size="22" text-anchor="start" font-weight="400" fill="#eef6fe">Disagreement on temporal changes</text>
+  <rect x="527" y="134" width="235.66" height="18" rx="3" fill="#71ebd1"/>
+  <text x="870" y="150" font-size="21" text-anchor="end" font-weight="700" fill="#71ebd1">19.64%</text>
+  <rect x="922" y="134" width="213.65" height="18" rx="3" fill="#aacbff"/>
+  <text x="1265" y="150" font-size="21" text-anchor="end" font-weight="700" fill="#aacbff">17.80%</text>
+<path d="M32 168H1266" stroke="#293b50"/>
+  <text x="34" y="200" font-size="22" text-anchor="start" font-weight="400" fill="#eef6fe">Disagreement on patch color</text>
+  <rect x="527" y="183" width="207.02" height="18" rx="3" fill="#71ebd1"/>
+  <text x="870" y="199" font-size="21" text-anchor="end" font-weight="700" fill="#71ebd1">17.25%</text>
+  <rect x="922" y="183" width="193.03" height="18" rx="3" fill="#aacbff"/>
+  <text x="1265" y="199" font-size="21" text-anchor="end" font-weight="700" fill="#aacbff">16.09%</text>
+<path d="M32 217H1266" stroke="#293b50"/>
+  <text x="34" y="249" font-size="22" text-anchor="start" font-weight="400" fill="#eef6fe">One-frame change error</text>
+  <rect x="527" y="232" width="118.53" height="18" rx="3" fill="#71ebd1"/>
+  <text x="870" y="248" font-size="21" text-anchor="end" font-weight="700" fill="#71ebd1">9.88%</text>
+  <rect x="922" y="232" width="94.04" height="18" rx="3" fill="#aacbff"/>
+  <text x="1265" y="248" font-size="21" text-anchor="end" font-weight="700" fill="#aacbff">7.84%</text>
+<path d="M32 266H1266" stroke="#293b50"/>
+  <text x="34" y="298" font-size="22" text-anchor="start" font-weight="400" fill="#eef6fe">Motion-compensated error</text>
+  <rect x="527" y="281" width="51.97" height="18" rx="3" fill="#71ebd1"/>
+  <text x="870" y="297" font-size="21" text-anchor="end" font-weight="700" fill="#71ebd1">4.33%</text>
+  <rect x="922" y="281" width="34.79" height="18" rx="3" fill="#aacbff"/>
+  <text x="1265" y="297" font-size="21" text-anchor="end" font-weight="700" fill="#aacbff">2.90%</text>
+<path d="M32 315H1266" stroke="#293b50"/>
+  <text x="34" y="347" font-size="22" text-anchor="start" font-weight="400" fill="#eef6fe">Single-frame log-RGB error</text>
+  <rect x="518.1600112915039" y="330" width="8.84" height="18" rx="3" fill="#ffd69c"/>
+  <text x="870" y="346" font-size="21" text-anchor="end" font-weight="700" fill="#ffd69c">−0.74%</text>
+  <rect x="917.8104610443115" y="330" width="4.19" height="18" rx="3" fill="#ffd69c"/>
+  <text x="1265" y="346" font-size="21" text-anchor="end" font-weight="700" fill="#ffd69c">−0.35%</text>
+<path d="M527 118V361M922 118V361" stroke="#97adc4" stroke-width="1.5"/>
+  <text x="34" y="394" font-size="20" text-anchor="start" font-weight="400" fill="#bcd0ea">Each bar compares update 2,800 with the base checkpoint. Negative values mean the error increased.</text>
+</g>
+</svg>

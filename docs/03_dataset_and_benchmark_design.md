@@ -47,8 +47,37 @@ To ensure the Stage 4 neural denoiser generalizes cleanly when dropped into **Bl
 
 ## 2. RTX 3090 + 36-Thread Xeon Performance Engineering Findings
 
+### Benchmark system
+
+The [December 2026 benchmark configuration](../README.md#benchmark-system) applies to DaND, DaND-fast, the Rill budget comparisons and the native baseline timings. These measurements describe the compute server. The published PyTorch weights also run without the GPU modification.
+
+| What we checked | Observation on the benchmark host |
+|---|---|
+| CPU topology from `lscpu` | One Intel Xeon E5-2699 v3, 18 physical cores, two threads per core, 36 online CPUs, one NUMA node. Base frequency 2.30 GHz, maximum 3.60 GHz. |
+| Memory from SMBIOS and Linux | Four Samsung `M393A4K40CB1-CRC` DIMMs of 32 GiB each. All four report DDR4-2400 configured at 2,133 MT/s. Linux reports about 125.6 GiB usable out of 128 GiB installed. The kernel reports ECC disabled. |
+| GPU from `nvidia-smi` | GeForce RTX 3090, 24,576 MiB, driver 620.85.02. The configured and enforced board power limits are both 250 W. The board default is 350 W. Power draw varies with workload. |
+| Tensor Core configuration | The kernel reported `gpu_unlock: unlocked` on the RTX 3090 on 9, 11 and 12 December. The installed [gpu-unlock](https://github.com/Zagitta/gpu-unlock) module is version 2.0.0. It affects FP16, BF16 and TF32 Tensor Core operations with FP32 accumulation. The FP16 labels in the tables describe model or engine precision. Individual kernels can use different accumulation types. |
+| System and inference software | Arch Linux x86-64, Linux `7.3.7-arch1-1`, CUDA Toolkit 13.5.1, PyTorch `2.15.0+cu132` built for CUDA 13.2, TensorRT `10.16.1.11`. |
+
+For a repeat measurement, record these values on the host. The last two commands assume the project environment and optional TensorRT runtime are on the Python path.
+
+```bash
+lscpu
+udevadm info -q property -p /sys/devices/virtual/dmi/id | grep -E '^MEMORY_DEVICE_[0-9]+_(SIZE|TYPE|SPEED_MTS|CONFIGURED_SPEED_MTS)='
+nvidia-smi --query-gpu=name,memory.total,driver_version,power.limit,enforced.power.limit,power.default_limit --format=csv
+journalctl -k -b --grep='gpu_unlock: unlocked'
+uname -srmo
+cat /etc/os-release
+python -c 'import torch; print(torch.__version__, torch.version.cuda)'
+python -c 'import tensorrt; print(tensorrt.__version__)'
+```
+
+[DaND and DaND-fast](../temporal_denoiser/runs/fast02/README.md#native-1920--1080-latency) used interleaved runs at 4 spp. The [Rill shortlist](../rill/shortlist.md#current-picks-by-time) reports the slower of two scene medians at 1 spp. The [native baseline study](../temporal_denoiser/runs/fast02/native_comparison.md#gpu-inference-times) used its own frame windows. The GPU timings cover denoising with resident inputs and exclude scene rendering and host transfers. No matched run isolated the effect of the power limit or the unlock. A stock RTX 3090 may give different times.
+
+### Rendering and evaluation throughput
+
 1. **CUDA Driver Spin-Wait vs. GPU Saturation:** Live telemetry showed single-worker Mitsuba `cuda_ad_rgb` already hit high GPU load while leaving single-core CPU bottlenecks from CUDA spin-waiting + single-threaded `np.savez_compressed()` (~**70s** stall per `1.5 GB` 120-frame scene), and even 2 concurrent shards still dropped briefly to **`0% SM`** during inter-frame CPU G-buffer/MV extraction.
-2. **Built-In Async Compression & 4-Shard GPU Workers (`100% SM` Sustained):** Moving `np.savez_compressed()` (atomic `.tmp.npz` rename) to `ThreadPoolExecutor(max_workers=4)` + scaling to **4 time-balanced GPU shards** with isolated `DRJIT_CACHE_DIR` / `OPTIX_CACHE_PATH` (`scripts/rtx3090_render_test_suite.sh`, `scripts/rtx3090_generate_train.sh` configurable `NUM_SHARDS=4`) eliminates inter-frame stalls and sustains **`100% SM` / `249–250 W` TDP** (`~3.7–4.0 GB / 24 GB` VRAM, `~71–72°C`) across ~`7–8 / 36` Xeon threads.
+2. **Built-In Async Compression & 4-Shard GPU Workers (`100% SM` Sustained):** Moving `np.savez_compressed()` (atomic `.tmp.npz` rename) to `ThreadPoolExecutor(max_workers=4)` + scaling to **4 time-balanced GPU shards** with isolated `DRJIT_CACHE_DIR` / `OPTIX_CACHE_PATH` (`scripts/rtx3090_render_test_suite.sh`, `scripts/rtx3090_generate_train.sh` configurable `NUM_SHARDS=4`) eliminates inter-frame stalls and sustains **`100% SM` / `249–250 W` board power draw** (`~3.7–4.0 GB / 24 GB` VRAM, `~71–72°C`) across ~`7–8 / 36` Xeon threads.
 3. **Native OIDN C-API (`38×` Speedup):** Replacing per-frame `oidnDenoise` CLI + `.pfm` disk I/O with a persistent `ctypes` binding to `~/.local/oidn/lib/libOpenImageDenoise.so` (`OIDN_DEVICE_TYPE_DEFAULT`) cut OIDN latency from **`283.8 ms/f`** down to **`7.38 ms/f`** (`4.93 ms/f` Fast) with **`0.000000e+00`** bit difference on frame 0.
 4. **OptiX-Temporal Ablation:** Verified `OPTIX_DENOISER_MODEL_KIND_TEMPORAL_AOV` requires **forward flow (`-mv`)** (`0.0618 / 9.253` vs `0.0889 / 8.544` for wrong-sign `+mv` on `02_fast_camera_disocclusion`) and GPU-accelerated camera-space normals.
 5. **Multi-Core Evaluation & Visualization (`27×` Video Speedup):** Running `pyfvvdp` on CUDA @ 24 fps (`5.09s` for 120 frames) + sharding `run_benchmarks.py` across 4 parallel Xeon processes + preloading `.npz` arrays once before piping raw `rgb24` frames via `ProcessPoolExecutor` to `ffmpeg` cut remaining 4 MP4 encoding time from ~13 minutes to **29 seconds**.

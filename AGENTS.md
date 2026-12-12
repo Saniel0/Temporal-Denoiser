@@ -16,7 +16,7 @@ This repository implements **Stages 1–4** of a **temporally stable neural deno
 
 ## 2. Compute Environment & Repo Hygiene
 
-- **Training / Rendering Host:** `saniel@192.168.1.229:~/Temporal-Denoiser` (`git@github.com:Saniel0/Temporal-Denoiser.git`) — NVIDIA **RTX 3090 (24 GB VRAM)** + dual **Intel Xeon E5-2699 v3 (36c / 72t)** + **128 GB DDR4**.
+- **Training / Rendering Host:** `~/Temporal-Denoiser` (`git@github.com:Saniel0/Temporal-Denoiser.git`) — one **Intel Xeon E5-2699 v3 (18 cores / 36 threads)**, **128 GiB DDR4** and an **RTX 3090 (24 GiB, 250 W limit, FP32 accumulation unlock)**. See the [benchmark system](README.md#benchmark-system) for the software versions and measurement conditions.
 - **Security & Workspace Rules:**
   - **NEVER** commit or write SSH credentials/passwords into any file in the repo or docs.
   - Keep `.npz` datasets, Mitsuba scenes/meshes/HDRIs, `results/cache/`, `.venv/`, and raw logs on the RTX 3090 server (never copy multi-GB datasets or benchmark MP4s to local laptops).

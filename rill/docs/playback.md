@@ -25,11 +25,15 @@ At each frame from 16 through 119 inclusive, compute the RGB difference from fou
 
 DaND has lower quiet-region error than NPPD-Small in 14 of 16 scenes at each sample count. For 1 spp, NPPD-Small runs the published `small_2_spp` weights on a single ray per pixel. For 4 spp it runs `small_4_spp`. See the [checkpoint and geometry guide tests](../../docs/03_dataset_and_benchmark_design.md). The small differences against OptiX go in opposite directions at 1 and 4 spp. On Lightwell specifically, DaND scores 2.655 and 2.350 against 3.246 and 3.015 for OptiX. RR scores 2.370 and 2.098 there.
 
-### Matched Medusae comparisons
+### Midnight Medusae
 
-The [four-way animation](../../docs/media/dand.webp) and [OIDN-High comparison](../../docs/media/oidn.webp) show the same first-ray sequence and frame interval. The headline percentages use the entire measured portion of the shot, frames 16–119. With 33,766 accepted block and frame pairs, DaND scored 3.964, NPPD-Small 5.012, OptiX 4.998 and RR 3.873. Relative to each comparator, DaND's error was 20.9% lower than NPPD-Small's, 20.7% lower than OptiX's and 2.4% higher than RR's.
+The [four-way animation](../../docs/media/dand.webp) shows frames 36–107 of the 1-spp sequence. The reported percentages use the entire measured portion of the shot, frames 16–119. With 33,766 accepted block and frame pairs, DaND scored 3.964, NPPD-Small 5.012, OptiX 4.998 and RR 3.873. Relative to each comparator, DaND's error was 20.9% lower than NPPD-Small's, 20.7% lower than OptiX's and 2.4% higher than RR's.
 
-On the same shot OIDN-High scored 7.998. The 50.4% drop to DaND combines changes to training, accumulation, spatial reconstruction and reuse of the previous denoised frame. Across the 16 scene means at 1 spp the corresponding reduction is 47.6%. These percentages describe variation in quiet blocks and do not measure edge fidelity.
+### Volumetric Fog and God Rays
+
+The [temporal comparison](../../docs/media/fog.webp) and [OIDN-High comparison](../../docs/media/oidn.webp) share the same 1-spp input, frame interval and exposure. Across 112,593 accepted block and frame pairs, the quiet-region errors were 3.084 for NPPD-Small, 3.095 for OptiX, 2.916 for DaND and 2.913 for RR. The 0.003 gap between DaND and RR is too small to draw a ranking from this encoded shot.
+
+OIDN-High scored 4.250 on the same frames. The 31.4% drop to DaND combines changes to training, accumulation, spatial reconstruction and reuse of the previous denoised frame. Across the 16 scene means at 1 spp the corresponding reduction is 47.6%. These percentages describe variation in quiet blocks and do not measure edge fidelity.
 
 ## Chromatic Lightwell during the camera hold
 
@@ -48,6 +52,12 @@ The [scene recipe](../../src/rendering/scenarios.py) starts moving the camera at
 | NPPD-Small | 5.413 | 0.964 | 1 | 4.104 | 0.977 | 1 |
 
 DaND's change error is 25.0% lower than RR's at 1 spp and 19.6% lower at 4 spp. The two-frame difference at 1 spp corresponds to about 83 ms of scene time. At 4 spp the estimated delays agree. DaND-fast and NPPD-Small follow this transition even more closely, with more variation in quiet parts of the suite.
+
+## Where DaND-fast loses detail
+
+The [side-by-side video](../../docs/media/fast.mp4) selects two examples with higher quiet-region change error for the fast model. In scene 08 at 1 spp, DaND-fast scores 1.694 against 1.323 for DaND, an increase of 28.1%. In scene 05 at 4 spp it scores 1.743 against 1.401, up 24.4%. The matching reference panels help distinguish reflected highlights from isolated bright specks and show how the bars should separate from the checkerboard. These differences measure stability. The softness of the bars is a visual observation.
+
+The broader 16-scene average goes from 1.981 to 2.093 at 1 spp and from 1.642 to 1.775 at 4 spp. The fast model can respond sooner in some shots, including the first 1-spp Lightwell transition above. Its [validation lag errors](../../temporal_denoiser/runs/fast02/README.md#training-and-temporal-stability) measure differences from reference changes, independently of any fitted delay.
 
 ## Limits and replay
 
