@@ -296,6 +296,11 @@ def oidn_comparison():
 
 def gallery_extras():
     """Keep the original hair reel and individual clips available off the front page."""
+    hair_reel()
+    stability_clips()
+
+
+def hair_reel():
     reel([(source(s),) for s in (GALLERY, LIGHT, HAIR)], "dand", MOVIE, 2)
     # Rebuild the alternate single-row version of the original three-scene reel.
     graph = ["[0:v]split=4[a][b][c][d]"]
@@ -304,6 +309,9 @@ def gallery_extras():
         graph.append(f"[{label}]crop=512:556:{512 * x}:{556 * y}[p{i}]")
     graph.append("[p0][p1][p2][p3]hstack=inputs=4,scale=1024:278:flags=lanczos[out]")
     animate([MEDIA / "dand.mp4"], graph, "comparison", (1024, 278), 360, quality=68)
+
+
+def stability_clips():
     for scene, name, end in (
         (GALLERY, "gallery", 40),
         (LIGHT, "relight", 59),

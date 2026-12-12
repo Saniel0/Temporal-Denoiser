@@ -6,10 +6,10 @@ A denoiser should keep a wall steady when the light stays still and change its c
 
 | Method | Quiet error ↓<br>1 spp | Lightwell error ↓<br>1 spp | Delay<br>1 spp | Quiet error ↓<br>4 spp | Lightwell error ↓<br>4 spp | Delay<br>4 spp |
 |---|---:|---:|---:|---:|---:|---:|
-| NPPD-Small | 2.394 | 5.41 | 1 frame | 1.779 | 4.10 | 1 frame |
-| OptiX Temporal | 1.931 | 8.23 | 4 frames | 1.690 | 7.85 | 4 frames |
-| **DaND** | **1.981** | **6.63** | **3 frames** | **1.642** | **5.45** | **3 frames** |
-| DLSS 4.5 RR | 1.584 | 8.83 | 5 frames | 1.490 | 6.78 | 3 frames |
+| NPPD-Small | 2.451 | 5.41 | 1 frame | 1.824 | 4.10 | 1 frame |
+| OptiX Temporal | 1.966 | 8.23 | 4 frames | 1.724 | 7.85 | 4 frames |
+| **DaND** | **2.012** | **6.63** | **3 frames** | **1.673** | **5.45** | **3 frames** |
+| DLSS 4.5 RR | 1.606 | 8.83 | 5 frames | 1.518 | 6.78 | 3 frames |
 
 | Column | What it tells you | Where we measure it |
 |---|---|---|

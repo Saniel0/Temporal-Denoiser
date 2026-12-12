@@ -426,8 +426,8 @@ if __name__ == "__main__":
     torch.set_num_threads(3)
     split = json.loads(SPLIT.read_text())
     assert (
-        len(split["train"]) == 264
-        and len(split["validation"]) == 22
+        len(split["train"]) == 204
+        and len(split["validation"]) == 15
         and set(split["train"]).isdisjoint(split["validation"])
     )
     if args.measure_only:

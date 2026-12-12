@@ -369,10 +369,10 @@ window.dand = [
     "label": 32,
     "frames": 120,
     "fps": 24,
-    "sha256": "7263a51ef560cf43231568e89843b6f48340fd96dc7842f20c32de9690062a7a",
-    "source": "203cf1e2bba4dd4e512fc4e57e0b4007e841795166e801060c0d11ad68210632",
+    "sha256": "32a9eed9e5fb71cc22b07b73ed610e46cce3a53fcc0ece5a290f6e41a57a9160",
+    "source": "4351100492c9a53372894ac890a2abc5f1b4c6aae090775c725345d43e87e1f4",
     "refreshed": true,
-    "bytes": 29998163
+    "bytes": 34728673
   },
   {
     "stem": "hybrid_08_subsurface_scattering_4spp",
@@ -394,10 +394,10 @@ window.dand = [
     "label": 32,
     "frames": 120,
     "fps": 24,
-    "sha256": "eefab09302daed114eb09fe5a9add560a337fc41aadec356f48eb5fb0ea8e841",
-    "source": "203cf1e2bba4dd4e512fc4e57e0b4007e841795166e801060c0d11ad68210632",
+    "sha256": "9df37c71004530ede241a31bbe074463a156b30e3b8ee2234831a6311fdc211a",
+    "source": "4351100492c9a53372894ac890a2abc5f1b4c6aae090775c725345d43e87e1f4",
     "refreshed": true,
-    "bytes": 28965162
+    "bytes": 33554229
   },
   {
     "stem": "hybrid_09_translucent_frosted_layered_1spp",
@@ -519,10 +519,10 @@ window.dand = [
     "label": 32,
     "frames": 120,
     "fps": 24,
-    "sha256": "db1f9e3617d2f9e799af00bfd216229743598ee5ebf94cfcb41674f17b6706d2",
-    "source": "d0367d43f4caef7cef4a5e53f734c94d23745329cd1fa3bf9b131ded09d45c3e",
+    "sha256": "5f4eafdbb5863757e68f0458718e21f9fe1a9574d23e244b27ca5093e9e6e7cd",
+    "source": "41598287dfb849c73c0c58d6bce3b5aa80e92efa02192b319c34ed48f97ffa9b",
     "refreshed": true,
-    "bytes": 48226032
+    "bytes": 50756105
   },
   {
     "stem": "hybrid_11_moving_hair_strands_4spp",
@@ -544,10 +544,10 @@ window.dand = [
     "label": 32,
     "frames": 120,
     "fps": 24,
-    "sha256": "c350071ee3a56de09dfc78b074505dab8006cc689a451b75983213fd828aa25f",
-    "source": "d0367d43f4caef7cef4a5e53f734c94d23745329cd1fa3bf9b131ded09d45c3e",
+    "sha256": "b8b09dcca95078bfddd782a3aeb49263ef55aef2d1bea0fd9ec0d5c9932e1322",
+    "source": "41598287dfb849c73c0c58d6bce3b5aa80e92efa02192b319c34ed48f97ffa9b",
     "refreshed": true,
-    "bytes": 45851324
+    "bytes": 49260223
   },
   {
     "stem": "hybrid_12_realistic_face_sss_1spp",
@@ -569,10 +569,10 @@ window.dand = [
     "label": 32,
     "frames": 120,
     "fps": 24,
-    "sha256": "aa8c5c13a809188457ab6377f0209b4114e62f635f5066db5d121ebd74dcc14f",
-    "source": "4d0c69c62a645150f412625a1904990df3d796b5b00b30c9c213f62f22da9e82",
+    "sha256": "9c0c767768386419769914d17b361d45c79945077872d626fb5c3f359b12a718",
+    "source": "8a1270ea4b597b6526b78720b87f73b28951e3c9299fb9c69ae5e55e02ee60bd",
     "refreshed": true,
-    "bytes": 29139357
+    "bytes": 30555380
   },
   {
     "stem": "hybrid_12_realistic_face_sss_4spp",
@@ -594,10 +594,10 @@ window.dand = [
     "label": 32,
     "frames": 120,
     "fps": 24,
-    "sha256": "44c39d705cc0ca53bb9565246ca5401fcf1e39c2a49278e66d7ef5ddfc522bea",
-    "source": "4d0c69c62a645150f412625a1904990df3d796b5b00b30c9c213f62f22da9e82",
+    "sha256": "12ba78d6c7bd2668a61531ccf0a3ec49d9fbd4afb782345b81e37dbd3213103c",
+    "source": "8a1270ea4b597b6526b78720b87f73b28951e3c9299fb9c69ae5e55e02ee60bd",
     "refreshed": true,
-    "bytes": 28182916
+    "bytes": 29291561
   },
   {
     "stem": "hybrid_13_kinetic_mirror_gallery_1spp",
@@ -1259,10 +1259,10 @@ window.dand = [
     "label": 30,
     "frames": 120,
     "fps": 24,
-    "sha256": "e7ed6c2d623be5f84944058fda81fab5bc517fe53e356bf2614574e0f51f7892",
-    "source": "203cf1e2bba4dd4e512fc4e57e0b4007e841795166e801060c0d11ad68210632",
+    "sha256": "0647dde3a12109ead0ea7eecf6333c309e4c43bb768a5cb6702ac8a30e96b519",
+    "source": "4351100492c9a53372894ac890a2abc5f1b4c6aae090775c725345d43e87e1f4",
     "refreshed": true,
-    "bytes": 40497748
+    "bytes": 46154983
   },
   {
     "stem": "standard_08_subsurface_scattering_4spp",
@@ -1290,10 +1290,10 @@ window.dand = [
     "label": 30,
     "frames": 120,
     "fps": 24,
-    "sha256": "0c0e1f6bcb515dc6af0ca3338cdffbec1c7305b6aade32392e969ac4861969a0",
-    "source": "203cf1e2bba4dd4e512fc4e57e0b4007e841795166e801060c0d11ad68210632",
+    "sha256": "2ad3e5e19565af1f30a9827de64db6e29a458e35ddbe96327b8f0b393466c851",
+    "source": "4351100492c9a53372894ac890a2abc5f1b4c6aae090775c725345d43e87e1f4",
     "refreshed": true,
-    "bytes": 35614687
+    "bytes": 40656251
   },
   {
     "stem": "standard_09_translucent_frosted_layered_1spp",
@@ -1445,10 +1445,10 @@ window.dand = [
     "label": 30,
     "frames": 120,
     "fps": 24,
-    "sha256": "5c614b912be1397b4bc46d93ddb48682b620510d5b596f1b8dcb0102c02997c8",
-    "source": "d0367d43f4caef7cef4a5e53f734c94d23745329cd1fa3bf9b131ded09d45c3e",
+    "sha256": "865f302d94b33100cc11d2443db9021fb85be8eaf3926c7ef317781f8d3f1fdb",
+    "source": "41598287dfb849c73c0c58d6bce3b5aa80e92efa02192b319c34ed48f97ffa9b",
     "refreshed": true,
-    "bytes": 81790999
+    "bytes": 86668169
   },
   {
     "stem": "standard_11_moving_hair_strands_4spp",
@@ -1476,10 +1476,10 @@ window.dand = [
     "label": 30,
     "frames": 120,
     "fps": 24,
-    "sha256": "2c5548a06beb91ec352e02c38a5f33f107ba59ed662ec84563355a875de022bb",
-    "source": "d0367d43f4caef7cef4a5e53f734c94d23745329cd1fa3bf9b131ded09d45c3e",
+    "sha256": "274c95fca920facc9e719b3018acc02d179da8777ce382d9618a9c4b4cbdef07",
+    "source": "41598287dfb849c73c0c58d6bce3b5aa80e92efa02192b319c34ed48f97ffa9b",
     "refreshed": true,
-    "bytes": 73487043
+    "bytes": 83146527
   },
   {
     "stem": "standard_12_realistic_face_sss_1spp",
@@ -1507,10 +1507,10 @@ window.dand = [
     "label": 30,
     "frames": 120,
     "fps": 24,
-    "sha256": "79f7a533fd7e3a32a52d2cf211de904b79c8581bdf1b8266b315eff603aea292",
-    "source": "4d0c69c62a645150f412625a1904990df3d796b5b00b30c9c213f62f22da9e82",
+    "sha256": "25b0a7e2c9daf92996fbea418120783f9cc1036b3b8d22dc3b5fd12791bb4a3f",
+    "source": "8a1270ea4b597b6526b78720b87f73b28951e3c9299fb9c69ae5e55e02ee60bd",
     "refreshed": true,
-    "bytes": 37081880
+    "bytes": 36918392
   },
   {
     "stem": "standard_12_realistic_face_sss_4spp",
@@ -1538,10 +1538,10 @@ window.dand = [
     "label": 30,
     "frames": 120,
     "fps": 24,
-    "sha256": "5ff46f10e47e08d91699c37e85bc8c8b4c51116983435a375b6ca416202aebbf",
-    "source": "4d0c69c62a645150f412625a1904990df3d796b5b00b30c9c213f62f22da9e82",
+    "sha256": "012b24221df1303c2bee1856ec4a5cb8ee61f785e0e674a11de07c9e8b69d802",
+    "source": "8a1270ea4b597b6526b78720b87f73b28951e3c9299fb9c69ae5e55e02ee60bd",
     "refreshed": true,
-    "bytes": 31758742
+    "bytes": 32137047
   },
   {
     "stem": "standard_13_kinetic_mirror_gallery_1spp",

@@ -175,7 +175,7 @@ def train(args):
     torch.manual_seed(SEED)
     rng = np.random.default_rng(SEED if args.stage == "pilot" else SEED + 1)
     split = json.loads(SPLIT.read_text())
-    assert len(split["train"]) == 264 and len(split["validation"]) == 22
+    assert len(split["train"]) == 204 and len(split["validation"]) == 15
     assert not set(split["train"]).intersection(split["validation"])
     baseline_path = RUN / "fixed.json"
     if baseline_path.is_file():

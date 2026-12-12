@@ -105,7 +105,7 @@ class ResidentCorpus:
         names = [*split["train"], *split["validation"]]
         paths = [Path("data/train_rtx3090") / (name + ".npz") for name in names]
         started = time.perf_counter()
-        print("loading 286 sequences into host RAM", flush=True)
+        print("loading 219 sequences into host RAM", flush=True)
         self.data = dict(zip(names, preload(paths, workers=6), strict=True))
         self.windows = {
             name: crop_windows(part, i)
@@ -575,8 +575,8 @@ if __name__ == "__main__":
     torch.set_num_threads(3)
     split = json.loads(SPLIT.read_text())
     assert (
-        len(split["train"]) == 264
-        and len(split["validation"]) == 22
+        len(split["train"]) == 204
+        and len(split["validation"]) == 15
         and not set(split["train"]).intersection(split["validation"])
     )
     use_ram = args.loss_study if args.resident is None else args.resident

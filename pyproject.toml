@@ -1,6 +1,13 @@
 [project]
 name = "temporal-mc-denoiser"
 version = "0.1.0"
+license = "MIT AND Apache-2.0"
+license-files = [
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "temporal_denoiser/model/LICENSE",
+    "temporal_denoiser/model/licenses/OIDN-Apache-2.0.txt",
+]
 description = "Recurrent denoising of Monte Carlo ray-traced sequences, with training tools and baseline comparisons"
 requires-python = ">=3.13,<3.14"
 dependencies = [

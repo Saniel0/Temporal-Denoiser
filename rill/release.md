@@ -69,7 +69,7 @@ python -m rill.check results/weights/rill/glint.pt --device cpu
 python -m unittest rill.test_rill rill.test_release
 ```
 
-**Source assets.** The [manifest](results/dataset_manifest.json) gives paths and SHA-256 for 237 source files. Supply the original six Poly Haven EXRs in `assets/hdris`, five OBJ meshes in `assets/train_meshes`, and the eight source scene directories, including their XML and referenced resources, in `assets/scenes`. The four training packages are car2, coffee, spaceship and volumetric-caustic. The four test-only packages are dragon, straight-hair, lpshead and veach-ajar. Generated hair and procedural texture caches need no download. Source assets and proprietary vendor runtimes are external prerequisites. [Asset conventions](../AGENTS.md) and [render contract](../docs/ARCHITECTURE_AND_HANDOFF.md) describe their roles.
+**Source assets.** The [inventory](results/dataset_manifest.json) records 187 input files. Place the six Poly Haven EXRs in `assets/hdris`, Spot in `assets/train_meshes/spot.obj` and the car2, spaceship, volumetric-caustic and veach-ajar Mitsuba packages in `assets/scenes`. The latter is test-only. Test scenes 08, 11 and 12 build their own geometry on first use. See the [asset cleanup and provenance](../docs/05_asset_cleanup.md).
 
 **Rebuild data only when missing.** Existing installed captures have already been repaired. Do not run a historical migration on newly generated v2 data. Allow ample disk for the main training set, tests and derived windows. Keep the training and test jobs sequential. Start each heavy render group with an idle GPU. Use independent cache directories when running multiple renderer processes.
 
@@ -82,14 +82,15 @@ for part in train validation; do
     if [[ $part == validation ]]; then count=4; fi
     for ((i=0;i<count;i+=4)); do
         python -m rill.datasets.facets "$part" "$i" 4
-        python -m rill.datasets.rigid_clips "$part" "$i" "$((i+1))" "$((i+2))" "$((i+3))"
     done
 done
+for i in {0..12}; do python -m rill.datasets.rigid_clips train "$i"; done
+python -m rill.datasets.rigid_clips validation 0 1 2
 bash scripts/rtx3090_render_test_suite.sh
 python -m rill.corpus --record results/local_inventory.json
 ```
 
-[Main generator](../src/rendering/train_generator.py) uses 286 seeds starting at 70000 with stride 173. The generator's ray base is scene seed plus seven. The [six new clips](datasets/luminous.py) are IDs 286–291 inside the main dataset and use independent seed schedules. [Original split](../temporal_denoiser/runs/long01/split.json) preserves 264 training and 22 validation IDs in order. [Extended split](luminous_split.json) adds only training IDs. The 16+4 [glass](datasets/facets.py) and 16+4 [rigid](datasets/rigid_clips.py) supplements are separate. Rigid clips retain their source partition. [Test scenarios](../src/rendering/scenarios.py) include [the lighting scenes](../src/rendering/lighting_scenes.py). Test names and capture seeds are explicit because some slots were renumbered. A missing motion version in the inventory denotes an unaffected, unversioned test callback. A signature is the SHA-256 of sorted ZIP member names, byte lengths and CRCs. It detects a changed capture without loading all the arrays.
+The [main generator](../src/rendering/train_generator.py) preserves the 286 original seed slots, starting at 70000 with stride 173. It skips 67 [retired IDs](../src/rendering/training_exclusions.json). The [active split](../temporal_denoiser/data/active_split.json) keeps 204 training and 15 validation IDs in their original order. [Six luminous clips](datasets/luminous.py) occupy slots 286–291 and extend training only. The [extended split](luminous_split.json) has 210 training IDs. The 16+4 [glass](datasets/facets.py) and 13+3 [rigid](datasets/rigid_clips.py) supplements are separate. The original weights and historical reports predate the filter. Replaying a released checkpoint's training schedule on the filtered inputs changes the experiment. See the [test scenarios](../src/rendering/scenarios.py) and [lighting scenes](../src/rendering/lighting_scenes.py).
 
 `python -m rill.corpus` compares the installed corpus with the recorded inventory. Fresh renders can legitimately differ. The original 286 sidecars did not identify their reference sampler. The original script inherited the sensor default. The project recipe calls for multijitter and the fresh generator now makes it explicit. For historical replay the generator exposes `--reference-sampler sensor` and `--motion-version 1`. The corrected original archives retain their sampled radiance, including any [legacy shading discrepancy](docs/repair.md). A fresh v2 capture animates corrected geometry physically. The exact published weights are reproducible by checksum. Training on new rays, different renderer versions or a different GPU is not expected to reproduce identical weights.
 
@@ -136,7 +137,7 @@ python -m rill.reports.playback_metrics
 
 We also tried including the noisy input in a sixth column. At 39.5 Mbit/s with two-pass H.264 the worst sampled pixel error reached 26.59 on the input and 6.70 on the reference. The released five-column version keeps the reference, omits the noisy input and applies identical encoding settings to all panels. At frames 0, 40, 79 and 119 of each shot, the builder checks panel labels, mean absolute pixel error and the mean color error over 8 × 8 blocks to detect color shifts.
 
-**Earlier DaND reel and screenshots.** The 1024 × 1112 H.264 reel uses CRF 18 and all 360 frames from three standard ten-panel movies. The builder checks source hashes, decodes the complete reel and checks label presence and panel error at frames 0, 40, 79 and 119 of each shot. The maximum observed panel MAE was 2.290 display units out of 255. The alternate WebP scales each panel to 256 × 278 including its label. It runs at the same speed as the MP4.
+**Earlier DaND reel and screenshots.** The 1024 × 1112 H.264 reel uses CRF 18 and all 360 frames from three standard ten-panel movies. The builder checks source hashes, decodes the complete reel and checks label presence and panel error at frames 0, 40, 79 and 119 of each shot. The maximum observed panel MAE was 2.688 display units out of 255. The alternate WebP scales each panel to 256 × 278 including its label. It runs at the same speed as the MP4.
 
 The five-panel stability animations pair 1 and 4 spp from the same source archive. They show NPPD-Small, OptiX Temporal, DaND, DLSS 4.5 RR and the 1,024-spp reference. For scenes 13–16, each loop covers the initial fixed-camera interval at half speed. The zero-based frame ranges are 0–39, 0–58, 0–40 and 0–45 respectively. Both five-panel fog previews use every other frame of the full five-second shot at normal speed.
 
@@ -144,7 +145,7 @@ The five-panel stability animations pair 1 and 4 spp from the same source archiv
 
 **Supplementary shots.** The separate four-way Medusae animation covers frames 36–107 at 12 fps. The hair screenshot uses frame 70, and the four Rill crops show frame 79 from the native 1080p Medusae detail comparison. No sharpening or per-method color changes are applied.
 
-**DaND-fast reel.** The ten-second H.264 encode joins two complete 120-frame clips at 24 fps. Each row contains DaND, DaND-fast and the 1,024-spp reference from one verified capture. The 1536 × 556 MP4 uses the same label and panel checks as the main reel, with maximum observed panel MAE 2.413. Its 1104 × 400 inline version shows alternate frames at 12 fps.
+**DaND-fast reel.** The ten-second H.264 encode joins two complete 120-frame clips at 24 fps. Each row contains DaND, DaND-fast and the 1,024-spp reference from one verified capture. The 1536 × 556 MP4 uses the same label and panel checks as the main reel, with maximum observed panel MAE 2.758. Its 1104 × 400 inline version shows alternate frames at 12 fps.
 
 **Eight-panel videos.** All four demos decoded as 120 frames at 2048 × 1112. The builder checks labels and compares panels at frames 0, 40, 79 and 119. In the released copies, maximum per-panel mean absolute RGB error against the decoded inputs was 3.76 on a 0–255 scale. The reference panels from the two input collections differed by at most 2.98 on that measure. The 48-frame Mirror Gallery preview skips alternate frames at normal speed.
 

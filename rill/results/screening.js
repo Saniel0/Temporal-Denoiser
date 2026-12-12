@@ -344,9 +344,9 @@ window.films = [
     ],
     "frames": 120,
     "fps": 24,
-    "largest_panel_mae_u8": 2.6320011615753174,
+    "largest_panel_mae_u8": 3.389063596725464,
     "scene": "08_subsurface_scattering",
-    "source": "203cf1e2bba4dd4e512fc4e57e0b4007e841795166e801060c0d11ad68210632",
+    "source": "4351100492c9a53372894ac890a2abc5f1b4c6aae090775c725345d43e87e1f4",
     "order": [
       "ReLAX",
       "RR",
@@ -361,11 +361,11 @@ window.films = [
     "side": 512,
     "columns": 3,
     "crop": null,
-    "exposure": 1.8357711995665005,
-    "sha256": "094805927b93f1806fc89cf022c8f149f67cab65e865b63e454bd51a36468be7",
-    "poster_sha256": "a4cb9cb49766886323780d08bdb0760e098b5cc4c8132c65a8c069840a361c71",
+    "exposure": 1.5569100507889313,
+    "sha256": "84c9738de8af2df1c38ebd4ed18068428a5f42bb6c8c29ccd23d52008a697f45",
+    "poster_sha256": "b61c19701f64a9f3cdacfb08ccf4542d91c20e52595a0502c88a9b37d9845fd0",
     "stem": "full_08_subsurface_scattering",
-    "bytes": 22436994
+    "bytes": 26355788
   },
   {
     "size": [
@@ -434,9 +434,9 @@ window.films = [
     ],
     "frames": 120,
     "fps": 24,
-    "largest_panel_mae_u8": 3.945775270462036,
+    "largest_panel_mae_u8": 3.952220916748047,
     "scene": "11_moving_hair_strands",
-    "source": "d0367d43f4caef7cef4a5e53f734c94d23745329cd1fa3bf9b131ded09d45c3e",
+    "source": "41598287dfb849c73c0c58d6bce3b5aa80e92efa02192b319c34ed48f97ffa9b",
     "order": [
       "ReLAX",
       "RR",
@@ -451,11 +451,11 @@ window.films = [
     "side": 512,
     "columns": 3,
     "crop": null,
-    "exposure": 1.1847983554762036,
-    "sha256": "c0804947697e1aad403de2f08e87692a46b75fbf24186c401efc3509e445b7c5",
-    "poster_sha256": "db81eef672c3264f5d5c040cb3783054186c5434e37a029d9b364f4135980855",
+    "exposure": 1.2007175919446487,
+    "sha256": "c821c5e2e6d8be3cf176239d0c880d2302e5de20ae64b82b3dea055d2315712a",
+    "poster_sha256": "705e74f65becd261e7440a45a144ae2a10a9676cd9eb4b349da08fb0e1fee07f",
     "stem": "full_11_moving_hair_strands",
-    "bytes": 42557806
+    "bytes": 47016028
   },
   {
     "size": [
@@ -464,9 +464,9 @@ window.films = [
     ],
     "frames": 120,
     "fps": 24,
-    "largest_panel_mae_u8": 2.38464093208313,
+    "largest_panel_mae_u8": 3.228785276412964,
     "scene": "12_realistic_face_sss",
-    "source": "4d0c69c62a645150f412625a1904990df3d796b5b00b30c9c213f62f22da9e82",
+    "source": "8a1270ea4b597b6526b78720b87f73b28951e3c9299fb9c69ae5e55e02ee60bd",
     "order": [
       "ReLAX",
       "RR",
@@ -482,10 +482,10 @@ window.films = [
     "columns": 3,
     "crop": null,
     "exposure": 8.0,
-    "sha256": "ab5b729443fb011597987ae154449c7337f172d22fcd01a6512903c0003d2d6a",
-    "poster_sha256": "61aa6f702116110dc949e5bdabef934e850c810ed3c1a1eb03861470a2d7096b",
+    "sha256": "abcc837f30a41d7de210f429f575e74fc908f2d18ba764b1331a6a79fa9c6525",
+    "poster_sha256": "71da3680f0d9aad58c782abc052b9e5c29647c3f2d2f5029ff4eafc88044be7f",
     "stem": "full_12_realistic_face_sss",
-    "bytes": 18218391
+    "bytes": 19698644
   },
   {
     "size": [

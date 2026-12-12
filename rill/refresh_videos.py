@@ -71,6 +71,58 @@ def check(path, labels, images, exposure):
     return worst
 
 
+def save_figure_frames(scene, images, exposure):
+    """Retain two HDR frames for the image and temporal-error figures."""
+    labels = (
+        "input",
+        "asvgf",
+        "oidn",
+        "relax",
+        "nppd",
+        "optix",
+        "rr",
+        "dand",
+        "fast",
+        "reference",
+    )
+    frames = {key: a[47:49] for key, a in zip(labels, images, strict=True)}
+    path = LOG / f"{scene.stem}_4spp.npz"
+    with tempfile.NamedTemporaryFile(dir=LOG, delete=False) as f:
+        np.savez(f, **frames, exposure=[exposure], source=capture_signature(scene))
+    Path(f.name).replace(path)
+
+
+def figures():
+    methods = [
+        ("input", "Input"),
+        ("oidn", "OIDN-High"),
+        ("relax", "NRD ReLAX"),
+        ("nppd", "NPPD-Small"),
+        ("optix", "OptiX Temporal"),
+        ("rr", "DLSS 4.5 RR"),
+        ("dand", "DaND"),
+        ("reference", "Reference"),
+    ]
+    for ids, name, title in [
+        ((8,), "hard_phenomena", "Subsurface scattering"),
+        ((11, 12), "hair_and_face", "Moving hair and procedural portrait"),
+    ]:
+        caches = []
+        for i in ids:
+            (scene,) = Path("data/test").glob(f"{i:02d}_*.npz")
+            cache = LOG / f"{scene.stem}_4spp.npz"
+            with np.load(cache) as data:
+                if data["source"].item() != capture_signature(scene):
+                    raise ValueError(f"Stale figure frames for {scene}")
+            caches.append(cache)
+        standard._render_crop_sheet(
+            caches,
+            Path("results/figures") / f"crops_{name}.png",
+            f"{title} · 4 spp · frame 48 · display RGB and HDR-FLIP",
+            show_methods=methods,
+        )
+
+
 def render(num, spp):
     (scene,) = Path("data/test").glob(f"{num:02d}_*.npz")
     meta = json.loads(scene.with_suffix(".json").read_text())
@@ -83,9 +135,16 @@ def render(num, spp):
     tag = LOG / (key + ".json")
     if tag.is_file():
         record = json.loads(tag.read_text())
-        if record["source"] == signature and all(
-            p.is_file() and sha(p) == h
-            for p, h in zip(outputs, record["sha256"], strict=True)
+        need_frames = (
+            spp == 4 and num in (8, 11, 12) and not (LOG / f"{key}.npz").exists()
+        )
+        if (
+            not need_frames
+            and record["source"] == signature
+            and all(
+                p.is_file() and sha(p) == h
+                for p, h in zip(outputs, record["sha256"], strict=True)
+            )
         ):
             print("Already verified", key, flush=True)
             return
@@ -100,6 +159,8 @@ def render(num, spp):
         if "comparison_exposure" in a:
             exposure = float(a["comparison_exposure"].item())
     images = standard.comparison_images(scene, spp, seq, CACHE, version)
+    if spp == 4 and num in (8, 11, 12):
+        save_figure_frames(scene, images, exposure)
     print("All methods", key, flush=True)
     hybrid.DEST.mkdir(exist_ok=True, parents=True)
     DAND.mkdir(exist_ok=True, parents=True)

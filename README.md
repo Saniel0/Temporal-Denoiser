@@ -46,9 +46,9 @@ OIDN-High cleans up a single frame remarkably well. It processes each frame inde
 
 [DaND-fast and DLSS RR](temporal_denoiser/runs/fast02/native_comparison.md#gpu-inference-times) ran on identical frames. We measured [full DaND](temporal_denoiser/runs/fast02/README.md#one-sample-per-pixel) on a different 12-frame segment of each scene. All timings exclude rendering and transfers.
 
-[![DaND, DaND-fast and the 1,024-spp reference.](docs/media/fast.webp)](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/fast.mp4)
+[![DaND, DaND-fast and the 1,024-spp reference.](docs/media/fast.webp)](docs/media/fast.mp4)
 
-**[▶ Watch at 24 fps · 10 seconds](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/fast.mp4)**
+**[▶ Watch at 24 fps · 10 seconds](docs/media/fast.mp4)**
 
 <details>
 <summary>How DaND-fast works, training and comparison with full DaND</summary>
@@ -331,11 +331,13 @@ Each call starts with empty history. Both adapters use the [same input arrays](#
 
 | Collection | Sequences | Frame size and length | Purpose |
 |---|---:|---|---|
-| [Main training archive](src/rendering/train_generator.py) | 286 original + [6 luminous](rill/datasets/luminous.py) | 384 × 384, 32 frames | 270 training and 22 validation sequences. Eight independent paths, a 4-spp QMC image and a 1,024-spp reference |
-| [Faceted glass](rill/datasets/facets.py) and [rigid motion](rill/datasets/rigid_clips.py) | 20 each | 128 × 128, 32 frames | 16 training and 4 validation clips per supplement |
+| [Main training archive](src/rendering/train_generator.py) | 219 retained + [6 luminous](rill/datasets/luminous.py) | 384 × 384, 32 frames | 210 training and 15 validation sequences. Eight independent paths, a 4-spp QMC image and a 1,024-spp reference |
+| [Faceted glass](rill/datasets/facets.py) and [rigid motion](rill/datasets/rigid_clips.py) | 20 and 16 | 128 × 128, 32 frames | Glass has 16 training and 4 validation clips. Rigid motion has 13 and 3. |
 | [Full test suite](src/rendering/scenarios.py) | 16 | 512 × 512, 120 frames at 24 fps | Independent low-spp samples, 1,024-spp references and challenging motion, scattering, reflections, hair and [dynamic lighting](src/rendering/lighting_scenes.py) |
 
-The [dataset inventory](rill/results/dataset_manifest.json) records seeds, splits, guide versions, archive signatures and source asset hashes. [Training repairs](rill/docs/repair.md) preserved the sampled color and reference. Seven [test scenes](rill/docs/archives.md) required new captures because geometry or lighting was wrong. The [corrected 1-spp table](rill/results/repaired/latest.csv) contains 16 scenes × 77 methods. The [earlier eight-baseline evaluation](docs/03_dataset_and_benchmark_design.md) covers 14 scenes and retains its original capture IDs.
+**Training provenance.** The [asset cleanup](docs/05_asset_cleanup.md) removed 67 sequences and replaced three test scenes. The table describes the active dataset. The released weights were trained before this change. Their training provenance remains unchanged.
+
+The [dataset inventory](rill/results/dataset_manifest.json) records seeds, splits, guide versions, archive signatures and source asset hashes. [Training repairs](rill/docs/repair.md) preserved the sampled color and reference. Seven [test scenes](rill/docs/archives.md) required new captures because geometry or lighting was wrong. The [historical 1-spp table](rill/results/repaired/latest.csv) contains 16 scenes × 77 methods from before the asset cleanup. The [earlier eight-baseline evaluation](docs/03_dataset_and_benchmark_design.md) covers 14 scenes and retains its original capture IDs.
 
 | Where to look | Contents |
 |---|---|
@@ -345,3 +347,7 @@ The [dataset inventory](rill/results/dataset_manifest.json) records seeds, split
 | [Results](results/README.md) | Published weights, historical benchmarks and video locations |
 | [Research log](docs/04_rill_research_log.md) | Decisions, failed experiments and data corrections |
 | [Setup and conventions](docs/ARCHITECTURE_AND_HANDOFF.md) | Renderer schema, coordinates and integration notes |
+
+## License
+
+The [MIT License](LICENSE) covers the author's original code and model weights, including commercial use. DaND and DaND-fast also incorporate Intel Open Image Denoise components under [Apache-2.0](temporal_denoiser/model/licenses/OIDN-Apache-2.0.txt). See [redistribution instructions, scene credits and third-party terms](THIRD_PARTY_NOTICES.md) before distributing checkpoints, running commercial benchmarks or reusing the renders.

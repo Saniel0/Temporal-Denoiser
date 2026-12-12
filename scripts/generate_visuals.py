@@ -355,7 +355,7 @@ def generate_crop_sheets_and_videos(
         ]
         hard_4spp = [
             cache_dir / f"{s}_4spp.npz"
-            for s in ("08_subsurface_scattering", "10_hair_strands_anisotropic", "09_translucent_frosted_layered", "10_volumetric_fog_godrays")
+            for s in ("08_subsurface_scattering", "11_moving_hair_strands", "09_translucent_frosted_layered", "10_volumetric_fog_godrays")
             if current_cache(s)
         ]
         new_4spp = [
@@ -376,7 +376,7 @@ def generate_crop_sheets_and_videos(
         _render_crop_sheet(
             new_4spp,
             fig_dir / "crops_hair_and_face.png",
-            "Dynamic Hair & Realistic Human Skin SSS @ 4 spp (Top: Tonemapped | Bottom: HDR-FLIP)",
+            "Dynamic Hair & Procedural Portrait SSS @ 4 spp (Top: Tonemapped | Bottom: HDR-FLIP)",
         )
 
         mv_cache = cache_dir / "03_moving_light_shadows_4spp.npz"

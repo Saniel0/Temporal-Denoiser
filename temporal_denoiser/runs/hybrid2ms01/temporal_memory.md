@@ -74,7 +74,9 @@ Each RGB head saw 3,168 paired clips over 396 updates. The direct head has 1,043
 | Compact plus ten-bin head, 396 | .02356 / .01960 | .01905 / .01230 | .562 / .592 |
 | Fully native à trous, 1,584 | .02979 / .02398 | .0292 / .0163 | .657 / .680 |
 
-The fully native extension replaces the pilot's two box averages with an undecimated binomial filter at dilations 1, 2, 4 and 8. Every feature and all ten recurrent channels still retain the input resolution. In the held-out 1-spp preview, the small red markings on the yellow appliance are more visible, and the same output shows larger dark blotches around its base and around the feet of the turquoise figure. [Native validation](full_native_validation.json) · [RGB-head validation](blob_validation.json) · [Matched 1-spp stills](memory_final_validation_1spp.png) · [Matched 4-spp stills](memory_final_validation_4spp.png)
+The fully native extension replaces the pilot's two box averages with an undecimated binomial filter at dilations 1, 2, 4 and 8. Every feature and all ten recurrent channels still retain the input resolution. In the held-out 1-spp preview, the small red markings on the yellow appliance are more visible, and the same output shows larger dark blotches around its base and around the feet of the turquoise figure. [Native validation](full_native_validation.json) · [RGB-head validation](blob_validation.json)
+
+The numeric records above use the original validation split. The refreshed [1-spp](memory_final_validation_1spp.png) and [4-spp](memory_final_validation_4spp.png) stills use only retained validation clips.
 
 ## RTX 3090 timing and checkpoint selection
 

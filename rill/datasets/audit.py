@@ -16,14 +16,14 @@ DATA = Path("data/train_rtx3090")
 def metadata():
     split = json.loads(SPLIT.read_text())
     ids = split["train"] + split["validation"]
-    assert len(set(ids)) == len(ids) == 286
+    assert len(set(ids)) == len(ids) == 219
     present = {p.stem for p in DATA.glob("*.npz")}
     if present != set(ids):
         from rill.datasets.luminous import IDS, check, expanded
 
         split = expanded()
         ids = split["train"] + split["validation"]
-        assert len(set(ids)) == len(ids) == 292
+        assert len(set(ids)) == len(ids) == 225
         assert present == set(ids)
         for name in IDS:
             check(name)

@@ -12,7 +12,7 @@ from rill.datasets.flow_repair import DATA, SPLIT, fingerprint
 def partitions():
     s = json.loads(SPLIT.read_text())
     out = {name: k for k in ("train", "validation") for name in s[k]}
-    if len(out) != 286 or len(s["train"]) != 264 or len(s["validation"]) != 22:
+    if len(out) != 219 or len(s["train"]) != 204 or len(s["validation"]) != 15:
         raise ValueError("Invalid training split")
     return out
 

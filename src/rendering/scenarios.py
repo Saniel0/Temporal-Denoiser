@@ -7,6 +7,7 @@ from typing import Callable
 import mitsuba as mi
 import numpy as np
 
+from . import clean_geometry
 from .renderer import RigidAnimator, ensure_mitsuba_variant, make_test_sensor
 from .lighting_scenes import lantern_alley, midnight_medusae
 
@@ -538,8 +539,7 @@ def _scenario_complex_real_scene(width: int, height: int, num_frames: int):
 
 
 def _scenario_subsurface_scattering(width: int, height: int, num_frames: int, *, motion_version: int = 2):
-    """Volumetric subsurface scattering (Stanford Dragon + wax/jade spheres) with moving rim backlight."""
-    dragon_models = Path("assets/scenes/dragon/dragon/models").resolve()
+    """Volumetric subsurface scattering (fluted amber trefoil + wax/jade spheres) with moving rim backlight."""
     sss_warm = {
         "type": "homogeneous",
         "scale": 9.0,
@@ -594,19 +594,13 @@ def _scenario_subsurface_scattering(width: int, height: int, num_frames: int, *,
         "to_world": mi.ScalarTransform4f().translate([-1.1, 0.95, 1.75]).rotate([0, 1, 0], 180).scale([0.45, 0.45, 1.0]),
         "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [34.0, 24.0, 16.0]}},
     }
-    dragon_tf = mi.ScalarTransform4f().translate([0.0, 0.02, 0.25]).rotate([0, 1, 0], 15).scale(0.088)
-    dragon_bsdf = {"type": "roughdielectric", "int_ior": 1.35, "ext_ior": 1.0, "alpha": 0.12}
-    rough_ov = {"floor": 0.18}
-    for i, mname in enumerate(["Mesh008.obj", "Mesh013.obj", "Mesh014.obj", "Mesh015.obj"]):
-        key = f"dragon_part_{i}"
-        sc[key] = {
-            "type": "obj",
-            "filename": str(dragon_models / mname),
-            "to_world": dragon_tf,
-            "bsdf": dragon_bsdf,
-            "interior": sss_warm,
-        }
-        rough_ov[key] = 0.12
+    sc["amber_knot"] = {
+        "type": "obj",
+        "filename": str(clean_geometry.asset("trefoil_v1.obj", clean_geometry.knot)),
+        "bsdf": {"type": "roughdielectric", "int_ior": 1.35, "ext_ior": 1.0, "alpha": 0.12},
+        "interior": sss_warm,
+    }
+    rough_ov = {"floor": 0.18, "amber_knot": 0.12}
 
     sc["jade_sphere"] = {
         "type": "sphere",
@@ -640,7 +634,7 @@ def _scenario_subsurface_scattering(width: int, height: int, num_frames: int, *,
 
     return scene, update_fn, rough_ov, {
         "base_seed": 9042,
-        "description": "Volumetric subsurface scattering (Stanford Dragon + wax/jade spheres) with moving rim backlight",
+        "description": "Volumetric subsurface scattering (fluted amber trefoil + wax/jade spheres) with moving rim backlight",
         "challenge": "Multi-bounce subsurface random-walk variance, G-buffer opacity mismatch, warm backlit glow",
     }
 
@@ -818,7 +812,7 @@ def _scenario_volumetric_fog_godrays(width: int, height: int, num_frames: int, *
 
 def _scenario_moving_hair_strands(width: int, height: int, num_frames: int, *, motion_version: int = 2):
     """Non-rigid wind-swaying bsplinecurve hair strands with exact analytical control-point MVs."""
-    hair_file = Path("assets/scenes/straight-hair/straight-hair/models/hair.m3hair").resolve()
+    hair_file = clean_geometry.asset("tresses_v1.m3hair", clean_geometry.tresses)
     sc = {
         "type": "scene",
         "integrator": {"type": "path", "max_depth": 10},
@@ -915,8 +909,7 @@ def _scenario_moving_hair_strands(width: int, height: int, num_frames: int, *, m
 
 
 def _scenario_realistic_face_sss(width: int, height: int, num_frames: int, *, motion_version: int = 2):
-    """Realistic Lee Perry-Smith human head scan with dermal volpath SSS, normal map, and sweeping backlight."""
-    lps_dir = Path("assets/scenes/lpshead").resolve()
+    """Procedural closed-eye portrait under moving rim lighting."""
     sss_dermal = {
         "type": "homogeneous",
         "scale": 7.5,
@@ -936,37 +929,18 @@ def _scenario_realistic_face_sss(width: int, height: int, num_frames: int, *, mo
         ),
         "head_bust": {
             "type": "obj",
-            "filename": str(lps_dir / "lpshead.obj"),
-            "to_world": mi.ScalarTransform4f().translate([0.0, 1.40, 0.0]).scale(0.30),
+            "filename": str(clean_geometry.asset("portrait_v1.obj", clean_geometry.portrait)),
+            "to_world": mi.ScalarTransform4f().translate([0.0, 1.40, 0.0]),
             "bsdf": {
-                "type": "normalmap",
-                "normalmap": {
-                    "type": "bitmap",
-                    "filename": str(lps_dir / "Infinite-Level_02_Tangent_SmoothUV.jpg"),
-                    "raw": True,
+                "type": "blendbsdf",
+                "weight": 0.55,
+                "bsdf_0": {
+                    "type": "roughdielectric", "int_ior": 1.38, "alpha": 0.24,
+                    "specular_transmittance": {"type": "rgb", "value": [0.92, 0.71, 0.58]},
                 },
-                "nested": {
-                    "type": "blendbsdf",
-                    "weight": 0.55,
-                    "bsdf_0": {
-                        "type": "roughdielectric",
-                        "int_ior": 1.38,
-                        "ext_ior": 1.0,
-                        "alpha": 0.24,
-                        "specular_transmittance": {
-                            "type": "bitmap",
-                            "filename": str(lps_dir / "Map-COL.jpg"),
-                        },
-                    },
-                    "bsdf_1": {
-                        "type": "roughplastic",
-                        "int_ior": 1.38,
-                        "alpha": 0.28,
-                        "diffuse_reflectance": {
-                            "type": "bitmap",
-                            "filename": str(lps_dir / "Map-COL.jpg"),
-                        },
-                    },
+                "bsdf_1": {
+                    "type": "roughplastic", "int_ior": 1.38, "alpha": 0.28,
+                    "diffuse_reflectance": {"type": "rgb", "value": [0.62, 0.31, 0.205]},
                 },
             },
             "interior": sss_dermal,
@@ -993,7 +967,7 @@ def _scenario_realistic_face_sss(width: int, height: int, num_frames: int, *, mo
         },
         "ear_rim_backlight": {
             "type": "sphere",
-            "to_world": mi.ScalarTransform4f().translate([0.06, 1.82, -0.52]).scale(0.11),
+            "to_world": mi.ScalarTransform4f().translate([0.74, 1.52, -0.98]).scale(0.11),
             "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [120.0, 68.0, 36.0]}},
         },
     }
@@ -1012,13 +986,13 @@ def _scenario_realistic_face_sss(width: int, height: int, num_frames: int, *, mo
             origin=[rad * np.sin(th), cy, rad * np.cos(th)],
             target=[0.0, 1.42, 0.0],
         )
-        m_rim = anim.apply_delta("ear_rim_backlight", mi.ScalarTransform4f().translate([-0.12 * u, 0.04 * np.sin(np.pi * u), 0.0]))
+        m_rim = anim.apply_delta("ear_rim_backlight", mi.ScalarTransform4f().translate([-1.48 * u, 0.52 * np.sin(np.pi * u), 0.0]))
         return {"ear_rim_backlight": m_rim}
 
     return scene, update_fn, {"head_bust": 0.25}, {
         "base_seed": 14042,
-        "description": "Realistic human head scan (LPS Head) with normal-mapped dermal SSS & sweeping backlight",
-        "challenge": "Skin subsurface scattering across thin ears/nose, pore normal detail, and soft translucent shadows",
+        "description": "Procedural portrait with dermal SSS, sculpted detail and sweeping backlight",
+        "challenge": "Skin subsurface scattering around sculpted eyelids, nose and lips under a moving rim light",
     }
 
 

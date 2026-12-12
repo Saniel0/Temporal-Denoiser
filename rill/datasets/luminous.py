@@ -23,8 +23,9 @@ def expanded():
     if (
         set(split["train"] + split["validation"])
         != {f"train_v2_{i:03d}" for i in range(FIRST)}
-        or len(split["train"]) != 264
-        or len(split["validation"]) != 22
+        - set(json.loads(Path("src/rendering/training_exclusions.json").read_text()))
+        or len(split["train"]) != 204
+        or len(split["validation"]) != 15
     ):
         raise ValueError("Check original split")
     return {"train": [*split["train"], *IDS], "validation": split["validation"]}

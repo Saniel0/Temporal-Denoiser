@@ -2,11 +2,11 @@
 set -euo pipefail
 
 # Scaled training dataset generation on RTX 3090 (CUDA) for ~117 GB free disk budget & 128 GB RAM.
-# Generates 286 diverse 32-frame sequences (26 per archetype across all 11 zero-overlap archetypes) @ 384x384 (~88-91 GB, RAM-resident in 128 GB):
+# Replay 286 seed slots minus the 67 retired IDs, producing 219 base clips at 384x384.
 #   PBR+bitmaps, baffled indirect GI, volumetric SSS, frosted/layered translucency,
 #   procedural hair/strands (static + non-rigid swaying), volumetric fog/god-rays,
-#   caustics/fireflies, glossy parallax, realistic facial SSS portraits,
-#   unused Mitsuba production scenes (car2/coffee/spaceship/volumetric-caustic),
+#   caustics/fireflies, glossy parallax,
+#   unused Mitsuba production scenes (car2/spaceship/volumetric-caustic),
 #   and open-world Poly Haven CC0 HDRI + architectural clutter scenes.
 # Safe to interrupt and re-run (existing .npz files are automatically skipped).
 

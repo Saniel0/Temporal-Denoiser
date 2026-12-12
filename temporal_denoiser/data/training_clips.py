@@ -24,6 +24,16 @@ SUBSETS = {
 
 
 def split_sequences(directory, seed=1729):
+    if Path(directory).resolve() == Path("data/train_rtx3090").resolve():
+        # Preserve the original partition after the asset cleanup. Additional
+        # luminous sequences belong only to the extended Rill split.
+        split = json.loads(Path(__file__).with_name("active_split.json").read_text())
+        paths = {p.stem: p for p in Path(directory).glob("*.npz")}
+        expected = set(split["train"] + split["validation"])
+        extra = {f"train_v2_{i:03d}" for i in range(286, 292)}
+        if set(paths) not in (expected, expected | extra):
+            raise ValueError("Dataset differs from the active training split")
+        return tuple([paths[n] for n in split[k]] for k in ("train", "validation"))
     groups = {}
     for path in sorted(Path(directory).glob("*.npz")):
         meta = json.loads(path.with_suffix(".json").read_text())

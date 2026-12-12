@@ -5,7 +5,7 @@ Start with the [budget shortlist](../shortlist.md), [experiment register](../exp
 | Question | Primary record | Interpretation |
 |---|---|---|
 | How fast is each model? | [by_budget.csv](by_budget.csv) | Slower of two 1080p clips. A blank engine time is ineligible for selection |
-| What did the current 16-scene suite show? | [Per scene](repaired/latest.csv) · [Means](repaired/latest_means.csv) | 75 Rill models and two controls, evaluating the first independent ray |
+| What did the 16-scene suite show before the [asset cleanup](../../docs/05_asset_cleanup.md)? | [Per scene](repaired/latest.csv) · [Means](repaired/latest_means.csv) | 75 Rill models and two controls, evaluating the first independent ray |
 | Which errors moved with the surface? | [Profile study](../docs/edges.md) · [Velocity](velocity/) | Compare losses alongside width and wander on visible steps |
 | Which details survive at 1080p? | [Shared native cohort](native_larger/) · [Thin structures](../docs/strands.md) | Matched viewpoints and limited history. The full playback starts earlier |
 | Why does a model look stable? | [Lighting probes](../docs/lighting.md) · [Response tables](response/) | Separate independent-path noise from response to a changing light |

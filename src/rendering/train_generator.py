@@ -129,10 +129,10 @@ def _build_real_production_training_scene(
         "spaceship": 3.8,
         "volumetric-caustic": 6.8,
     }
-    candidates = [nm for nm in focus_dists if Path(f"assets/scenes/{nm}/{nm}/scene_box.xml").exists()]
-    if not candidates:
-        candidates = [nm for nm in focus_dists if Path(f"assets/scenes/{nm}/{nm}/scene.xml").exists()]
+    candidates = list(focus_dists)  # Keep the original four seed slots.
     scene_name = str(rng.choice(candidates))
+    if scene_name == "coffee":
+        raise ValueError("This seed selects a retired production scene")
     xml_path = Path(f"assets/scenes/{scene_name}/{scene_name}/scene_box.xml")
     if not xml_path.exists():
         xml_path = Path(f"assets/scenes/{scene_name}/{scene_name}/scene.xml")
@@ -368,9 +368,11 @@ def build_random_training_scene(
             "bsdf": {"type": "roughplastic", "alpha": 0.30, "diffuse_reflectance": {"type": "rgb", "value": rand_rgb(0.30, 0.72)}},
         }
         mesh_dir = Path("assets/train_meshes").resolve()
-        avail_meshes = [m for m in ("stanford-bunny.obj", "armadillo.obj", "spot.obj", "max-planck.obj", "nefertiti.obj") if (mesh_dir / m).exists()]
-        if avail_meshes:
-            hero_m = str(rng.choice(avail_meshes))
+        # Preserve the five-way draw for reproducibility. Only Spot is eligible.
+        if int(rng.integers(5)) != 2:
+            raise ValueError("This seed selects a retired outdoor mesh")
+        hero_m = "spot.obj"
+        if (mesh_dir / hero_m).is_file():
             alpha_h = float(rng.uniform(0.10, 0.35))
             sc["hdri_sculpt"] = {
                 "type": "obj",
@@ -385,6 +387,8 @@ def build_random_training_scene(
                 },
             }
             rough_ov["hdri_sculpt"] = alpha_h
+        else:
+            raise FileNotFoundError(mesh_dir / hero_m)
     elif archetype == "baffled_gi":
         sc["baffle"] = {
             "type": "cube",
@@ -476,77 +480,7 @@ def build_random_training_scene(
         moving_light_name = "light_rim"
         light_sweep = np.array([-2.6, 0.0, 0.0])
     elif archetype == "facial_sss_portrait":
-        mesh_dir = Path("assets/train_meshes").resolve()
-        bust_name = str(rng.choice(["max-planck.obj", "nefertiti.obj"]))
-        yaw = float(rng.uniform(-25.0, 25.0))
-        scale_h = float(rng.uniform(1.40, 1.75))
-        pedestal_top = float(rng.uniform(0.45, 0.70))
-        bust_mid_y = pedestal_top + 0.55 * scale_h
-        cam_r = float(rng.uniform(3.1, 3.9))
-        cam_y0 = float(np.clip(bust_mid_y + rng.uniform(-0.22, 0.22), 0.9, 2.2))
-        cam_x0 = cam_r * np.sin(cam_theta0)
-        cam_z0 = -cam_r * np.cos(cam_theta0)
-        target0 = [0.0, float(bust_mid_y), 0.2]
-        sc["sensor"]["to_world"] = mi.ScalarTransform4f().look_at(
-            origin=[cam_x0, cam_y0, cam_z0], target=target0, up=[0, 1, 0]
-        )
-
-        skin_tone = rng.uniform([0.72, 0.50, 0.40], [0.96, 0.80, 0.70]).round(3).tolist()
-        sc["pedestal"] = {
-            "type": "cube",
-            "to_world": mi.ScalarTransform4f().translate([0.0, pedestal_top * 0.5, 0.2]).scale([0.48, pedestal_top * 0.5, 0.48]),
-            "bsdf": {"type": "roughplastic", "alpha": 0.25, "diffuse_reflectance": {"type": "rgb", "value": rand_rgb(0.14, 0.35)}},
-        }
-        sc["head_bust"] = {
-            "type": "obj",
-            "filename": str(mesh_dir / bust_name),
-            "to_world": mi.ScalarTransform4f().translate([0.0, pedestal_top, 0.2]).rotate([0, 1, 0], yaw).scale(scale_h),
-            "bsdf": {
-                "type": "blendbsdf",
-                "weight": float(rng.uniform(0.45, 0.65)),
-                "bsdf_0": {
-                    "type": "roughdielectric",
-                    "int_ior": 1.38,
-                    "ext_ior": 1.0,
-                    "alpha": float(rng.uniform(0.18, 0.32)),
-                    "specular_transmittance": {"type": "rgb", "value": skin_tone},
-                },
-                "bsdf_1": {
-                    "type": "roughplastic",
-                    "int_ior": 1.38,
-                    "alpha": float(rng.uniform(0.20, 0.35)),
-                    "diffuse_reflectance": {"type": "rgb", "value": skin_tone},
-                },
-            },
-            "interior": {
-                "type": "homogeneous",
-                "scale": float(rng.uniform(5.0, 11.0)),
-                "sigma_t": {"type": "rgb", "value": [float(rng.uniform(0.22, 0.38)), float(rng.uniform(0.48, 0.72)), float(rng.uniform(0.75, 0.98))]},
-                "albedo": {"type": "rgb", "value": [float(rng.uniform(0.92, 0.98)), float(rng.uniform(0.68, 0.82)), float(rng.uniform(0.58, 0.74))]},
-                "phase": {"type": "hg", "g": float(rng.uniform(0.68, 0.84))},
-            },
-        }
-        rough_ov["head_bust"] = 0.25
-        side = float(rng.choice([-1.0, 1.0]))
-        key_orig = [side * float(rng.uniform(2.3, 3.1)), float(rng.uniform(2.3, 3.2)), float(rng.uniform(-1.9, -0.7))]
-        fill_orig = [-side * float(rng.uniform(2.3, 3.1)), float(rng.uniform(1.6, 2.5)), float(rng.uniform(-1.9, -0.7))]
-        sc["light_key"] = {
-            "type": "rectangle",
-            "to_world": mi.ScalarTransform4f().look_at(origin=key_orig, target=target0, up=[0, 1, 0]).scale([0.95, 0.95, 1.0]),
-            "emitter": {"type": "area", "radiance": {"type": "rgb", "value": (rng.uniform(10.0, 16.0) * rng.uniform(0.85, 1.15, 3)).round(2).tolist()}},
-        }
-        sc["light_fill"] = {
-            "type": "rectangle",
-            "to_world": mi.ScalarTransform4f().look_at(origin=fill_orig, target=target0, up=[0, 1, 0]).scale([1.1, 1.1, 1.0]),
-            "emitter": {"type": "area", "radiance": {"type": "rgb", "value": (rng.uniform(3.5, 6.0) * rng.uniform(0.85, 1.15, 3)).round(2).tolist()}},
-        }
-        sc["light_rim"] = {
-            "type": "rectangle",
-            "to_world": mi.ScalarTransform4f().translate([-1.2, float(bust_mid_y + 0.15), 1.65]).rotate([0, 1, 0], 180).scale([0.50, 0.60, 1.0]),
-            "emitter": {"type": "area", "radiance": {"type": "rgb", "value": [38.0, 24.0, 15.0]}},
-        }
-        moving_light_name = "light_rim"
-        light_sweep = np.array([2.4, float(rng.uniform(-0.2, 0.2)), 0.0])
+        raise ValueError("Portrait training is retired. Keep this slot for seed compatibility.")
     else:
         # Standard, SSS, caustics, glossy parallax lights (hdri_outdoor_clutter uses envmap)
         n_lights = 0 if archetype == "hdri_outdoor_clutter" else int(rng.integers(1, 3))
@@ -579,9 +513,13 @@ def build_random_training_scene(
             }
 
     # Add 3-6 randomized objects (plus optional zero-overlap SSS sculpt mesh in volumetric_sss)
-    sss_mesh_name = str(rng.choice(["stanford-bunny.obj", "armadillo.obj", "spot.obj"]))
-    sss_mesh_path = Path("assets/train_meshes").resolve() / sss_mesh_name
-    if archetype == "volumetric_sss" and sss_mesh_path.exists() and rng.random() < 0.85:
+    # Retain the RNG draw even in scenes without a sculpt. A skipped sculpt
+    # never consumed a mesh, regardless of which index the seed selected.
+    sculpt_index = int(rng.integers(3))
+    if archetype == "volumetric_sss" and rng.random() < 0.85:
+        if sculpt_index != 2:
+            raise ValueError("This seed selects a retired SSS mesh")
+        sss_mesh_path = Path("assets/train_meshes/spot.obj").resolve()
         alpha_m = float(rng.uniform(0.08, 0.22))
         sc["sss_sculpt"] = {
             "type": "obj",

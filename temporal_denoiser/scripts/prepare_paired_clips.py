@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path("temporal_denoiser/cache/paired01_128x16")
-SPLIT = Path("temporal_denoiser/runs/long01/split.json")
+SPLIT = Path("temporal_denoiser/data/active_split.json")
 FIELDS = (
     "samples_8spp",
     "reference",

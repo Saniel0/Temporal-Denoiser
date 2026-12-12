@@ -14,14 +14,14 @@ At each frame from 16 through 119 inclusive, compute the RGB difference from fou
 
 | Method | Mean at 1 spp | Mean at 4 spp | Scenes where DaND has lower error at 1 spp | At 4 spp |
 |---|---:|---:|---:|---:|
-| Unfiltered | 8.672 | 5.965 | 16 | 16 |
-| A-SVGF | 3.393 | 2.214 | 16 | 15 |
-| OIDN-High | 3.784 | 2.648 | 16 | 16 |
-| NPPD-Small | 2.394 | 1.779 | 14 | 14 |
-| OptiX-Temporal | 1.931 | 1.690 | 8 | 9 |
-| DLSS RR | 1.584 | 1.490 | 1 | 2 |
-| DaND | 1.981 | 1.642 | — | — |
-| DaND-fast | 2.093 | 1.775 | 12 | 13 |
+| Unfiltered | 8.636 | 5.997 | 16 | 16 |
+| A-SVGF | 3.453 | 2.252 | 16 | 15 |
+| OIDN-High | 3.852 | 2.696 | 16 | 16 |
+| NPPD-Small | 2.451 | 1.824 | 14 | 14 |
+| OptiX-Temporal | 1.966 | 1.724 | 8 | 9 |
+| DLSS RR | 1.606 | 1.518 | 1 | 2 |
+| DaND | 2.012 | 1.673 | — | — |
+| DaND-fast | 2.127 | 1.808 | 12 | 13 |
 
 DaND has lower quiet-region error than NPPD-Small in 14 of 16 scenes at each sample count. For 1 spp, NPPD-Small runs the published `small_2_spp` weights on a single ray per pixel. For 4 spp it runs `small_4_spp`. See the [checkpoint and geometry guide tests](../../docs/03_dataset_and_benchmark_design.md). The small differences against OptiX go in opposite directions at 1 and 4 spp. On Lightwell specifically, DaND scores 2.655 and 2.350 against 3.246 and 3.015 for OptiX. RR scores 2.370 and 2.098 there.
 
@@ -33,7 +33,7 @@ The [four-way animation](../../docs/media/dand.webp) shows frames 36–107 of th
 
 The [temporal comparison](../../docs/media/fog.webp) and [OIDN-High comparison](../../docs/media/oidn.mp4) use the same 1-spp input and exposure. The first shows alternate frames and the second shows all 120. The [still image](../../docs/media/oidn.png) shows frame 33 at the full panel resolution. Across 112,593 accepted block and frame pairs, the quiet-region errors were 3.084 for NPPD-Small, 3.095 for OptiX, 2.916 for DaND and 2.913 for RR. The 0.003 gap between DaND and RR is too small to draw a ranking from this encoded shot.
 
-OIDN-High scored 4.250 on the same frames. The 31.4% drop to DaND combines changes to training, accumulation, spatial reconstruction and reuse of the previous denoised frame. Across the 16 scene means at 1 spp the corresponding reduction is 47.6%. These percentages describe variation in quiet blocks and do not measure edge fidelity.
+OIDN-High scored 4.250 on the same frames. The 31.4% drop to DaND combines changes to training, accumulation, spatial reconstruction and reuse of the previous denoised frame. Across the 16 scene means at 1 spp the corresponding reduction is 47.8%. These percentages describe variation in quiet blocks and do not measure edge fidelity.
 
 ## Chromatic Lightwell during the camera hold
 
@@ -55,9 +55,9 @@ DaND's change error is 25.0% lower than RR's at 1 spp and 19.6% lower at 4 spp. 
 
 ## Where DaND-fast loses detail
 
-The [side-by-side video](../../docs/media/fast.mp4) selects two examples with higher quiet-region change error for the fast model. In scene 08 at 1 spp, DaND-fast scores 1.694 against 1.323 for DaND, an increase of 28.1%. In scene 05 at 4 spp it scores 1.743 against 1.401, up 24.4%. The matching reference panels help distinguish reflected highlights from isolated bright specks and show how the bars should separate from the checkerboard. These differences measure stability. The softness of the bars is a visual observation.
+The [side-by-side video](../../docs/media/fast.mp4) selects two examples with higher quiet-region change error for the fast model. In scene 08 at 1 spp, DaND-fast scores 1.984 against 1.610 for DaND, an increase of 23.2%. In scene 05 at 4 spp it scores 1.743 against 1.401, up 24.4%. The matching reference panels help distinguish reflected highlights from isolated bright specks and show how the bars should separate from the checkerboard. These differences measure stability. The softness of the bars is a visual observation.
 
-The broader 16-scene average goes from 1.981 to 2.093 at 1 spp and from 1.642 to 1.775 at 4 spp. The fast model can respond sooner in some shots, including the first 1-spp Lightwell transition above. Its [validation lag errors](../../temporal_denoiser/runs/fast02/README.md#training-and-temporal-stability) measure differences from reference changes, independently of any fitted delay.
+The broader 16-scene average goes from 2.012 to 2.127 at 1 spp and from 1.673 to 1.808 at 4 spp. The fast model can respond sooner in some shots, including the first 1-spp Lightwell transition above. Its [validation lag errors](../../temporal_denoiser/runs/fast02/README.md#training-and-temporal-stability) measure differences from reference changes, independently of any fitted delay.
 
 ## Limits and replay
 

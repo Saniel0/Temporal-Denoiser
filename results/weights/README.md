@@ -1,5 +1,9 @@
 # Temporal denoiser release weights
 
+The author's original weights and exports are available under the [MIT License](../../LICENSE), including commercial use. For DaND and DaND-fast, also include the Stage 4 MIT notice and Intel's Apache-2.0 license. See [model redistribution and third-party rights](../../THIRD_PARTY_NOTICES.md#redistributing-models).
+
+**Training provenance.** These weights predate the [dataset cleanup](../../docs/05_asset_cleanup.md). Filtering training archives does not change existing parameters or the training data used by the frozen initializers.
+
 ## Rill
 
 The [six published networks](rill/selection.json) and [two parent initializers](rill/initializers/selection.json) include configuration and tensor weights. The manifests give parameter counts, validation selections and SHA-256. Run `python -m rill.corpus --weights` from the repository root to verify the files and run two recurrent frames per network on CPU. [Using Rill](../../rill/README.md#run-a-model) · [Results and training replay](../../rill/release.md)

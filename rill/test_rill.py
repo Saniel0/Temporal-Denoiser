@@ -133,7 +133,7 @@ class RillTests(unittest.TestCase):
         from rill.training.ribbons import replace_slot
 
         split = expanded()
-        self.assertEqual(len(split["train"]), 270)
+        self.assertEqual(len(split["train"]), 210)
         self.assertEqual(set(split["train"][-6:]), set(IDS))
         self.assertFalse(set(split["train"]) & set(split["validation"]))
         clips = torch.arange(37.0).expand(3, 8, 7, 9, 37)

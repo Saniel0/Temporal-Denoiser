@@ -107,10 +107,39 @@ class ReleaseTests(unittest.TestCase):
             reload.load_state_dict(model.state_dict())
             self.assertEqual(model.config, reload.config)
 
+    def test_asset_filter(self):
+        from temporal_denoiser.scripts.prepare_paired_clips import SPLIT
+        from rill.datasets.luminous import expanded, IDS
+        from rill.datasets.rigid_clips import SOURCES
+
+        retired = json.loads(Path("src/rendering/training_exclusions.json").read_text())
+        self.assertEqual(len(retired), 67)
+        original = json.loads(
+            Path("temporal_denoiser/runs/long01/split.json").read_text()
+        )
+        active = json.loads(SPLIT.read_text())
+        extended = expanded()
+        for part in ("train", "validation"):
+            kept = [n for n in original[part] if n not in retired]
+            self.assertEqual(active[part], kept)
+            self.assertEqual(
+                extended[part], kept + (list(IDS) if part == "train" else [])
+            )
+            self.assertTrue(all(f"train_v2_{i:03d}" in kept for i in SOURCES[part]))
+        m = json.loads(Path("rill/results/dataset_manifest.json").read_text())
+        for path in m["assets_sha256"]:
+            if path.startswith("assets/train_meshes/"):
+                self.assertEqual(path, "assets/train_meshes/spot.obj")
+            if path.startswith("assets/scenes/"):
+                self.assertIn(
+                    path.split("/")[2],
+                    {"car2", "spaceship", "veach-ajar", "volumetric-caustic"},
+                )
+
     def test_inventory(self):
         m = json.loads(Path("rill/results/dataset_manifest.json").read_text())
         self.assertEqual(
-            [len(m[k]) for k in ("main", "facets", "rigid", "test")], [292, 20, 20, 16]
+            [len(m[k]) for k in ("main", "facets", "rigid", "test")], [225, 20, 16, 16]
         )
         split = json.loads(Path("rill/luminous_split.json").read_text())
         for part in ("train", "validation"):

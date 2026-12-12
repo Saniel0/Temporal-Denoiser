@@ -12,11 +12,12 @@ WEIGHTS = Path("results/weights/rill")
 
 def assets():
     root = Path("assets")
-    paths = [*root.glob("train_meshes/*.obj"), *root.glob("hdris/*.exr")]
+    paths = [root / "train_meshes/spot.obj", *root.glob("hdris/*.exr")]
     paths.extend(
         p
         for p in (root / "scenes").rglob("*")
         if p.is_file()
+        and p.parts[2] in {"car2", "spaceship", "volumetric-caustic", "veach-ajar"}
         and not p.name.startswith((".", "TungstenRender"))
         and p.suffix.lower() not in {".txt", ".zip"}
     )
@@ -117,7 +118,7 @@ def snapshot():
                 items.append(
                     dict(**module.recipe(part, i), signature=capture_signature(p))
                 )
-        if len(items) != 20:
+        if len(items) != (20 if family == "facets" else 16):
             raise ValueError(family)
         supplements[family] = items
     return dict(assets_sha256=assets(), main=train, test=test, **supplements)

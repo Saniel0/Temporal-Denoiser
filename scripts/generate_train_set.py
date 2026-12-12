@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 from concurrent.futures import ThreadPoolExecutor
 import gc
 from pathlib import Path
@@ -47,10 +48,12 @@ def main():
     print(f"Generating training sequences using Mitsuba variant: {variant}")
     args.out_dir.mkdir(parents=True, exist_ok=True)
 
+    exclusions = json.loads((Path(__file__).resolve().parents[1] / "src/rendering/training_exclusions.json").read_text())
     indices = [
         args.start_idx + i
         for i in range(args.num_seqs)
         if (args.start_idx + i) % max(1, args.num_shards) == args.shard_id
+        and f"{args.prefix}_{args.start_idx + i:03d}" not in exclusions
     ]
     pending = []
     rendered_count = 0

@@ -13,11 +13,15 @@ from rill.datasets.inspect_train import DATA, partitions
 
 ROOT = Path("data/rill_rigid_v2")
 SOURCES = {
-    "train": (176, 33, 99, 187, 249, 194, 95, 62, 208, 186, 241, 10, 166, 199, 47, 113),
-    "validation": (121, 128, 274, 3),
+    "train": (176, 33, 99, 187, 249, 194, 95, 62, 241, 166, 199, 47, 113),
+    "validation": (121, 128, 3),
 }
 SIZE = 128
 COUNT = 32
+
+
+# Preserve each retained source's original ray seed after filtering.
+SEED_SLOTS = {"train": (*range(8), 10, 12, 13, 14, 15), "validation": (0, 1, 3)}
 
 
 def recipe(part, index):
@@ -33,7 +37,8 @@ def recipe(part, index):
         "split": part,
         "archetype": m["archetype"],
         "seed": m["seed"],
-        "ray_seed": 470000000 + (index + (100 if part == "validation" else 0)) * 100000,
+        "ray_seed": 470000000
+        + (SEED_SLOTS[part][index] + (100 if part == "validation" else 0)) * 100000,
         "motion_version": 2,
         "frames": COUNT,
         "width": SIZE,

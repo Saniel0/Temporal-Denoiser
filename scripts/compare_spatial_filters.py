@@ -31,7 +31,7 @@ def main():
     cache = Path("temporal_denoiser/cache/stage4_val_1729")
     audit = json.loads(Path("temporal_denoiser/runs/audit.json").read_text())
     family = {row["name"]: row["archetype"] for row in audit}
-    split = json.loads(Path("temporal_denoiser/runs/long01/split.json").read_text())
+    split = json.loads(Path("temporal_denoiser/data/active_split.json").read_text())
     cache.mkdir(parents=True, exist_ok=True)
     paths = [prepare((i, Path("data/train_rtx3090") / f"{name}.npz", cache))
              for i, name in enumerate(split["validation"])]
