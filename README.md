@@ -1,102 +1,41 @@
-# DaND and Rill
+# DaND
 
-**Temporal denoising for path-traced animation from as little as one sample per pixel.** Each model reconstructs a full-resolution HDR image using the current render passes and a small set of images carried forward from the previous frame.
+**Temporal denoising for path-traced animation at one sample per pixel.**
 
-[![Kinetic Mirror Gallery at one sample per pixel. DaND, Rill Glint and DLSS Ray Reconstruction side by side.](docs/media/mirror.webp)](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/rings.mp4)
+[![Midnight Medusae at one sample per pixel. The noisy input, OIDN-High and DaND reconstruct the same moving jellyfish.](docs/media/dand.webp)](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand.mp4)
 
-**Kinetic Mirror Gallery · 1 spp** &nbsp; Watch the gold ring cross the turquoise one, then follow their edges in the reflection. The preview shows every other frame at 12 fps, preserving motion speed.
+**[▶ Watch the 15-second comparison](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand.mp4)** &nbsp; · &nbsp; [DaND architecture](#dand-architecture) &nbsp; · &nbsp; [Rill](#rill) &nbsp; · &nbsp; [Run locally](#run-a-model)
 
-[Mirror Gallery](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/rings.mp4) · [Chromatic Lightwell](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/lightwell.mp4) · [Lantern Alley](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/alley.mp4) · [Midnight Medusae](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/medusae.mp4)
+*Midnight Medusae · 1 spp.* Follow the fine pink strands below the large bell. DaND removes much of the dark speckling that survives OIDN-High. On this shot, [quiet regions](rill/docs/playback.md) showed **50% less unexplained variation than OIDN-High** and **21% less than OptiX Temporal**. DLSS Ray Reconstruction (RR) was slightly steadier.
 
-Each MP4 shows the full five seconds at 24 fps. Compare NRD ReLAX, DLSS Ray Reconstruction (RR), DaND and the 1,024-spp reference above Glint, Lattice, Wick and Fresco. Each panel is 512 × 512.
+DaND combines a spatial denoiser with a learned memory of previous frames. Its **4.30 million parameters** fit in an **8.2 MiB** FP16 checkpoint. At native 1080p and 4 spp on an RTX 3090, DaND took **46.31 ms** per frame and DaND-fast took **7.84 ms** with TensorRT FP16.
 
-**DaND** pairs a temporal network with a spatial U-Net adapted from Intel Open Image Denoise (OIDN). Its 4.30 million parameters fit in an 8.2 MiB FP16 checkpoint. At 1080p on an RTX 3090 it takes **46.31 ms** per frame. It keeps static surfaces quiet while following rapid changes in illumination. On Lightwell at 1 spp, its error tracking changes in light was **25% lower than RR’s**. RR was steadier in quiet regions.
+## DaND in motion
 
-**Rill** targets interactive rendering. **Glint** takes **3.93 ms** on the same GPU. It keeps RGB history at every pixel and runs most of the context network on smaller feature maps. The timings are FP16 TensorRT medians from different tests, detailed below.
+### Moving hair at 1 spp
 
-[Run a model](#run-a-model) · [DaND](#dand) · [Rill](#rill) · [Image quality](#image-quality-in-motion) · [Datasets](#datasets) · [Reproduce the comparisons](rill/release.md)
+[![Frame 70 of Moving Hair. OIDN-High and ReLAX leave grain across the hair. OptiX and DaND preserve a smoother band of light around the parting.](docs/media/hair.png)](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand.mp4)
 
-## Choose a model
+*Frame 70 · identical 352 × 324 crops. The hair sequence starts at 0:05 in the [comparison video](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand.mp4).*
 
-| If you need… | Start with | What you trade |
-|---|---|---|
-| Stable lighting and a quick response to changes | [DaND](temporal_denoiser/) | A full-resolution spatial network dominates cost |
-| An accelerated version of that pipeline | [DaND-fast](temporal_denoiser/runs/fast02/) | Finer reflections and response to lighting changes can suffer |
-| A fast 1-spp baseline with full-resolution history | [Glint](results/weights/rill/glint.pt) | Fine neon strokes and translucent strands can merge |
-| More contrast at moving edges and frosted glass | [Lattice](results/weights/rill/lattice.pt) | More frame-to-frame variation than Glint |
-| Quiet walls during rapid lighting changes | [Gauze](results/weights/rill/gauze.pt) | More lighting lag and softer glass |
-| Thin luminous geometry | [Wick](results/weights/rill/wick.pt) | Better separation of small bright lines, more visible grain |
-
-Start with **Glint** for interactive use. Its eager PyTorch FP16 median reached 8.29 ms on the slower of two clips. The six selected Rill models all exceed the original 3 ms target. The [full budget comparison](rill/shortlist.md) includes faster, softer experiments. Moving silhouettes and persistent fine detail remain behind DLSS Ray Reconstruction.
-
-## Run a model
-
-Both families use standard PyTorch operations. Inference requires only averaged linear HDR color and five renderer guides. It runs one frame at a time without future frames, individual ray samples or a vendor denoising runtime.
-
-From the repository root with Python 3.13 and [uv](https://docs.astral.sh/uv/), verify the released weights before preparing a dataset. The checks use synthetic tensors and work without the renderer assets.
-
-```bash
-uv sync --frozen
-source .venv/bin/activate
-python -m rill.corpus --weights
-python -m rill.check results/weights/rill/glint.pt --device cpu
-python -m temporal_denoiser.scripts.verify_stage4 --device cpu --weights results/weights/temporal_finetuned.ckpt
-```
-
-For a clip already in memory, pass a dictionary of NumPy arrays to either adapter. A call to `denoise_sequence` starts with empty history. For a live renderer, keep the state on the same device as the inputs. Clear it at a camera cut or resolution change.
-
-```python
-import torch
-
-from rill.model import load
-
-net = load("results/weights/rill/glint.pt", device="cuda", half=True)
-history = None
-with torch.inference_mode():
-    for rgb, albedo, normal, depth, roughness, flow in render_passes:
-        if history is None:
-            history = net.empty_state(rgb)
-        denoised, history = net(rgb, albedo, normal, depth, roughness, flow, history)
-```
-
-The example expects FP32 renderer passes in **NCHW** order. Use FP32 weights on CPU by omitting `half=True`. The [Rill adapter](rill/inference.py) and [DaND adapter](temporal_denoiser/inference.py) take the same six sequence fields in **THWC** order, with scalar passes stored as **THW**.
-
-| Pass | Channels | Convention |
-|---|---:|---|
-| `color` | 3 | Scene-linear HDR Combined, averaged at the requested sample count |
-| `albedo` | 3 | Diffuse reflectance. Zero is valid for mirrors, glass and misses |
-| `normal` | 3 | World-space shading normal |
-| `depth` | 1 | Linear depth in renderer units |
-| `roughness` | 1 | First-hit material roughness |
-| `motion_vectors` | 2 | Backward displacement in pixels, ordered dx then dy. Add it to the current pixel center to find the previous location |
-
-See the [Cycles adapter and pass conventions](docs/ARCHITECTURE_AND_HANDOFF.md) for coordinate systems, missing surfaces and conversion from Blender.
-
-## DaND
-
-DaND maintains two estimates of the same scene. One accumulates noisy radiance over time. The other stores the previous denoised output. Keeping both lets the model decide separately how much evidence to integrate and how much of a previously clean image to reuse.
-
-![DaND reprojects accumulated radiance and clean RGB. A temporal U-Net controls accumulation and multiscale filters. A separate OIDN branch processes the accumulated color. A learned head fuses both estimates and reuses the previous output.](docs/media/dand.svg)
-
-### How it reconstructs a frame
-
-1. **Find the previous surface.** Reproject the 11-channel state containing accumulated RGB, denoised RGB, a normal, log depth and age. Bounds, depth and normal agreement limit history reuse. The temporal network can refine the projected position by up to six pixels per axis. This helps where first-hit flow misses apparent motion in a reflection.
-2. **Estimate the lighting.** A 21-channel feature tensor combines exposure-normalized log radiance, a reflectance-compensated view, geometry and history. The encoder uses 24, 40, 64 and 96 channels. Its decoder predicts an accumulation gate, material compensation and local 3 × 3 filters. Reconstruction mixes the filtered estimates from one-eighth scale back to the full pixel grid.
-3. **Fuse two spatial predictions.** A [PyTorch spatial U-Net](temporal_denoiser/model/spatial_prior.py) adapted from Intel Open Image Denoise processes accumulated HDR, albedo and normals. A fusion head compares that prediction with the multiscale estimate and reprojected output, then predicts spatial mixing, gain and temporal reuse. The next frame receives the updated state with age capped at 32.
-
-[Temporal filter source](temporal_denoiser/model/temporal_filter.py) · [Spatial branch licenses](temporal_denoiser/model/licenses/) · [Training stages](temporal_denoiser/docs/04_model_and_training.md)
-
-The first stage selected the [base checkpoint](results/weights/temporal_base.ckpt) at step 2,750. The [paired fine-tune](temporal_denoiser/docs/05_paired_temporal_experiment.md) trained all 4,299,902 parameters with two independent noisy realizations of the same motion. Reference-relative changes over multiple frames penalize flicker without asking the network to freeze genuine lighting changes. Update 2,800 of 3,600 produced the best validation score, 0.964516 relative to the frozen parent at 1.0. [Final checkpoint](results/weights/temporal_finetuned.ckpt) · [FP16 release](temporal_denoiser/runs/precision01/fp16.pt)
+Look at the highlights on either side of the parting. DaND suppresses the bright flecks visible in OptiX and ReLAX, though it also softens some individual hairs. Across the shot, its quiet-region error was **1.70** against **1.90** for OptiX and **3.31** for ReLAX. RR scored **1.36**. Lower is better.
 
 ### Stability and changing light
 
-[![DaND, DLSS RR and the 1,024-spp reference during Lightwell’s first color transition, played at half speed.](docs/media/relight.webp)](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/lightwell.mp4)
+[![Chromatic Lightwell during the first lighting transition. DaND, DLSS RR and the 1,024-spp reference at half speed.](docs/media/relight.webp)](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/lightwell.mp4)
 
-*Lightwell at half speed, frames 0–58. Each denoiser gets one sample per pixel.*
+*Chromatic Lightwell · 1 spp · first 59 frames at half speed. [Play the full shot at 24 fps](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/lightwell.mp4).*
 
-In [Chromatic Lightwell](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/lightwell.mp4), watch the colored light behind the frosted glass before the camera starts moving. At 1 spp, DaND followed the reference with an estimated **three-frame delay**, compared with **five frames for RR**. Its mean error in the eight-frame color change was 6.63 versus 8.83 for RR. At 4 spp both delays were three frames, with errors of 5.45 and 6.78 respectively.
+**RR is steadier overall. DaND follows this light change sooner.** Before the camera moves, the light shifts from amber toward cyan. Watch the warm reflection on the ball and the color behind the frosted glass. At frame 32 the reference has already lost most of its amber cast.
 
-Across 16 scenes, DaND had less residual variation in quiet regions than A-SVGF, OIDN-High, NPPD-Small and ReLAX at both sample counts. It was also steadier than OptiX-Temporal on Lightwell at both sample counts. The overall comparison with OptiX was close, with OptiX ahead at 1 spp and DaND ahead at 4 spp. RR had the lowest average variation.
+![Matched frame 32 crops of OptiX, DLSS RR, DaND and the reference. The ball and glass remain warmer in OptiX and RR.](docs/media/light.png)
+
+At 1 spp the best match to the reference was **three frames behind for DaND** and **five for RR**. DaND's error in the eight-frame color change was **25% lower**. At 4 spp both delays were three frames, and DaND's change error was 19.6% lower. This test measures one transition in Lightwell.
+
+Across all 16 scenes, DaND had lower average variation in quiet regions than A-SVGF, OIDN-High, NPPD-Small and ReLAX at both sample counts. The OptiX comparison was close. OptiX led at 1 spp and DaND led at 4 spp.
+
+<details>
+<summary><strong>See the 16-scene stability scores and measurement method</strong></summary>
 
 | Quiet-region change error ↓ | 1 spp | 4 spp |
 |---|---:|---:|
@@ -110,9 +49,31 @@ Across 16 scenes, DaND had less residual variation in quiet regions than A-SVGF,
 
 These measurements use decoded, tone-mapped comparison videos. The table shows how much the four-frame RGB change differs from the reference in quiet 8 × 8 blocks, in 8-bit display units, with equal weight per scene. Compression and blur can affect the ranking. [Method and limits](rill/docs/playback.md) · [Per-scene scores](rill/results/playback_metrics.csv)
 
+</details>
+
+## DaND architecture
+
+DaND remembers **two images**. Accumulated radiance gives the network more ray samples to work with. The previous denoised image gives it a clean result to reuse. Two separate decisions control how much new light to admit and how much of the previous image to show.
+
+![DaND reprojects its eleven-channel history. A temporal U-Net controls accumulation and filters. An OIDN spatial U-Net processes accumulated color. A learned head fuses the two estimates and gates reuse of the previous output.](docs/media/dand.svg)
+
+1. **Find the same surface.** Backward motion vectors locate the previous pixel. DaND checks depth, surface normals and image bounds, then learns a correction of up to six pixels per axis. This helps when a reflection moves differently from the surface carrying it.
+2. **Accumulate and filter.** A temporal U-Net reads 21 features, including exposure-normalized log radiance, material and geometry cues, and history. The encoder widens from 24 to 40, 64 and 96 channels. Its decoder controls accumulation and predicts local 3 × 3 filters at four scales.
+3. **Reconstruct and blend.** A second U-Net adapted from Intel Open Image Denoise (OIDN) receives accumulated HDR color, albedo and normals. A small fusion network combines this result with the filtered estimate and controls reuse of the previous clean RGB. The next frame gets both RGB images, a normal, log depth and age, for 11 channels in total.
+
+### Where the parameters go
+
+![DaND has 4,299,902 parameters. The OIDN spatial U-Net accounts for 3,848,387 and the temporal network and fusion account for 451,515.](docs/media/parameters.svg)
+
+The **spatial U-Net holds 89.5%** of DaND's weights. Its five encoder stages grow from 64 to 256 channels. The decoder brings features back to full resolution through four skip connections. The temporal network, motion correction, filtering and fusion share the remaining **10.5%**.
+
+Of the 11,379 parameters outside the encoders and decoders in the temporal branch, 2,494 predict filters and gates, 578 refine motion and 8,307 blend the predictions. These counts include biases. The paired fine-tune trained both U-Nets together using two independently sampled versions of the same motion.
+
+[Temporal model](temporal_denoiser/model/temporal_filter.py) · [OIDN adaptation](temporal_denoiser/model/spatial_prior.py) · [Spatial branch licenses](temporal_denoiser/model/licenses/) · [Paired fine-tuning](temporal_denoiser/docs/05_paired_temporal_experiment.md)
+
 ### DaND-fast and measured latency
 
-[DaND-fast](temporal_denoiser/model/fast_temporal.py) moves the expensive spatial prior to **640 × 360** for a 1920 × 1080 input. It retains full-resolution reprojection, detail reconstruction and the 11-channel state. This changes where the network spends its work while keeping nearly four million weights.
+**DaND-fast keeps the 3.85-million-parameter spatial architecture.** It runs that U-Net at 640 × 360 for a 1920 × 1080 frame, processing one ninth as many pixels. A smaller temporal path keeps reprojection, detail reconstruction and history at full resolution. This saves considerable time but can soften reflections.
 
 | RTX 3090 at 1080p, 4 spp | Parameters | TensorRT FP16 median | p95 | Eager median |
 |---|---:|---:|---:|---:|
@@ -121,27 +82,49 @@ These measurements use decoded, tone-mapped comparison videos. The table shows h
 
 The [interleaved timing run](temporal_denoiser/runs/fast02/README.md#native-1920--1080-latency) used 96 measured frames per model from one native clip at a 250 W limit. DaND's eager figure comes from the earlier run. In a separate [matched 1-spp comparison](temporal_denoiser/runs/fast02/native_comparison.md#gpu-inference-times), DaND-fast took 7.45–7.62 ms median and native DLSS RR took 9.32–9.74 ms on Mirror Gallery and Lightwell.
 
+<details>
+<summary>DaND-fast quality across the earlier six-scene benchmark</summary>
+
 On the [historical six-scene evaluation](temporal_denoiser/runs/fast02/quality.csv), mean HDR-FLIP across 1 and 4 spp rose from 0.13665 to 0.14107 with the faster model. The average hides a reversal. At 1 spp the student scored 2.4% lower, while at 4 spp it scored 10.4% higher. Lower HDR-FLIP is better. These scores predate the test-scene corrections described below.
+
+</details>
 
 ## Rill
 
-The six finalists use the [Surf family of recurrent CNNs](rill/surf.py). The design keeps RGB history and the local image path at the input resolution. A separate context path can work on a smaller grid. This lets a thin wire or the edge of a moving ring retain its own history even when the network uses a much wider neighborhood to estimate lighting.
+**Glint runs in 3.93 ms at native 1080p** with 176,899 parameters on an RTX 3090 using TensorRT FP16. Rill keeps a full-resolution color history even in its fastest models. This helps the narrow edges of the rings survive as they cross in front of the mirror.
+
+[![Kinetic Mirror Gallery at one sample per pixel. DaND, Rill Glint and DLSS RR side by side.](docs/media/mirror.webp)](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/rings.mp4)
+
+*Mirror Gallery · 1 spp.* Watch the reflection behind the gold ring. Glint recovers the inner arc, though its edges shimmer more than DaND's or RR's. The fastest finalist still exceeds the original 3 ms target.
+
+**Watch the full 1-spp comparisons** &nbsp; [Mirror Gallery](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/rings.mp4) · [Lightwell](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/lightwell.mp4) · [Lantern Alley](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/alley.mp4) · [Midnight Medusae](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/medusae.mp4)
+
+Each five-second video shows NRD ReLAX, RR, DaND and the 1,024-spp reference above Glint, Lattice, Wick and Fresco. The panels are 512 × 512 at 24 fps.
+
+### Which Rill model to choose
+
+![Four aligned 384 × 324 crops from a native 1080p render of Midnight Medusae. Glint, Lattice, Gauze and Wick reconstruct the thin filaments differently.](docs/media/filaments.png)
+
+*Midnight Medusae · native 1080p · frame 79.* Compare the crossing strands on the left of each crop and the light around the pink folds.
+
+- **[Glint](results/weights/rill/glint.pt) · 3.93 ms** is the starting point for interactive use. It learns from the slower Fresco during training. At inference it runs alone, with six channels of history. Fine strands can merge into the background.
+- **[Lattice](results/weights/rill/lattice.pt) · 5.07 ms** is the stronger choice for moving contours and frosted glass. It learns a scalar identifier for each surface and stores five extra statistics. When a history lookup lands between two surfaces, the network can estimate the color belonging to the current one. On the moving rings, central contrast rose from 0.525 to 0.625 over Glint, with slightly more edge jitter.
+- **[Gauze](results/weights/rill/gauze.pt) · 8.87 ms** favors quieter walls and gradual lighting changes. **[Wick](results/weights/rill/wick.pt) · 8.88 ms** uses the same network with six additional training sequences of glowing curves. Wick separates more filaments and neon strokes, at the cost of more visible grain nearby.
+
+### How Rill spends its frame budget
 
 ![Rill processes current color and reprojected history in parallel local and context convolutions. Gated RGB updates become the next state before the final material adjustment.](docs/media/rill.svg)
 
-### How the finalists differ
+The six [Surf-family CNNs](rill/surf.py) share an exposure scale between current and previous RGB. A local 3 × 3 path works at every input pixel. A wider context network estimates lighting. The two paths together decide how much history to keep per color channel. Rill saves the updated RGB **before** adding a final material correction, so that correction never feeds back into the next frame.
 
-![Feature map sizes and timings for all six Rill models. Glint and Lattice start at one third of each input dimension. Gauze, Wick and Atrium start at full size. Fresco stays at full size throughout.](docs/media/context.svg)
+![Internal feature resolutions and measured latency. Glint and Lattice start context at one third of the width and height. Gauze, Wick and Atrium start at full size. Fresco stays at full size throughout.](docs/media/context.svg)
 
-**Glint and Lattice** use a stride-three context entrance alongside the native path. Current and old RGB share one frame exposure. The network sees log color, diffuse reflectance, normals, depth, roughness, a history hint and depth mismatch. It predicts a candidate in HDR, a gate for the current sample, three color-specific history gates and a learned scalar for the next frame. The standard six-channel state holds RGB, log depth, coverage and that scalar. A final learned adjustment restores local material contrast after writing history.
+Glint devotes **172,232 of its 176,899 parameters** to the context encoder and decoder. The lighting branch uses 2,640, the local path 1,160 and the material correction 867. Lattice adds just eight parameters for its [surface identifier](rill/correspondence.py), but carries 11 channels of history instead of six.
 
-Glint learns from the slower Fresco teacher during training. Inference uses only Glint. Lattice adds a [learned scalar surface key](rill/correspondence.py) and stores its first and second moments plus its product with RGB. The resulting 11-channel state lets the model estimate color conditional on the current surface when bilinear reprojection straddles a boundary. This improves central edge contrast at the cost of more shimmer.
+Glint and Lattice start the context encoder with stride three. Gauze and Wick keep its outer layers at full resolution and reduce their width from Atrium's 32 channels to 16. **Fresco** uses dilated convolutions at full resolution throughout. It has exactly as many parameters as Glint and takes **6.6 times as long**. Both Fresco and Atrium exceed the 10 ms deployment budget.
 
-**Gauze and Wick** descend from Linen, a narrower version of Atrium. Both use a delayed lighting target and stronger supervision for stability and contrast. Wick also draws examples from six new sequences of self-lit curves. Its better separation of neon tubes comes with higher noise on nearby walls. The two models have the same architecture and parameter count.
-
-**Atrium and Fresco** test the cost of keeping more layers at native resolution. Atrium keeps the outer analysis and synthesis layers at full resolution while reducing the inner context. Fresco uses stride-one convolutions throughout, with dilation to widen the receptive field. Both exceed the 10 ms deployment limit. Fresco is useful as a motion reference and training teacher. Its parameter count is identical to Glint's.
-
-### Native 1080p performance at 1 spp
+<details>
+<summary><strong>All six finalists · native 1080p timing and parameter counts</strong></summary>
 
 | Model and measurement | Parameters | History channels | TensorRT FP16 median | p95 | Eager FP16 median |
 |---|---:|---:|---:|---:|---:|
@@ -156,7 +139,10 @@ Each column reports the larger of the two per-scene values for Mirror Gallery an
 
 [Release weights and checksums](results/weights/rill/selection.json) · [Full timing and quality table](rill/results/by_budget.csv) · [Architecture experiments](rill/docs/capacity.md) · [All 75 candidates](rill/experiments.md)
 
-## Image quality in motion
+</details>
+
+<details>
+<summary><strong>Moving edges, fine detail and the remaining gap to RR</strong></summary>
 
 How much of a moving edge survives, and how much does its position vary? A model can score well on stability by erasing the difficult edges. The moving-ring diagnostic therefore reports missing steps alongside the position error of the steps that remain visible.
 
@@ -175,7 +161,66 @@ The first three columns use the [512 × 512 long pan](rill/docs/edges.md). The l
 
 The [lighting study](rill/docs/lighting.md) also tested how long earlier evidence survives. After 12 common frames, older independent samples accounted for about 95% of the measured variation in RR, compared with about 1% in Gauze and Wick. That experiment measures sensitivity to earlier inputs. It cannot reveal the learned blend weights. Accepting more lighting delay helped quiet the walls but did little to close the gap in moving edges. [What did not work](rill/lessons.md) · [RR architecture and response probes](rill/docs/rr_study.md)
 
-## Datasets
+</details>
+
+## Run a model
+
+DaND and Rill use standard PyTorch operations. Both accept averaged linear HDR color and five renderer guides. Inference is causal and works without the vendor denoisers or access to individual ray samples.
+
+### Verify the release on CPU
+
+From a checkout with Python 3.13 and [uv](https://docs.astral.sh/uv/), run the following in the repository root. These checks use synthetic tensors and the published weights. No scene downloads are required.
+
+```bash
+uv sync --frozen
+source .venv/bin/activate
+python -m temporal_denoiser.scripts.verify_stage4 --device cpu --weights results/weights/temporal_finetuned.ckpt
+python -m rill.corpus --weights
+python -m rill.check results/weights/rill/glint.pt --device cpu
+```
+
+### Denoise a sequence
+
+With a [test archive](#reproduce-the-results) available, this example returns two arrays of scene-linear HDR frames. For your own renderer, replace the loader with a dictionary of NumPy arrays following the table below.
+
+```python
+import torch
+
+from src.data.dataset import load_sequence_npz
+from temporal_denoiser.inference import Stage4Denoiser
+from rill.inference import RillDenoiser
+
+device = "cuda" if torch.cuda.is_available() else "cpu"
+sequence = load_sequence_npz("data/test/16_midnight_medusae.npz", spp=1)
+
+dand = Stage4Denoiser("temporal_denoiser/runs/precision01/fp16.pt", device=device)
+glint = RillDenoiser("results/weights/rill/glint.pt", device=device, half=device == "cuda")
+
+dand_rgb = dand.denoise_sequence(sequence)
+glint_rgb = glint.denoise_sequence(sequence)
+```
+
+Each call starts with empty history. For live rendering, [pass state forward one frame at a time](rill/README.md#run-a-model). Reset history at a camera cut or resolution change. The [DaND](temporal_denoiser/inference.py) and [Rill](rill/inference.py) adapters accept **THWC** arrays, with scalar passes in **THW** order.
+
+| Pass | Channels | Convention |
+|---|---:|---|
+| `color` | 3 | Scene-linear HDR Combined, averaged at the requested sample count |
+| `albedo` | 3 | Diffuse reflectance. Zero is valid for mirrors, glass and misses |
+| `normal` | 3 | World-space shading normal |
+| `depth` | 1 | Linear depth in renderer units |
+| `roughness` | 1 | First-hit material roughness |
+| `motion_vectors` | 2 | Backward displacement in pixels, ordered dx then dy. Add it to the current pixel center to find the previous location |
+
+See the [Cycles adapter and pass conventions](docs/ARCHITECTURE_AND_HANDOFF.md) for coordinate systems, missing surfaces and conversion from Blender.
+
+## Reproduce the results
+
+1. **View the published clips.** [docs/media](docs/media/) includes the DaND comparison reel, four multi-model clips, three animations and three matched screenshots. The full [DaND](rill/results/dand.js) and [Rill](rill/results/screening.js) collections contain 84 source videos on the compute server. See the [screening room](rill/release.md#view-the-results) for playback.
+2. **Rebuild the scenes.** The [release guide](rill/release.md#reproduce-the-release) lists the external meshes, HDR environments, scene packages and commands for rendering. Raw archives and vendor SDKs are separate. The original training metadata omitted the reference sampler, so fresh renders can differ from the original captures.
+3. **Replay training.** Follow the [DaND base run](temporal_denoiser/docs/04_model_and_training.md#running-the-experiment) and [paired fine-tune](temporal_denoiser/docs/05_paired_temporal_experiment.md), or use the [Rill training scripts](rill/retrain.sh) and [published initializers](results/weights/rill/initializers/selection.json). DaND's base and fine-tuned checkpoints were selected at updates 2,750 and 2,800 respectively.
+4. **Compare the outputs.** The [video recipes](rill/release.md#reproduce-the-release) cover baseline inference, rendering and verification. The [playback study](rill/docs/playback.md) reproduces the stability and lighting measurements. [Results by budget](rill/shortlist.md) and [unsuccessful experiments](rill/lessons.md) explain the model choices.
+
+### Datasets
 
 [Mitsuba 3](src/rendering/renderer.py) generates the ray samples, guides and high-sample references. Training and test assets are disjoint. The test suite has informed architectural decisions through repeated inspection. Validation sequences select checkpoint updates. A fresh blind suite would be needed for an unbiased final ranking.
 
@@ -186,10 +231,6 @@ The [lighting study](rill/docs/lighting.md) also tested how long earlier evidenc
 | [Full test suite](src/rendering/scenarios.py) | 16 | 512 × 512, 120 frames at 24 fps | Independent low-spp samples, 1,024-spp references and challenging motion, scattering, reflections, hair and [dynamic lighting](src/rendering/lighting_scenes.py) |
 
 The [dataset inventory](rill/results/dataset_manifest.json) records seeds, splits, guide versions, archive signatures and source asset hashes. [Training repairs](rill/docs/repair.md) preserved the sampled color and reference. Seven [test scenes](rill/docs/archives.md) required new captures because geometry or lighting was wrong. The [corrected 1-spp table](rill/results/repaired/latest.csv) contains 16 scenes × 77 methods. The [earlier eight-baseline evaluation](docs/03_dataset_and_benchmark_design.md) covers 14 scenes and retains its original capture IDs.
-
-## Comparisons and reproduction
-
-Open the [release guide](rill/release.md) for setup, training replay, the movie launcher and the comparison layouts. The repository includes model weights, source, numerical results and scene definitions. Four comparison videos and two animated previews are in [docs/media](docs/media/). The full 84-video collection, render archives, source assets and vendor SDKs remain on the compute server. The [standard DaND comparisons](rill/results/dand.js) cover both 1 and 4 spp. The [Rill collection](rill/results/screening.js) contains 16 full 1-spp clips plus four native-detail comparisons.
 
 | Where to look | Contents |
 |---|---|

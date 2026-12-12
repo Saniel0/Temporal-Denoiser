@@ -6,7 +6,7 @@
 
 The questions are different. How much does a quiet region change while its reference stays still? How closely does a denoiser follow the light when the reference really changes? A slow response can improve the first number and hurt the second. We measured both on the same display output.
 
-The inputs are the **32 standard ten-panel DaND videos** from the corrected suite. Each has 120 frames at 24 fps and a 1,024-spp reference. Each model sees the same low-sample input within a comparison. The script checks the movie's SHA-256 against the manifest before decoding. It removes the two 30-pixel label bars, averages each 512 × 512 panel into a 64 × 64 grid with FFmpeg's area filter, then reads RGB values on a 0–255 scale. There are nine input or method rows per scene and sample count, 288 rows in total. The README animations and re-encoded eight-panel clips are excluded from measurement.
+The inputs are the **32 standard ten-panel DaND videos** from the corrected suite. Each has 120 frames at 24 fps and a 1,024-spp reference. Each model sees the same low-sample input within a comparison. The script checks the movie's SHA-256 against the manifest before decoding. It removes the two 30-pixel label bars, averages each 512 × 512 panel into a 64 × 64 grid with FFmpeg's area filter, then reads RGB values on a 0–255 scale. There are nine input or method rows per scene and sample count, 288 rows in total. The README animations, screenshots and re-encoded comparison clips are excluded from measurement.
 
 ## Quiet regions across all 16 scenes
 

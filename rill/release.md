@@ -4,7 +4,9 @@
 
 ## View the results
 
-The [GitHub gallery](../README.md) includes [Mirror Gallery](../docs/media/rings.mp4), [Lightwell](../docs/media/lightwell.mp4), [Lantern Alley](../docs/media/alley.mp4) and [Midnight Medusae](../docs/media/medusae.mp4). Each 1-spp clip lasts five seconds at 24 fps and preserves eight 512 × 512 panels. The [builder](reports/showcase.py) checks matching source archive signatures and movie hashes, removes the original headers, then labels and combines corresponding frames. The DaND panel comes from the standard collection. The other seven come from the Rill collection. These H.264 copies use CRF 17. Use the original collections below to inspect very fine noise or to compare all models.
+Start with [DaND in motion](../docs/media/dand.mp4). Three 1-spp shots show the same six panels at 24 fps. Midnight Medusae starts at 0:00, Moving Hair at 0:05 and Chromatic Lightwell at 0:10. Compare OIDN-High, ReLAX and OptiX Temporal above DaND, DLSS RR and the 1,024-spp reference.
+
+The [GitHub gallery](../README.md) also includes [Mirror Gallery](../docs/media/rings.mp4), [Lightwell](../docs/media/lightwell.mp4), [Lantern Alley](../docs/media/alley.mp4) and [Midnight Medusae](../docs/media/medusae.mp4). Each 1-spp clip lasts five seconds at 24 fps and preserves eight 512 × 512 panels. The [builder](reports/showcase.py) checks matching source archive signatures and movie hashes, removes the original headers, then labels and combines corresponding frames. The DaND panel comes from the standard collection. The other seven come from the Rill collection. These H.264 copies use CRF 17. Use the original collections below to inspect very fine noise or to compare all models.
 
 On the project Mac, open `rill/Watch.command`. The launcher uses the existing SSH setup and a local-only, untracked host setting. Elsewhere run `bash rill/Watch.command <ssh-alias>` from the checkout. The remote project path is `~/Temporal-Denoiser`. The terminal prints the loopback URL and stays open until Return. SSH authentication and a known host key must already work. No shared server or public listener is required. On the compute machine itself use `python -m rill.playback`. If port 8765 is busy use `python -m rill.playback --ssh <ssh-alias> --port 8766`.
 
@@ -112,13 +114,16 @@ python -m temporal_denoiser.runs.hybrid2ms01.comparison_videos
 python -m rill.dand_index
 ```
 
-**Rebuild the GitHub gallery and display measurements.** After indexing the complete collections, run the following from the root. The first command overwrites only the four gallery movies and the two animated WebP previews under `docs/media/`. The second recomputes [quiet regions and Lightwell response](docs/playback.md) from the 32 standard movies in `results/videos/dand/`.
+**Rebuild the GitHub gallery and display measurements.** After indexing the complete collections, run the following from the root. The first command writes the four eight-panel movies and two animated WebP previews under `docs/media/`. The [second](reports/spotlight.py) builds the DaND reel, Medusae animation and three aligned screenshots. The last recomputes [quiet regions and Lightwell response](docs/playback.md) from the 32 standard movies in `results/videos/dand/`.
 
 ```bash
 python -m rill.reports.showcase
+python -m rill.reports.spotlight
 python -m rill.reports.playback_metrics
 ```
 
-All four demos decoded as 120 frames at 2048 × 1112. The builder checks labels and compares panels at frames 0, 40, 79 and 119. In the released copies, maximum per-panel mean absolute RGB error against the decoded inputs was 3.78 on a 0–255 scale. The reference panels from the two input collections differed by at most 2.98 on that measure. The 48-frame Mirror Gallery preview skips alternate frames at normal speed. The 59-frame Lightwell preview plays the camera hold at half speed.
+**DaND reel and screenshots.** The 1536 × 1112 H.264 reel uses CRF 20 and all 360 frames from three standard ten-panel movies. The builder checks source hashes, decodes the complete reel and checks label presence and panel error at frames 0, 40, 79 and 119 of each shot. The maximum measured panel MAE was 4.93 display units out of 255. The Medusae animation takes frames 36–107 at 12 fps. The hair and Lightwell PNGs show crops from the original comparison videos at frames 70 and 32. The four Rill crops show frame 79 from the native 1080p Medusae detail comparison. No sharpening or per-method color changes are applied.
+
+**Eight-panel videos.** All four demos decoded as 120 frames at 2048 × 1112. The builder checks labels and compares panels at frames 0, 40, 79 and 119. In the released copies, maximum per-panel mean absolute RGB error against the decoded inputs was 3.78 on a 0–255 scale. The reference panels from the two input collections differed by at most 2.98 on that measure. The 48-frame Mirror Gallery preview skips alternate frames at normal speed. The 59-frame Lightwell preview plays the camera hold at half speed.
 
 `--freeze` is a maintainer operation on a research workspace with the original selected checkpoints. It is unnecessary in a fresh checkout. The recovered uncompressed images, prediction caches, temporary timing engines, working checkpoints, visual diagnostic sheets and the complete server video collections stay outside Git. The Mac viewer uses local stills and streams the full movies over SSH. The installed models and results can be checked without starting any persistent service.

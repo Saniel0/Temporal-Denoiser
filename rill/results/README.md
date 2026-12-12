@@ -11,6 +11,6 @@ Start with the [budget shortlist](../shortlist.md), [experiment register](../exp
 | Why does a model look stable? | [Lighting probes](../docs/lighting.md) · [Response tables](response/) | Separate independent-path noise from response to a changing light |
 | What changed in the data? | [Inventory](dataset_manifest.json) · [Training migration](train_migration.csv) · [Recaptures](repaired/changes.csv) | Seeds, partitions, archive signatures, asset hashes and repair evidence |
 | How stable is DaND in playback? | [Playback data](playback_metrics.csv) · [Method](../docs/playback.md) | Quiet-region change across 16 scenes and the first Lightwell transition |
-| Which media is current? | [Rill](screening.js) · [DaND](dand.js) | Verified server files and method layout. The [four GitHub clips](../../docs/media/) are derived from these masters |
+| Which media is current? | [Rill](screening.js) · [DaND](dand.js) | Verified server files and method layout. The [GitHub comparisons](../../docs/media/) are derived from these masters |
 
 Older `comparison.csv`, `means.csv` and per-run test scores remain for historical comparisons. Regenerate the summary views from the repository root with `python -m rill.reports.by_budget` and `python -m rill.reports.experiment_index`. The [release guide](../release.md) covers the evaluation cache and media.

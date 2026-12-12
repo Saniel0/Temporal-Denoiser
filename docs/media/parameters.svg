@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="380" viewBox="0 0 1300 380" role="img" aria-labelledby="title detail">
+<title id="title">DaND parameter distribution</title>
+<desc id="detail">Of 4,299,902 parameters, the spatial branch uses 3,848,387. The temporal network, offset, filters and fusion use 451,515.</desc>
+<rect width="1300" height="380" rx="20" fill="#0c1929"/>
+<g font-family="DejaVu Sans, Helvetica, Arial, sans-serif">
+  <text x="38" y="54" font-size="30" text-anchor="start" font-weight="700" fill="#eff5ff">DaND   /   4,299,902 parameters</text>
+  <text x="1262" y="52" font-size="22" text-anchor="end" font-weight="500" fill="#c0d0e6">FP16 weights    ·    8.2 MiB</text>
+<rect x="38" y="82" width="1093.47" height="48" rx="6" fill="#71ebd1"/>
+<rect x="1135.47" y="82" width="126.52999999999997" height="48" rx="6" fill="#d8b7ff"/>
+  <text x="57" y="114" font-size="24" text-anchor="start" font-weight="700" fill="#0c1929">89.5%</text>
+  <text x="1199" y="114" font-size="24" text-anchor="middle" font-weight="700" fill="#0c1929">10.5%</text>
+  <text x="38" y="188" font-size="24" text-anchor="start" font-weight="700" fill="#71ebd1">OIDN spatial U-Net</text>
+  <text x="614" y="188" font-size="23" text-anchor="end" font-weight="700" fill="#71ebd1">3,848,387</text>
+<path d="M38 209h576" stroke="#304058"/>
+  <text x="38" y="242" font-size="22" text-anchor="start" font-weight="400" fill="#c0d0e6">Encoder</text>
+  <text x="614" y="242" font-size="22" text-anchor="end" font-weight="500" fill="#eff5ff">2,024,960</text>
+<path d="M38 258h576" stroke="#304058"/>
+  <text x="38" y="291" font-size="22" text-anchor="start" font-weight="400" fill="#c0d0e6">Decoder</text>
+  <text x="614" y="291" font-size="22" text-anchor="end" font-weight="500" fill="#eff5ff">1,821,696</text>
+<path d="M38 307h576" stroke="#304058"/>
+  <text x="38" y="340" font-size="22" text-anchor="start" font-weight="400" fill="#c0d0e6">RGB output</text>
+  <text x="614" y="340" font-size="22" text-anchor="end" font-weight="500" fill="#eff5ff">1,731</text>
+  <text x="686" y="188" font-size="24" text-anchor="start" font-weight="700" fill="#d8b7ff">Temporal network and fusion</text>
+  <text x="1262" y="188" font-size="23" text-anchor="end" font-weight="700" fill="#d8b7ff">451,515</text>
+<path d="M686 209h576" stroke="#304058"/>
+  <text x="686" y="242" font-size="22" text-anchor="start" font-weight="400" fill="#c0d0e6">Encoder</text>
+  <text x="1262" y="242" font-size="22" text-anchor="end" font-weight="500" fill="#eff5ff">231,352</text>
+<path d="M686 258h576" stroke="#304058"/>
+  <text x="686" y="291" font-size="22" text-anchor="start" font-weight="400" fill="#c0d0e6">Decoder</text>
+  <text x="1262" y="291" font-size="22" text-anchor="end" font-weight="500" fill="#eff5ff">208,784</text>
+<path d="M686 307h576" stroke="#304058"/>
+  <text x="686" y="340" font-size="22" text-anchor="start" font-weight="400" fill="#c0d0e6">Filters, motion offset and fusion</text>
+  <text x="1262" y="340" font-size="22" text-anchor="end" font-weight="500" fill="#eff5ff">11,379</text>
+</g>
+</svg>
