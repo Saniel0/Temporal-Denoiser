@@ -1,5 +1,7 @@
 # DaND
 
+**[▶ Watch all 52 DaND and Rill comparisons](results/videos/README.md)** · 16 scenes · 1 and 4 spp
+
 **DaND is a cross-platform temporal denoiser for path tracing. It competes with state-of-the-art methods at just one sample per pixel (1 spp).**
 
 <a href="https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand-comparison.mp4">
@@ -318,7 +320,7 @@ Each call starts with empty history. Both adapters use the [same input arrays](#
 
 ## Reproduce the results
 
-1. **View the published clips.** [docs/media](docs/media/) includes two DaND comparison reels, four multi-model clips, eight animations and four matched screenshots. The full [DaND](rill/results/dand.js) and [Rill](rill/results/screening.js) collections contain 84 source videos on the compute server. See the [screening room](rill/release.md#view-the-results) for playback.
+1. **View the published clips.** [Browse all 52 DaND and Rill videos](results/videos/README.md) or start with the [short comparisons](docs/media/). The [screening room](rill/release.md#view-the-results) also covers the 32 experimental Compact 792 comparisons on the compute server.
 2. **Rebuild the scenes.** The [release guide](rill/release.md#reproduce-the-release) lists the external meshes, HDR environments, scene packages and commands for rendering. Raw archives and vendor SDKs are separate. The original training metadata omitted the reference sampler, so fresh renders can differ from the original captures.
 3. **Replay training.** Follow the [DaND base run](temporal_denoiser/docs/04_model_and_training.md#running-the-experiment) and [paired fine-tune](temporal_denoiser/docs/05_paired_temporal_experiment.md), or use the [Rill training scripts](rill/retrain.sh) and [published initializers](results/weights/rill/initializers/selection.json). DaND's base and fine-tuned checkpoints were selected at updates 2,750 and 2,800 respectively.
 4. **Compare the outputs.** The [video recipes](rill/release.md#reproduce-the-release) cover baseline inference, rendering and verification. The [playback study](rill/docs/playback.md) reproduces the stability and lighting measurements. [Results by budget](rill/shortlist.md) and [unsuccessful experiments](rill/lessons.md) explain the model choices.

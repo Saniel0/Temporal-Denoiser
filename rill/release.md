@@ -4,6 +4,8 @@
 
 ## View the results
 
+[Watch all 52 DaND and Rill comparisons](../results/videos/README.md) directly on GitHub. The 32 experimental Compact 792 clips remain on the compute host.
+
 The [20-second DaND comparison](../docs/media/dand-comparison.mp4) shows Kinetic Mirror Gallery at 0:00, Chromatic Lightwell at 0:05, Lantern Alley at 0:10 and Midnight Medusae at 0:15. At each instant, the upper row shows 1 spp and the lower row shows 4 spp. The columns are NPPD-Small, OptiX Temporal, DaND, DLSS 4.5 Ray Reconstruction and the 1,024-spp reference.
 
 **DLSS 4.5 RR** denotes the default NGX path that matched preset F (RR2) on this machine. The captures use native-resolution DLAA, driver `620.85.02` and Linux DLSSD build `310.9.0`. [Version and preset verification](docs/rr_study.md#version-used-in-the-comparison-videos)
@@ -146,4 +148,4 @@ The five-panel stability animations pair 1 and 4 spp from the same source archiv
 
 **Eight-panel videos.** All four demos decoded as 120 frames at 2048 × 1112. The builder checks labels and compares panels at frames 0, 40, 79 and 119. In the released copies, maximum per-panel mean absolute RGB error against the decoded inputs was 3.76 on a 0–255 scale. The reference panels from the two input collections differed by at most 2.98 on that measure. The 48-frame Mirror Gallery preview skips alternate frames at normal speed.
 
-`--freeze` is a maintainer operation on a research workspace with the original selected checkpoints. It is unnecessary in a fresh checkout. The recovered uncompressed images, prediction caches, temporary timing engines, working checkpoints, visual diagnostic sheets and the complete server video collections stay outside Git. The Mac viewer uses local stills and streams the full movies over SSH. The installed models and results can be checked without starting any persistent service.
+`--freeze` is a maintainer operation on a research workspace with the original selected checkpoints. It is unnecessary in a fresh checkout. The recovered uncompressed images, prediction caches, temporary timing engines, working checkpoints, visual diagnostic sheets and the experimental Compact 792 videos stay outside Git. The Mac viewer uses local stills and streams the full movies over SSH. The installed models and results can be checked without starting any persistent service.
