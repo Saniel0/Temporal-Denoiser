@@ -1,15 +1,133 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="575" viewBox="0 0 1300 575" role="img" aria-labelledby="title detail">
-<title id="title">Rill context resolutions and measured latency</title><desc id="detail">The full-resolution RGB path is shared. Only Glint and Lattice start context at one third of the width and height. Fresco uses dilation at full resolution throughout.</desc>
-<rect width="1300" height="575" rx="20" fill="#0c1929"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1360" height="685" viewBox="0 0 1360 685" role="img" aria-labelledby="title detail">
+<title id="title">Rill and DLSS Ray Reconstruction at native 1080p</title>
+<desc id="detail">RTX 3090 at 1 spp. Larger of two scene medians. Glint 3.93 ms, Lattice 5.07 ms, Gauze 8.87 ms, Wick 8.88 ms, DLSS RR 9.74 ms, Atrium 12.03 ms, Fresco 25.88 ms. Rill uses TensorRT FP16. DLSS RR uses NVIDIA NGX at native resolution. Timed separately.</desc>
+  <rect x="0" y="0" width="1360" height="685" rx="22" fill="#0c1929" opacity="1"/>
 <g font-family="DejaVu Sans, Helvetica, Arial, sans-serif">
-<text x="34" y="54" font-size="30" text-anchor="start" font-weight="700" fill="#f1f5ff">Where each Rill model spends its time</text>
-<text x="34" y="92" font-size="21" text-anchor="start" font-weight="400" fill="#bcd0e5">Each box shows the width and height of a feature map relative to the input. All six models store full-size RGB.</text>
-<text x="34" y="151" font-size="21" text-anchor="start" font-weight="600" fill="#aac0d7">Model</text><text x="243" y="151" font-size="21" text-anchor="middle" font-weight="600" fill="#aac0d7">Width¹</text><text x="908" y="151" font-size="21" text-anchor="start" font-weight="600" fill="#aac0d7">1080p  /  RTX 3090  /  FP16</text>
-<text x="364" y="151" font-size="21" text-anchor="middle" font-weight="600" fill="#aac0d7">Outer</text><text x="480" y="151" font-size="21" text-anchor="middle" font-weight="600" fill="#aac0d7">Core</text><text x="596" y="151" font-size="21" text-anchor="middle" font-weight="600" fill="#aac0d7">Deep</text><text x="712" y="151" font-size="21" text-anchor="middle" font-weight="600" fill="#aac0d7">Core</text><text x="828" y="151" font-size="21" text-anchor="middle" font-weight="600" fill="#aac0d7">Outer</text>
-<path stroke="#273951" d="M34 167H1266"/><text x="34" y="203" font-size="23" text-anchor="start" font-weight="600" fill="#f1f5ff">Glint</text><text x="243" y="203" font-size="22" text-anchor="middle" font-weight="400" fill="#d7e5fb">32</text><rect x="313" y="175" width="102" height="40" rx="7" fill="#93bcff" opacity=".14"/><text x="364" y="202" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/3</text><rect x="429" y="175" width="102" height="40" rx="7" fill="#ccabff" opacity=".14"/><text x="480" y="202" font-size="21" text-anchor="middle" font-weight="600" fill="#ccabff">1/6</text><rect x="545" y="175" width="102" height="40" rx="7" fill="#ccabff" opacity=".14"/><text x="596" y="202" font-size="21" text-anchor="middle" font-weight="600" fill="#ccabff">1/12</text><rect x="661" y="175" width="102" height="40" rx="7" fill="#ccabff" opacity=".14"/><text x="712" y="202" font-size="21" text-anchor="middle" font-weight="600" fill="#ccabff">1/6</text><rect x="777" y="175" width="102" height="40" rx="7" fill="#93bcff" opacity=".14"/><text x="828" y="202" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/3</text><rect x="908" y="187" width="35.3" height="16" rx="4" fill="#70e1cc"/><text x="1266" y="202" font-size="21" text-anchor="end" font-weight="600" fill="#70e1cc">3.93 ms</text>
-<path stroke="#273951" d="M34 222H1266"/><text x="34" y="258" font-size="23" text-anchor="start" font-weight="600" fill="#f1f5ff">Lattice</text><text x="243" y="258" font-size="22" text-anchor="middle" font-weight="400" fill="#d7e5fb">32</text><rect x="313" y="230" width="102" height="40" rx="7" fill="#93bcff" opacity=".14"/><text x="364" y="257" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/3</text><rect x="429" y="230" width="102" height="40" rx="7" fill="#ccabff" opacity=".14"/><text x="480" y="257" font-size="21" text-anchor="middle" font-weight="600" fill="#ccabff">1/6</text><rect x="545" y="230" width="102" height="40" rx="7" fill="#ccabff" opacity=".14"/><text x="596" y="257" font-size="21" text-anchor="middle" font-weight="600" fill="#ccabff">1/12</text><rect x="661" y="230" width="102" height="40" rx="7" fill="#ccabff" opacity=".14"/><text x="712" y="257" font-size="21" text-anchor="middle" font-weight="600" fill="#ccabff">1/6</text><rect x="777" y="230" width="102" height="40" rx="7" fill="#93bcff" opacity=".14"/><text x="828" y="257" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/3</text><rect x="908" y="242" width="45.6" height="16" rx="4" fill="#70e1cc"/><text x="1266" y="257" font-size="21" text-anchor="end" font-weight="600" fill="#70e1cc">5.07 ms</text>
-<path stroke="#273951" d="M34 277H1266"/><text x="34" y="313" font-size="23" text-anchor="start" font-weight="600" fill="#f1f5ff">Gauze</text><text x="243" y="313" font-size="22" text-anchor="middle" font-weight="400" fill="#d7e5fb">16</text><rect x="313" y="285" width="102" height="40" rx="7" fill="#70e1cc" opacity=".14"/><text x="364" y="312" font-size="21" text-anchor="middle" font-weight="600" fill="#70e1cc">Full</text><rect x="429" y="285" width="102" height="40" rx="7" fill="#93bcff" opacity=".14"/><text x="480" y="312" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/2</text><rect x="545" y="285" width="102" height="40" rx="7" fill="#93bcff" opacity=".14"/><text x="596" y="312" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/4</text><rect x="661" y="285" width="102" height="40" rx="7" fill="#93bcff" opacity=".14"/><text x="712" y="312" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/2</text><rect x="777" y="285" width="102" height="40" rx="7" fill="#70e1cc" opacity=".14"/><text x="828" y="312" font-size="21" text-anchor="middle" font-weight="600" fill="#70e1cc">Full</text><rect x="908" y="297" width="79.8" height="16" rx="4" fill="#70e1cc"/><text x="1266" y="312" font-size="21" text-anchor="end" font-weight="600" fill="#70e1cc">8.87 ms</text>
-<path stroke="#273951" d="M34 332H1266"/><text x="34" y="368" font-size="23" text-anchor="start" font-weight="600" fill="#f1f5ff">Wick</text><text x="243" y="368" font-size="22" text-anchor="middle" font-weight="400" fill="#d7e5fb">16</text><rect x="313" y="340" width="102" height="40" rx="7" fill="#70e1cc" opacity=".14"/><text x="364" y="367" font-size="21" text-anchor="middle" font-weight="600" fill="#70e1cc">Full</text><rect x="429" y="340" width="102" height="40" rx="7" fill="#93bcff" opacity=".14"/><text x="480" y="367" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/2</text><rect x="545" y="340" width="102" height="40" rx="7" fill="#93bcff" opacity=".14"/><text x="596" y="367" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/4</text><rect x="661" y="340" width="102" height="40" rx="7" fill="#93bcff" opacity=".14"/><text x="712" y="367" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/2</text><rect x="777" y="340" width="102" height="40" rx="7" fill="#70e1cc" opacity=".14"/><text x="828" y="367" font-size="21" text-anchor="middle" font-weight="600" fill="#70e1cc">Full</text><rect x="908" y="352" width="79.9" height="16" rx="4" fill="#70e1cc"/><text x="1266" y="367" font-size="21" text-anchor="end" font-weight="600" fill="#70e1cc">8.88 ms</text>
-<path stroke="#273951" d="M34 387H1266"/><text x="34" y="423" font-size="23" text-anchor="start" font-weight="600" fill="#f1f5ff">Atrium</text><text x="243" y="423" font-size="22" text-anchor="middle" font-weight="400" fill="#d7e5fb">32</text><rect x="313" y="395" width="102" height="40" rx="7" fill="#70e1cc" opacity=".14"/><text x="364" y="422" font-size="21" text-anchor="middle" font-weight="600" fill="#70e1cc">Full</text><rect x="429" y="395" width="102" height="40" rx="7" fill="#93bcff" opacity=".14"/><text x="480" y="422" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/2</text><rect x="545" y="395" width="102" height="40" rx="7" fill="#93bcff" opacity=".14"/><text x="596" y="422" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/4</text><rect x="661" y="395" width="102" height="40" rx="7" fill="#93bcff" opacity=".14"/><text x="712" y="422" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/2</text><rect x="777" y="395" width="102" height="40" rx="7" fill="#70e1cc" opacity=".14"/><text x="828" y="422" font-size="21" text-anchor="middle" font-weight="600" fill="#70e1cc">Full</text><rect x="908" y="407" width="108.3" height="16" rx="4" fill="#ffd69c"/><text x="1266" y="422" font-size="21" text-anchor="end" font-weight="600" fill="#ffd69c">12.03 ms</text>
-<path stroke="#273951" d="M34 442H1266"/><text x="34" y="478" font-size="23" text-anchor="start" font-weight="600" fill="#f1f5ff">Fresco</text><text x="243" y="478" font-size="22" text-anchor="middle" font-weight="400" fill="#d7e5fb">32</text><rect x="313" y="450" width="102" height="40" rx="7" fill="#70e1cc" opacity=".14"/><text x="364" y="477" font-size="21" text-anchor="middle" font-weight="600" fill="#70e1cc">Full</text><rect x="429" y="450" width="102" height="40" rx="7" fill="#70e1cc" opacity=".14"/><text x="480" y="477" font-size="21" text-anchor="middle" font-weight="600" fill="#70e1cc">Full</text><rect x="545" y="450" width="102" height="40" rx="7" fill="#70e1cc" opacity=".14"/><text x="596" y="477" font-size="21" text-anchor="middle" font-weight="600" fill="#70e1cc">Full</text><rect x="661" y="450" width="102" height="40" rx="7" fill="#70e1cc" opacity=".14"/><text x="712" y="477" font-size="21" text-anchor="middle" font-weight="600" fill="#70e1cc">Full</text><rect x="777" y="450" width="102" height="40" rx="7" fill="#70e1cc" opacity=".14"/><text x="828" y="477" font-size="21" text-anchor="middle" font-weight="600" fill="#70e1cc">Full</text><rect x="908" y="462" width="232.9" height="16" rx="4" fill="#ffd69c"/><text x="1266" y="477" font-size="21" text-anchor="end" font-weight="600" fill="#ffd69c">25.88 ms</text><path d="M998 168V497" stroke="#fff" opacity=".8" stroke-dasharray="4 5" stroke-width="2"/><text x="34" y="544" font-size="20" text-anchor="start" font-weight="400" fill="#bbd0ea">¹ Channels in the outer context layers. Bars show the slower of two scene medians. Dashed line at 10 ms.</text>
-</g></svg>
+  <text x="34" y="54" font-size="32" text-anchor="start" font-weight="700" fill="#f2f7ff">Rill and DLSS Ray Reconstruction</text>
+  <text x="1326" y="52" font-size="23" text-anchor="end" font-weight="600" fill="#b5cbe4">RTX 3090   /   Native 1080p   /   1 spp</text>
+  <text x="34" y="97" font-size="22" text-anchor="start" font-weight="500" fill="#b5cbe4">GPU time per frame</text>
+  <text x="1326" y="97" font-size="22" text-anchor="end" font-weight="500" fill="#b5cbe4">Rill context maps · width and height relative to input</text>
+  <text x="34" y="155" font-size="22" text-anchor="start" font-weight="600" fill="#b5cbe4">Model</text>
+  <text x="323" y="155" font-size="21" text-anchor="middle" font-weight="500" fill="#b5cbe4">10 ms</text>
+  <text x="698" y="155" font-size="22" text-anchor="end" font-weight="600" fill="#b5cbe4">Median</text>
+  <text x="785" y="155" font-size="21" text-anchor="middle" font-weight="600" fill="#b5cbe4">Width¹</text>
+  <text x="891" y="155" font-size="21" text-anchor="middle" font-weight="600" fill="#b5cbe4">Outer</text>
+  <text x="987" y="155" font-size="21" text-anchor="middle" font-weight="600" fill="#b5cbe4">Core</text>
+  <text x="1083" y="155" font-size="21" text-anchor="middle" font-weight="600" fill="#b5cbe4">Deep</text>
+  <text x="1179" y="155" font-size="21" text-anchor="middle" font-weight="600" fill="#b5cbe4">Core</text>
+  <text x="1275" y="155" font-size="21" text-anchor="middle" font-weight="600" fill="#b5cbe4">Outer</text>
+<g>
+  <path d="M32 179 H1328" stroke="#283c54"/>
+  <text x="34" y="215" font-size="23" text-anchor="start" font-weight="700" fill="#f2f7ff">Glint</text>
+  <rect x="173" y="198" width="58.906" height="18" rx="5" fill="#6de5cd" opacity="1"/>
+  <text x="698" y="215" font-size="23" text-anchor="end" font-weight="700" fill="#6de5cd">3.93 ms</text>
+  <text x="785" y="215" font-size="22" text-anchor="middle" font-weight="500" fill="#f2f7ff">32</text>
+  <rect x="848" y="188" width="86" height="38" rx="7" fill="#93bcff" opacity="0.14"/>
+  <text x="891" y="214" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/3</text>
+  <rect x="944" y="188" width="86" height="38" rx="7" fill="#ccabff" opacity="0.14"/>
+  <text x="987" y="214" font-size="21" text-anchor="middle" font-weight="600" fill="#ccabff">1/6</text>
+  <rect x="1040" y="188" width="86" height="38" rx="7" fill="#ccabff" opacity="0.14"/>
+  <text x="1083" y="214" font-size="21" text-anchor="middle" font-weight="600" fill="#ccabff">1/12</text>
+  <rect x="1136" y="188" width="86" height="38" rx="7" fill="#ccabff" opacity="0.14"/>
+  <text x="1179" y="214" font-size="21" text-anchor="middle" font-weight="600" fill="#ccabff">1/6</text>
+  <rect x="1232" y="188" width="86" height="38" rx="7" fill="#93bcff" opacity="0.14"/>
+  <text x="1275" y="214" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/3</text>
+</g>
+<g>
+  <path d="M32 236 H1328" stroke="#283c54"/>
+  <text x="34" y="272" font-size="23" text-anchor="start" font-weight="700" fill="#f2f7ff">Lattice</text>
+  <rect x="173" y="255" width="76.001" height="18" rx="5" fill="#6de5cd" opacity="1"/>
+  <text x="698" y="272" font-size="23" text-anchor="end" font-weight="700" fill="#6de5cd">5.07 ms</text>
+  <text x="785" y="272" font-size="22" text-anchor="middle" font-weight="500" fill="#f2f7ff">32</text>
+  <rect x="848" y="245" width="86" height="38" rx="7" fill="#93bcff" opacity="0.14"/>
+  <text x="891" y="271" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/3</text>
+  <rect x="944" y="245" width="86" height="38" rx="7" fill="#ccabff" opacity="0.14"/>
+  <text x="987" y="271" font-size="21" text-anchor="middle" font-weight="600" fill="#ccabff">1/6</text>
+  <rect x="1040" y="245" width="86" height="38" rx="7" fill="#ccabff" opacity="0.14"/>
+  <text x="1083" y="271" font-size="21" text-anchor="middle" font-weight="600" fill="#ccabff">1/12</text>
+  <rect x="1136" y="245" width="86" height="38" rx="7" fill="#ccabff" opacity="0.14"/>
+  <text x="1179" y="271" font-size="21" text-anchor="middle" font-weight="600" fill="#ccabff">1/6</text>
+  <rect x="1232" y="245" width="86" height="38" rx="7" fill="#93bcff" opacity="0.14"/>
+  <text x="1275" y="271" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/3</text>
+</g>
+<g>
+  <path d="M32 293 H1328" stroke="#283c54"/>
+  <text x="34" y="329" font-size="23" text-anchor="start" font-weight="700" fill="#f2f7ff">Gauze</text>
+  <rect x="173" y="312" width="133.002" height="18" rx="5" fill="#6de5cd" opacity="1"/>
+  <text x="698" y="329" font-size="23" text-anchor="end" font-weight="700" fill="#6de5cd">8.87 ms</text>
+  <text x="785" y="329" font-size="22" text-anchor="middle" font-weight="500" fill="#f2f7ff">16</text>
+  <rect x="848" y="302" width="86" height="38" rx="7" fill="#6de5cd" opacity="0.14"/>
+  <text x="891" y="328" font-size="21" text-anchor="middle" font-weight="600" fill="#6de5cd">Full</text>
+  <rect x="944" y="302" width="86" height="38" rx="7" fill="#93bcff" opacity="0.14"/>
+  <text x="987" y="328" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/2</text>
+  <rect x="1040" y="302" width="86" height="38" rx="7" fill="#93bcff" opacity="0.14"/>
+  <text x="1083" y="328" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/4</text>
+  <rect x="1136" y="302" width="86" height="38" rx="7" fill="#93bcff" opacity="0.14"/>
+  <text x="1179" y="328" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/2</text>
+  <rect x="1232" y="302" width="86" height="38" rx="7" fill="#6de5cd" opacity="0.14"/>
+  <text x="1275" y="328" font-size="21" text-anchor="middle" font-weight="600" fill="#6de5cd">Full</text>
+</g>
+<g>
+  <path d="M32 350 H1328" stroke="#283c54"/>
+  <text x="34" y="386" font-size="23" text-anchor="start" font-weight="700" fill="#f2f7ff">Wick</text>
+  <rect x="173" y="369" width="133.187" height="18" rx="5" fill="#6de5cd" opacity="1"/>
+  <text x="698" y="386" font-size="23" text-anchor="end" font-weight="700" fill="#6de5cd">8.88 ms</text>
+  <text x="785" y="386" font-size="22" text-anchor="middle" font-weight="500" fill="#f2f7ff">16</text>
+  <rect x="848" y="359" width="86" height="38" rx="7" fill="#6de5cd" opacity="0.14"/>
+  <text x="891" y="385" font-size="21" text-anchor="middle" font-weight="600" fill="#6de5cd">Full</text>
+  <rect x="944" y="359" width="86" height="38" rx="7" fill="#93bcff" opacity="0.14"/>
+  <text x="987" y="385" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/2</text>
+  <rect x="1040" y="359" width="86" height="38" rx="7" fill="#93bcff" opacity="0.14"/>
+  <text x="1083" y="385" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/4</text>
+  <rect x="1136" y="359" width="86" height="38" rx="7" fill="#93bcff" opacity="0.14"/>
+  <text x="1179" y="385" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/2</text>
+  <rect x="1232" y="359" width="86" height="38" rx="7" fill="#6de5cd" opacity="0.14"/>
+  <text x="1275" y="385" font-size="21" text-anchor="middle" font-weight="600" fill="#6de5cd">Full</text>
+</g>
+<g>
+  <rect x="16" y="408" width="1328" height="54" rx="9" fill="#ffcd83" opacity="0.095"/>
+  <text x="34" y="443" font-size="23" text-anchor="start" font-weight="700" fill="#ffcd83">DLSS RR</text>
+  <rect x="173" y="426" width="146.104" height="18" rx="5" fill="#ffcd83" opacity="1"/>
+  <text x="698" y="443" font-size="23" text-anchor="end" font-weight="700" fill="#ffcd83">9.74 ms</text>
+  <text x="1030" y="443" font-size="22" text-anchor="middle" font-weight="500" fill="#ffcd83">NVIDIA NGX   /   Native DLAA mode</text>
+</g>
+<g>
+  <path d="M32 464 H1328" stroke="#283c54"/>
+  <text x="34" y="500" font-size="23" text-anchor="start" font-weight="700" fill="#f2f7ff">Atrium</text>
+  <rect x="173" y="483" width="180.495" height="18" rx="5" fill="#b3c6ff" opacity="1"/>
+  <text x="698" y="500" font-size="23" text-anchor="end" font-weight="700" fill="#b3c6ff">12.03 ms</text>
+  <text x="785" y="500" font-size="22" text-anchor="middle" font-weight="500" fill="#f2f7ff">32</text>
+  <rect x="848" y="473" width="86" height="38" rx="7" fill="#6de5cd" opacity="0.14"/>
+  <text x="891" y="499" font-size="21" text-anchor="middle" font-weight="600" fill="#6de5cd">Full</text>
+  <rect x="944" y="473" width="86" height="38" rx="7" fill="#93bcff" opacity="0.14"/>
+  <text x="987" y="499" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/2</text>
+  <rect x="1040" y="473" width="86" height="38" rx="7" fill="#93bcff" opacity="0.14"/>
+  <text x="1083" y="499" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/4</text>
+  <rect x="1136" y="473" width="86" height="38" rx="7" fill="#93bcff" opacity="0.14"/>
+  <text x="1179" y="499" font-size="21" text-anchor="middle" font-weight="600" fill="#93bcff">1/2</text>
+  <rect x="1232" y="473" width="86" height="38" rx="7" fill="#6de5cd" opacity="0.14"/>
+  <text x="1275" y="499" font-size="21" text-anchor="middle" font-weight="600" fill="#6de5cd">Full</text>
+</g>
+<g>
+  <path d="M32 521 H1328" stroke="#283c54"/>
+  <text x="34" y="557" font-size="23" text-anchor="start" font-weight="700" fill="#f2f7ff">Fresco</text>
+  <rect x="173" y="540" width="388.177" height="18" rx="5" fill="#b3c6ff" opacity="1"/>
+  <text x="698" y="557" font-size="23" text-anchor="end" font-weight="700" fill="#b3c6ff">25.88 ms</text>
+  <text x="785" y="557" font-size="22" text-anchor="middle" font-weight="500" fill="#f2f7ff">32</text>
+  <rect x="848" y="530" width="86" height="38" rx="7" fill="#6de5cd" opacity="0.14"/>
+  <text x="891" y="556" font-size="21" text-anchor="middle" font-weight="600" fill="#6de5cd">Full</text>
+  <rect x="944" y="530" width="86" height="38" rx="7" fill="#6de5cd" opacity="0.14"/>
+  <text x="987" y="556" font-size="21" text-anchor="middle" font-weight="600" fill="#6de5cd">Full</text>
+  <rect x="1040" y="530" width="86" height="38" rx="7" fill="#6de5cd" opacity="0.14"/>
+  <text x="1083" y="556" font-size="21" text-anchor="middle" font-weight="600" fill="#6de5cd">Full</text>
+  <rect x="1136" y="530" width="86" height="38" rx="7" fill="#6de5cd" opacity="0.14"/>
+  <text x="1179" y="556" font-size="21" text-anchor="middle" font-weight="600" fill="#6de5cd">Full</text>
+  <rect x="1232" y="530" width="86" height="38" rx="7" fill="#6de5cd" opacity="0.14"/>
+  <text x="1275" y="556" font-size="21" text-anchor="middle" font-weight="600" fill="#6de5cd">Full</text>
+</g>
+<path d="M323 169V577" stroke="#fff" opacity=".8" stroke-width="2" stroke-dasharray="4 5"/>
+  <path d="M722 132V577 M32 588H1328" stroke="#344a62"/>
+  <text x="34" y="625" font-size="21" text-anchor="start" font-weight="400" fill="#b5cbe4">Bars use the slower scene median from Mirror Gallery and Lightwell. Rill and RR used different frame windows.</text>
+  <text x="34" y="659" font-size="21" text-anchor="start" font-weight="400" fill="#b5cbe4">¹ Channels in Rill’s outer context layers. Rill ran in TensorRT FP16. The dashed line marks the 10 ms budget.</text>
+</g>
+</svg>

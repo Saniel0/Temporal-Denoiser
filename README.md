@@ -98,11 +98,19 @@ On the [historical six-scene evaluation](temporal_denoiser/runs/fast02/quality.c
 
 ## Rill
 
-**Glint runs in 3.93 ms at native 1080p** with 176,899 parameters on an RTX 3090 using TensorRT FP16. Rill keeps a full-resolution color history even in its fastest models. This helps the narrow edges of the rings survive as they cross in front of the mirror.
+**Glint took 3.93 ms per frame and DLSS Ray Reconstruction took 9.74 ms** at native 1080p and 1 spp on the RTX 3090. At 60 fps, denoising alone would use **24% of the 16.67 ms frame budget with Glint** and **58% with RR**. These figures use each model’s slower scene median.
 
 [![Kinetic Mirror Gallery at one sample per pixel. DaND, Rill Glint and DLSS RR side by side.](docs/media/mirror.webp)](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/rings.mp4)
 
-*Mirror Gallery · 1 spp.* Watch the reflection behind the gold ring. Glint recovers the inner arc, though its edges shimmer more than DaND's or RR's. The fastest finalist still exceeds the original 3 ms target.
+*Mirror Gallery · 1 spp.* Follow the gold ring where it crosses the turquoise ring, then look at the reflected arc. Glint recovers the reflection, but the moving outlines shimmer more than they do with RR.
+
+**RR keeps more moving edges intact.** In the [512 × 512 ring test](rill/docs/edges.md), RR lost **3.4%** of sampled edges, compared with **14.4%** for Glint and **13.2%** for Lattice. For the surviving edges, frame-to-frame position error changed by 0.239 pixels with RR, 0.356 with Glint and 0.369 with Lattice. Lattice recovers more contrast than Glint at **5.07 ms**, with slightly more jitter.
+
+![RTX 3090 native 1080p GPU time per frame and Rill feature resolutions. Glint takes 3.93 ms, Lattice 5.07 ms, Gauze 8.87 ms, Wick 8.88 ms, DLSS RR 9.74 ms, Atrium 12.03 ms and Fresco 25.88 ms.](docs/media/context.svg)
+
+**Where the speed advantage narrows.** Wick takes just **0.86 ms less than RR** and still misses some fine strands. Atrium and Fresco both cost more than RR. Glint and Lattice offer the largest time savings among the six finalists, though neither reaches the original 3 ms target.
+
+The chart compares [Rill in TensorRT FP16](rill/benchmark.py) with [native RR in NVIDIA NGX](temporal_denoiser/runs/fast02/native_comparison.md#gpu-inference-times). Both use 1920 × 1080 input and output on the same GPU. The benchmarks used different frame windows in Mirror Gallery and Lightwell. These are GPU inference times, excluding rendering and transfers.
 
 **Watch the full 1-spp comparisons** &nbsp; [Mirror Gallery](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/rings.mp4) · [Lightwell](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/lightwell.mp4) · [Lantern Alley](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/alley.mp4) · [Midnight Medusae](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/medusae.mp4)
 
@@ -115,34 +123,41 @@ Each five-second video shows NRD ReLAX, RR, DaND and the 1,024-spp reference abo
 *Midnight Medusae · native 1080p · frame 79.* Compare the crossing strands on the left of each crop and the light around the pink folds.
 
 - **[Glint](results/weights/rill/glint.pt) · 3.93 ms** is the starting point for interactive use. It learns from the slower Fresco during training. At inference it runs alone, with six channels of history. Fine strands can merge into the background.
-- **[Lattice](results/weights/rill/lattice.pt) · 5.07 ms** is the stronger choice for moving contours and frosted glass. It learns a scalar identifier for each surface and stores five extra statistics. When a history lookup lands between two surfaces, the network can estimate the color belonging to the current one. On the moving rings, central contrast rose from 0.525 to 0.625 over Glint, with slightly more edge jitter.
+- **[Lattice](results/weights/rill/lattice.pt) · 5.07 ms** is the stronger choice for moving contours and frosted glass. It learns a scalar identifier for each surface and stores five extra statistics. When a history lookup lands between two surfaces, the network can estimate the color belonging to the current one. On the moving rings, Lattice recovered 0.625 of the reference contrast versus 0.525 for Glint and 0.683 for RR.
 - **[Gauze](results/weights/rill/gauze.pt) · 8.87 ms** favors quieter walls and gradual lighting changes. **[Wick](results/weights/rill/wick.pt) · 8.88 ms** uses the same network with six additional training sequences of glowing curves. Wick separates more filaments and neon strokes, at the cost of more visible grain nearby.
 
 ### How Rill spends its frame budget
 
 ![Rill processes current color and reprojected history in parallel local and context convolutions. Gated RGB updates become the next state before the final material adjustment.](docs/media/rill.svg)
 
-The six [Surf-family CNNs](rill/surf.py) share an exposure scale between current and previous RGB. A local 3 × 3 path works at every input pixel. A wider context network estimates lighting. The two paths together decide how much history to keep per color channel. Rill saves the updated RGB **before** adding a final material correction, so that correction never feeds back into the next frame.
-
-![Internal feature resolutions and measured latency. Glint and Lattice start context at one third of the width and height. Gauze, Wick and Atrium start at full size. Fresco stays at full size throughout.](docs/media/context.svg)
+The six [Surf-family CNNs](rill/surf.py) store RGB history at full resolution and use one exposure scale for current and previous RGB. A local 3 × 3 path works at every input pixel. A wider context network estimates lighting. The two paths together decide how much history to keep per color channel. Rill saves the updated RGB **before** adding a final material correction, so that correction never feeds back into the next frame.
 
 Glint devotes **172,232 of its 176,899 parameters** to the context encoder and decoder. The lighting branch uses 2,640, the local path 1,160 and the material correction 867. Lattice adds just eight parameters for its [surface identifier](rill/correspondence.py), but carries 11 channels of history instead of six.
 
-Glint and Lattice start the context encoder with stride three. Gauze and Wick keep its outer layers at full resolution and reduce their width from Atrium's 32 channels to 16. **Fresco** uses dilated convolutions at full resolution throughout. It has exactly as many parameters as Glint and takes **6.6 times as long**. Both Fresco and Atrium exceed the 10 ms deployment budget.
+Glint and Lattice start the context encoder with stride three. Gauze and Wick keep its outer layers at full resolution and reduce their width from Atrium's 32 channels to 16. **Fresco** uses dilated convolutions at full resolution throughout. It has exactly as many parameters as Glint and takes **6.6 times as long**. Fresco serves as a teacher during training.
 
 <details>
-<summary><strong>All six finalists · native 1080p timing and parameter counts</strong></summary>
+<summary><strong>Rill and DLSS RR · native 1080p timings and model sizes</strong></summary>
 
-| Model and measurement | Parameters | History channels | TensorRT FP16 median | p95 | Eager FP16 median |
+| Model and measurement | Parameters | History channels | GPU median | GPU p95 | Eager FP16 median |
 |---|---:|---:|---:|---:|---:|
 | [Glint](rill/results/glint/deployment.json) | 176,899 | 6 | 3.93 ms | 3.995 ms | 8.29 ms |
 | [Lattice](rill/results/lattice/deployment.json) | 176,907 | 11 | 5.07 ms | 5.11 ms | 10.31 ms |
 | [Gauze](rill/results/gauze/deployment.json) | 145,043 | 6 | 8.87 ms | 9.01 ms | 18.73 ms |
 | [Wick](rill/results/wick/deployment.json) | 145,043 | 6 | 8.88 ms | 9.03 ms | 18.77 ms |
+| [DLSS RR](temporal_denoiser/runs/fast02/native_baselines.csv) | — | — | **9.74 ms** | **9.79 ms** | — |
 | [Atrium](rill/results/atrium/deployment.json) | 176,899 | 6 | 12.03 ms | 12.24 ms | 24.23 ms |
 | [Fresco](rill/results/fresco/deployment.json) | 176,899 | 6 | 25.88 ms | 26.86 ms | 58.86 ms |
 
-Each column reports the larger of the two per-scene values for Mirror Gallery and Lightwell. The [timing harness](rill/benchmark.py) measures 40 repetitions of 12 frames per scene after warm-up, with inputs resident on the RTX 3090. It includes the recurrent update. Rendering, application integration and host transfers are outside the measurement. The DaND and Rill tables use different timing windows. The published numbers do not establish INT8 performance or latency on other hardware.
+Timing columns use the higher of the two scene values for each statistic. The RTX 3090 ran at a 250 W limit with inputs already on the GPU. The GPU columns cover the model and its recurrent update. Rill uses TensorRT FP16 and RR uses native NGX in DLAA mode. Dashes indicate quantities without a comparable measurement.
+
+| 1 spp GPU median | Mirror Gallery | Lightwell |
+|---|---:|---:|
+| [Glint](rill/results/glint/deployment.json) | 3.91 ms | 3.93 ms |
+| [Lattice](rill/results/lattice/deployment.json) | 5.01 ms | 5.07 ms |
+| [DLSS RR](temporal_denoiser/runs/fast02/native_comparison.md#gpu-inference-times) | 9.32 ms | 9.74 ms |
+
+The [Rill benchmark](rill/benchmark.py) measures 40 passes of 12 frames per scene after warm-up, giving 480 samples. The [RR benchmark](temporal_denoiser/runs/fast02/native_baselines.py) measures two 16-frame windows three times each. It omits the first four frames of each pass, leaving 72 samples per scene. The RR records use the original scene numbers 15 and 16 for Mirror Gallery and Lightwell. The current suite numbers them 13 and 14. These measurements apply to this GPU and configuration.
 
 [Release weights and checksums](results/weights/rill/selection.json) · [Full timing and quality table](rill/results/by_budget.csv) · [Architecture experiments](rill/docs/capacity.md) · [All 75 candidates](rill/experiments.md)
 
