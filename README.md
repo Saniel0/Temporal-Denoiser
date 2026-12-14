@@ -78,7 +78,11 @@ On the [historical six-scene evaluation](temporal_denoiser/runs/fast02/quality.c
 
 DaND remembers **two images**. Accumulated radiance gives the network more ray samples to work with. The previous denoised image gives it a clean result to reuse. Two separate decisions control how much new light to admit and how much of the previous image to show.
 
-![DaND reprojects its eleven-channel history. A temporal U-Net controls accumulation and filters. An OIDN spatial U-Net processes accumulated color. A learned head fuses the two estimates and gates reuse of the previous output.](docs/media/dand.svg)
+![DaND sends accumulated radiance down two parallel paths. The temporal U-Net predicts local filters for one path, while a fine-tuned OIDN network reconstructs the other. Learned fusion combines both estimates before reusing the previous output.](docs/media/dand.svg)
+
+**Two paths share the same accumulated light.** The temporal U-Net predicts a different 3 × 3 kernel for each pixel at four resolutions. These kernels choose how much color to borrow from nearby pixels. In parallel, the fine-tuned OIDN U-Net predicts clean RGB from accumulated radiance, albedo and normals.
+
+The [fusion network](temporal_denoiser/model/temporal_filter.py) sees **38 channels**. It gets 32 temporal features and two RGB differences in log space. One compares OIDN with the kernel result and the other compares OIDN with the previous denoised frame after motion alignment. Accumulated radiance reaches fusion through the two estimates. The network adjusts OIDN brightness, mixes the estimates and helps decide how much of the previous output to reuse.
 
 <details>
 <summary>How DaND reconstructs a frame in three steps</summary>
@@ -90,6 +94,16 @@ DaND remembers **two images**. Accumulated radiance gives the network more ray s
 </details>
 
 **DaND fine-tunes the pretrained OIDN weights in both phases.** The spatial U-Net learns to clean up accumulated radiance while the temporal branch learns what to keep from earlier frames. To preserve OIDN’s spatial detail, we set its learning rate to **1/50 of the temporal rate** during [initial training](temporal_denoiser/scripts/train_stage4.py) and **1/25** during [paired fine-tuning](temporal_denoiser/scripts/train_full_temporal.py).
+
+### What does kernel prediction add?
+
+[![DaND with and without kernel prediction alongside the 1,024-spp reference and a map of the change in error.](docs/media/kernel-control.webp)](docs/media/kernel-control.mp4)
+
+**[▶ Watch at full resolution · 20 s · 24 fps](docs/media/kernel-control.mp4)** · Mirror Gallery and Chromatic Lightwell at 1 spp, followed by 2× crops.
+
+In the rightmost panel, **Teal** means enabling the kernel brought the pixel closer to the reference. **Orange** means it moved farther away. **Dark** means little changed. The map amplifies small differences and reaches full color at six levels of mean absolute RGB error on a 0–255 scale.
+
+Both versions keep temporal accumulation, OIDN and previous-frame reuse. The control removes the kernel color and its comparison signal from fusion. With the kernel disabled, average image error rose by **1% in Mirror Gallery** and barely changed in Lightwell. These [two tests](docs/metrics/dand-routing.md) measure the effect on the trained model. Training a smaller model without this branch could give a different result.
 
 ### Where the parameters go
 
