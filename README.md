@@ -14,7 +14,7 @@
 
 **[▶ Watch all four scenes · 20 s · 24 fps](https://github.com/Saniel0/Temporal-Denoiser/raw/refs/heads/master/docs/media/dand-comparison.mp4)** &nbsp; · &nbsp; 1 spp above, 4 spp below
 
-DaND builds on Intel’s spatial denoiser, Open Image Denoise (OIDN), and learns to reuse light from earlier frames. We trained it at **1–12 spp** and tested it on CPU, NVIDIA CUDA and Apple Silicon.
+DaND builds on Intel’s spatial denoiser, Open Image Denoise (OIDN), and learns to reuse light from earlier frames. We trained it at **1–12 spp** and tested it on CPU, NVIDIA CUDA and Apple Silicon. One DaND model covers the full range without fine-tuning for each sample count. It uses the average color per pixel alongside standard rendering passes, so it never needs individual ray samples.
 
 DaND beat NPPD-Small on quiet-region stability in **14 of 16 scenes** at both 1 and 4 spp, with **72% fewer parameters**. DLSS 4.5 Ray Reconstruction was steadier overall, while DaND followed the changing light in Lightwell more closely. [Results and metrics](docs/metrics/README.md)
 
@@ -80,37 +80,16 @@ DaND remembers **two images**. Accumulated radiance gives the network more ray s
 
 ![DaND reprojects its eleven-channel history. A temporal U-Net controls accumulation and filters. An OIDN spatial U-Net processes accumulated color. A learned head fuses the two estimates and gates reuse of the previous output.](docs/media/dand.svg)
 
+<details>
+<summary>How DaND reconstructs a frame in three steps</summary>
+
 1. **Find the same surface.** Backward motion vectors locate the previous pixel. DaND checks depth, surface normals and image bounds, then learns a correction of up to six pixels per axis. This helps when a reflection moves differently from the surface carrying it.
 2. **Accumulate and filter.** A temporal U-Net reads 21 features, including exposure-normalized log radiance, material and geometry cues, and history. The encoder widens from 24 to 40, 64 and 96 channels. Its decoder controls accumulation and predicts local 3 × 3 filters at four scales.
 3. **Reconstruct and blend.** A second U-Net adapted from OIDN receives accumulated HDR color, albedo and normals. A small fusion network combines this result with the filtered estimate and controls reuse of the previous clean RGB. The next frame gets both RGB images, a normal, log depth and age, for 11 channels in total.
 
-**DaND fine-tunes the pretrained OIDN weights in both phases.** The spatial U-Net learns to clean up accumulated radiance while the temporal branch learns what to keep from earlier frames. To preserve OIDN’s spatial detail, we set its learning rate to **1/50 of the temporal rate** during [initial training](temporal_denoiser/scripts/train_stage4.py) and **1/25** during [paired fine-tuning](temporal_denoiser/scripts/train_full_temporal.py).
-
-### What the renderer supplies
-
-**HDR means high dynamic range.** The renderer stores RGB values proportional to light. If a white wall has a value of 1 in one channel, a reflection ten times as bright can have a value of 10 in that channel. DaND denoises these values before any display transform, so you can still adjust exposure afterward. The comparison videos apply tone mapping after denoising to fit the result on a standard display.
-
-**DaND only needs the final averaged HDR image and five guides.** At 4 spp, NPPD's [sample encoder](src/baselines/nppd_wrapper.py) reads all four ray colors separately. DaND reads their average, the same Combined pass a renderer can already export. The input layout stays fixed from 1 to 12 spp. No sample count, individual ray paths, reference image or previous clean frame is required from the renderer.
-
-The [sequence adapter](temporal_denoiser/inference.py) accepts NumPy arrays and packs each frame into **13 float32 channels** in the order below. `T` counts frames, `H` rows and `W` columns. The origin is at the top left. Array indices and channel ranges start at zero.
-
-| Channels | Field | Array shape | Values and convention |
-|---|---|---|---|
-| 0–2 | `color` | `[T,H,W,3]` | Averaged scene-linear HDR RGB. Nonnegative, before exposure, tone mapping or display gamma |
-| 3–5 | `albedo` | `[T,H,W,3]` | Linear diffuse RGB reflectance in [0, 1]. Zero is valid for mirrors, glass and misses |
-| 6–8 | `normal` | `[T,H,W,3]` | World-space shading normal, signed unit XYZ. Zero on a miss |
-| 9 | `depth` | `[T,H,W]` | Positive linear camera-space Z in scene units. The renderer uses 10,000 for a miss |
-| 10 | `roughness` | `[T,H,W]` | First-hit material roughness in [0, 1], supplied as a scalar AOV |
-| 11–12 | `motion_vectors` | `[T,H,W,2]` | Backward flow in pixels, ordered `dx, dy`. Positive X goes right, positive Y goes down |
-
-For a live renderer, pass **`[B,13,H,W]`** to the model and carry its **`[B,11,H,W]`** state between calls. At pixel `(x,y)`, read history at `(x + 0.5 + dx, y + 0.5 + dy)`. The [Cycles adapter](temporal_denoiser/data/cycles.py) converts the camera-space normal, flips the vector Y component and handles bottom-up buffers. Reset history at a cut or resolution change.
-
-<details>
-<summary>How 13 renderer channels become 21 temporal features</summary>
-
-DaND uses flow to sample the previous state. It computes a frame exposure from luminance, then uses that same scale for current and past radiance. The [temporal encoder](temporal_denoiser/model/temporal_filter.py) receives six channels of current log RGB with and without guarded albedo division, eight channels of albedo, normal, scaled log depth and roughness, six channels of warped log RGB from both histories, and one validity channel. The last channel combines image bounds, depth agreement, normal agreement and history age. Guarded division leaves channels with negligible diffuse reflectance alone.
-
 </details>
+
+**DaND fine-tunes the pretrained OIDN weights in both phases.** The spatial U-Net learns to clean up accumulated radiance while the temporal branch learns what to keep from earlier frames. To preserve OIDN’s spatial detail, we set its learning rate to **1/50 of the temporal rate** during [initial training](temporal_denoiser/scripts/train_stage4.py) and **1/25** during [paired fine-tuning](temporal_denoiser/scripts/train_full_temporal.py).
 
 ### Where the parameters go
 
@@ -172,13 +151,17 @@ Validation used two noise draws on each of 22 fixed clips at 1 and 4 spp. The se
 
 ## Rill
 
-We compared Rill with **NVIDIA NRD ReLAX** and **[DLSS 4.5 Ray Reconstruction (RR)](rill/docs/rr_study.md#version-used-in-the-comparison-videos)** at 1 spp.
+**Rill is our proof of concept for a real-time neural denoiser designed to compete with [NVIDIA DLSS 4.5 Ray Reconstruction (RR)](rill/docs/rr_study.md#version-used-in-the-comparison-videos).** We designed and trained the entire Rill family ourselves, including the larger networks we used to teach the smaller models.
+
+Rill still trails RR by a wide margin in temporal stability, especially along moving edges. What makes the results promising is how much detail Rill recovers at **1 spp** from such a small training set. The original core dataset contained just **264 training clips**, each 32 frames long at 384 × 384. In Mirror Gallery, even Glint, our fastest model, reconstructs the thin reflected arc as the rings move. This is especially promising given the limited variety of object motion in training, where no clip combined complex movements of many overlapping objects.
+
+We compared Rill with **NVIDIA NRD ReLAX** and **DLSS 4.5 RR** at 1 spp.
 
 **Glint took 3.93 ms per frame and RR took 9.74 ms** at native 1080p on the RTX 3090. At 60 fps, denoising alone would use **24% of the 16.67 ms frame budget with Glint** and **58% with RR**. These figures use each model’s slower scene median.
 
 [![Kinetic Mirror Gallery at one sample per pixel. NRD ReLAX, Rill Glint and DLSS 4.5 Ray Reconstruction side by side.](docs/media/mirror.webp)](docs/media/mirror.webp)
 
-*Mirror Gallery · 1 spp.* Follow the gold ring where it crosses the turquoise ring, then look at the reflected arc. Glint recovers the reflection, but the moving outlines shimmer more than they do with ReLAX or RR.
+*Mirror Gallery · 1 spp.* Glint’s moving outlines shimmer more than they do with ReLAX or RR.
 
 **RR keeps more moving edges intact.** In the [512 × 512 ring test](rill/docs/edges.md), RR lost **3.4%** of sampled edges, compared with **11.5%** for ReLAX, **14.4%** for Glint and **13.2%** for Lattice. For the surviving edges, frame-to-frame position error changed by 0.239 pixels with RR, 0.298 with ReLAX, 0.356 with Glint and 0.369 with Lattice. Lattice recovers more contrast than Glint at **5.07 ms**, with slightly more jitter.
 
@@ -316,7 +299,7 @@ dand_rgb = dand.denoise_sequence(sequence)
 glint_rgb = glint.denoise_sequence(sequence)
 ```
 
-Each call starts with empty history. Both adapters use the [same input arrays](#what-the-renderer-supplies). For live rendering, [pass state forward one frame at a time](rill/README.md#run-a-model). Reset history at a camera cut or resolution change. See the [rendering conventions](docs/ARCHITECTURE_AND_HANDOFF.md) for Blender integration.
+Each call starts with empty history. Both adapters use the same input arrays. For live rendering, [pass state forward one frame at a time](rill/README.md#run-a-model). Reset history at a camera cut or resolution change. See the [rendering conventions](docs/ARCHITECTURE_AND_HANDOFF.md) for Blender integration.
 
 ## Reproduce the results
 
