@@ -105,6 +105,8 @@ In the rightmost panel, **Teal** means enabling the kernel brought the pixel clo
 
 Both versions keep temporal accumulation, OIDN and previous-frame reuse. The control removes the kernel color and its comparison signal from fusion. With the kernel disabled, average image error rose by **1% in Mirror Gallery** and barely changed in Lightwell. These [two tests](docs/metrics/dand-routing.md) measure the effect on the trained model. Training a smaller model without this branch could give a different result.
 
+**Overall, the kernel prediction path contributed little to the final image in these two scenes.** We suspect DaND learned to rely heavily on OIDN early in training. OIDN started with pretrained weights, while the kernel predictor learned from scratch. If fusion favored OIDN from the outset, the kernel predictor may have received a weaker learning signal.
+
 ### Where the parameters go
 
 ![DaND has 4,299,902 parameters. The OIDN spatial U-Net accounts for 3,848,387 and the temporal network and fusion account for 451,515.](docs/media/parameters.svg)
