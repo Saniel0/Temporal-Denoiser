@@ -1,4 +1,4 @@
-# Rill comparison release · 12 December 2026
+# Rill comparison release · 17 December 2026
 
 [Results by budget](shortlist.md) · [Experiment register](experiments.md) · [Negative results](lessons.md) · [Dataset inventory](results/dataset_manifest.json) · [Screening room](screening.html)
 
@@ -14,7 +14,7 @@ The [metric guide](../docs/metrics/README.md) contains the summary table and lin
 
 [DaND-fast comparison](../docs/media/fast.mp4) · [Measurements from the original ten-panel videos](docs/playback.md#where-dand-fast-loses-detail)
 
-The [GitHub gallery](../README.md) also includes [Mirror Gallery](../docs/media/rings.mp4), [Lightwell](../docs/media/lightwell.mp4), [Lantern Alley](../docs/media/alley.mp4) and [Midnight Medusae](../docs/media/medusae.mp4). Each 1-spp clip lasts five seconds at 24 fps and preserves eight 512 × 512 panels. The [builder](reports/showcase.py) checks matching source archive signatures and movie hashes, removes the original headers, then labels and combines corresponding frames. The DaND panel comes from the standard collection. The other seven come from the Rill collection. These H.264 copies use CRF 17. Use the original collections below to inspect very fine noise or to compare all models.
+The [GitHub gallery](../README.md) also includes [Mirror Gallery](../docs/media/rings.mp4), [Lightwell](../docs/media/lightwell.mp4), [Lantern Alley](../docs/media/alley.mp4) and [Midnight Medusae](../docs/media/medusae.mp4). Each 1-spp clip lasts five seconds at 24 fps and preserves eight 512 × 512 panels. The [builder](reports/showcase.py) checks matching source archive signatures and movie hashes, removes the original headers, then labels and combines corresponding frames. The DaND panel comes from the standard collection. The other seven come from the multi-model Rill grids retained for the gallery. These H.264 copies use CRF 17. The four native detail shots below show all six Rill models.
 
 On the project Mac, open `rill/Watch.command`. The launcher uses the existing SSH setup and a local-only, untracked host setting. Elsewhere run `bash rill/Watch.command <ssh-alias>` from the checkout. The remote project path is `~/Temporal-Denoiser`. The terminal prints the loopback URL and stays open until Return. SSH authentication and a known host key must already work. No shared server or public listener is required. On the compute machine itself use `python -m rill.playback`. If port 8765 is busy use `python -m rill.playback --ssh <ssh-alias> --port 8766`.
 
@@ -22,14 +22,16 @@ The player starts with Mirror Gallery. Choose all methods, a pair, or a movable 
 
 | Set | Content | On the compute host |
 |---|---|---|
-| 16 full scenes | All 120 frames, 24 fps, 1 spp, nine 512 × 512 panels | `results/videos/rill_final/full_<scene>/` |
+| 16 full scenes | 120 frames, 24 fps, 1 spp, five 512 × 512 panels in one row | `results/videos/rill_final/full_<scene>/` |
 | Four native details | 120 frames, 24 fps, 1 spp, eight 448 × 448 windows extracted after 1920 × 1080 inference | `results/videos/rill_final/detail_<scene>/` |
 | 32 standard grids | Ten panels including DaND, DaND-fast, both vendor controls and the reference at 1 and 4 spp | `results/videos/dand/<scene>_<spp>spp.mp4` |
 | 32 Compact 792 grids | ReLAX, Compact 792, DaND and the reference at 1 and 4 spp | `results/videos/hybrid2ms01/memory_comparison/` |
 
 The server video root now contains only subdirectories. Pre-existing partial local previews were filed separately under `results/videos/dand/legacy/` on the Mac. Those legacy clips predate the repair. Use the streaming viewer for the current DaND videos. Previous Git history may still include the old benchmark movies at their original paths.
 
-The Rill folders contain `grid.mp4`, `frame79.png` and `info.json`. Both full-scene and native views use the same fixed reference-derived exposure per scene across all methods. The 512 reference is 1,024 spp. The new 1080p comparisons use freshly sampled widescreen cameras and omit a high-spp reference. Each model sees the complete frame starting at frame zero. No warm history is imported from the short probes. Coordinates are upper left in pixels, fixed throughout the shot.
+**Full scenes.** Each 2560 × 616 video shows the noisy 1-spp input, NRD ReLAX, Glint, DLSS RR and the 1,024-spp reference from left to right. The December 17 update reused the three denoised panels from the previous H.264 grids. Their source hashes are in `denoised_source_sha256`. The two outer panels come from the matching test archive, using the first independent ray and the reference with the original exposure. CPU encoding with libx264 leaves the GPU available for rendering. The four native detail clips retain their original eight panels.
+
+The Rill folders contain `grid.mp4`, `frame79.png` and `info.json`. Both full-scene and native views use the same fixed reference-derived exposure per scene across all methods. The 512 reference is 1,024 spp. The 1080p comparisons use freshly sampled widescreen cameras and omit a high-spp reference. Each model sees the complete frame starting at frame zero. No warm history is imported from the short probes. Coordinates are upper left in pixels, fixed throughout the shot.
 
 | Shot | Window origin | Inspect |
 |---|---|---|
@@ -38,7 +40,7 @@ The Rill folders contain `grid.mp4`, `frame79.png` and `info.json`. Both full-sc
 | 15 Lantern Alley | 1080, 180 | Blue stroke gaps and stability of the wall behind them. Use the full shot for the moving blue reflection |
 | 16 Midnight Medusae | 880, 398 | Light around filaments, separation from glowing lace, suppression of structure in the bell |
 
-The [Rill index](results/screening.js) contains panel order, source archive signatures, crop coordinates, byte counts, exposure, checksums and worst decoded panel error. The source signature on native clips identifies the square exposure anchor. The camera, base seed, viewport and crop are defined by [screening.py](screening.py) and [widescreen_scene](../temporal_denoiser/runs/fp16_speed01/compare_videos.py). The encoder uses H.264, CRF 12, 4:2:0 and a 24-frame keyframe interval. It decodes through the end, checks count, size and rate, and compares label masks and every panel against the source at frames 0, 40, 79 and 119. A completed directory is published by rename. Monochrome charts and numerical errors should be computed on renderer output before encoding.
+The [Rill index](results/screening.js) contains panel order, source archive signatures, crop coordinates, byte counts, exposure, checksums and worst decoded panel error. The source signature on native clips identifies the square exposure anchor. The camera, base seed, viewport and crop are defined by [screening.py](screening.py) and [widescreen_scene](../temporal_denoiser/runs/fp16_speed01/compare_videos.py). The encoder uses H.264, CRF 12, 4:2:0 and a 24-frame keyframe interval. It decodes through the end, checks count, size and rate, and compares label masks and every panel against the source at frames 0, 40, 79 and 119. For the noisy panel the checks include full-resolution luma and RGB averaged over 2 × 2 pixels to account for shared chroma. A completed directory is published by rename. Monochrome charts and numerical errors should be computed on renderer output before encoding.
 
 The [DaND index](results/dand.js) identifies the seven changed scenes, 03, 04, 08, 09, 10, 11 and 12. Both sample counts were regenerated in **both** collections, 28 replacements. The other 36 movies were checked and retained. The [standard generator](../scripts/generate_visuals.py) applies the original weights and pass order. Archive, binary and model checks prevent reuse of predictions from the old geometry. Both outputs are verified before either replaces its previous version. The original published benchmark scores remain historical. The new movies show corrected captures and must not be used to interpret old scores as measured on those captures.
 
@@ -107,7 +109,7 @@ bash rill/retrain.sh
 
 [Replay](retrain.sh) uses the frozen Crest initializer from before the guide repair for Fresco, Atrium, Lattice, Glint and Linen. Keeping the initializer avoids rebuilding defective geometry. Glint sees the frozen Fresco teacher. Gauze and Wick start from the frozen Linen selection with Fresco supervision. Only Wick uses the new luminous windows. Replaying a parent does not silently substitute that new result for its published weights. Every stage resets the optimizer and records validation every 400 updates through 1,600. Read the selected `best.pt` in the new run directory. [Shared schedule](schedule.sh), [architecture switches](full_grid.sh), [width switches](thin.sh), [motion inputs](motion_inputs.sh) and [lighting and fine lines](clarity.sh) give exact flags. Earlier parent training, controls and failed branches are linked from the [experiment register](experiments.md).
 
-**Regenerate movies without training.** On a machine with the vendor baselines installed, use a fresh workspace for new movies. The Rill cache below needs about 25 GiB of free space. Run on a separate schedule from training. To reproduce the two legacy collections from scratch, also run the last four commands. In a checkout already containing the two old collections, start that part at `rill.refresh_videos`.
+**Regenerate movies without training.** On a machine with the vendor baselines installed, use an empty output directory for new movies. The commands below run fresh inference, so they avoid the additional compression of the three reused panels in the December 17 release. Move existing movie folders aside before regenerating them. The generator verifies existing folders and skips completed renders. The Rill cache below needs about 25 GiB of free space. Run on a separate schedule from training. To reproduce the two legacy collections from scratch, also run the last four commands. In a checkout already containing the two old collections, start that part at `rill.refresh_videos`.
 
 ```bash
 export CACHE=$(mktemp -d /dev/shm/rill.XXXXXX)
@@ -123,7 +125,7 @@ python -m temporal_denoiser.runs.hybrid2ms01.comparison_videos
 python -m rill.dand_index
 ```
 
-**Rebuild the GitHub gallery and display measurements.** After indexing the complete collections, run the following from the root. The first command writes the four eight-panel movies and the Rill Mirror Gallery preview under `docs/media/`. The [second](reports/spotlight.py) builds the paired DaND reel, the OIDN comparison, the earlier DaND and DaND-fast reels, and their previews. The paired preview uses FFmpeg with SVT-AV1 and a Pillow build that decodes animated AVIF. The last recomputes [quiet regions and Lightwell response](docs/playback.md) from the 32 standard movies in `results/videos/dand/`.
+**Rebuild the GitHub gallery and display measurements.** The eight-panel gallery also needs Lattice, Wick and Fresco. The server keeps their four source grids under `results/videos/rill/gallery/`. To recreate them from the same cache, run `python -m rill.screening --gallery --cache "$CACHE" --full 13 14 15 16`. After indexing the complete collections, run the following from the root. The first command writes the four eight-panel movies and the Rill Mirror Gallery preview under `docs/media/`. The [second](reports/spotlight.py) builds the paired DaND reel, the OIDN comparison, the earlier DaND and DaND-fast reels, and their previews. The paired preview uses FFmpeg with SVT-AV1 and a Pillow build that decodes animated AVIF. The last recomputes [quiet regions and Lightwell response](docs/playback.md) from the 32 standard movies in `results/videos/dand/`.
 
 ```bash
 python -m rill.reports.showcase

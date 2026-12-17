@@ -14,6 +14,6 @@
 
 ## Compute server layout
 
-Under `results/videos/`, the standard ten-panel clips live in `dand/`. The four-panel DaND comparisons with Compact 792 live in `hybrid2ms01/memory_comparison/`. Use `rill_final/` for the six Rill finalists and two controls, including the full sequences and four native detail shots. Earlier Rill previews live in `rill/`. Older Git revisions contain a subset of superseded video files that used the top-level directory and different scene numbers.
+Under `results/videos/`, the standard ten-panel clips live in `dand/`. The four-panel DaND comparisons with Compact 792 live in `hybrid2ms01/memory_comparison/`. In `rill_final/`, each full scene shows the noisy input, NRD ReLAX, Glint, DLSS RR and the reference. The four native detail shots compare all six Rill finalists with both controls. Earlier Rill previews live in `rill/`. Older Git revisions contain a subset of superseded video files that used the top-level directory and different scene numbers.
 
 The [paired 1 and 4 spp reel](../docs/media/dand-comparison.mp4), [OIDN comparison](../docs/media/oidn.mp4), earlier DaND reel, DaND-fast reel and four Rill comparisons are in [the GitHub gallery](../docs/media/). The [metric guide](../docs/metrics/README.md#individual-clips) links to the individual previews. The 32 Compact 792 videos and working caches stay on the compute host. [Rill manifest](../rill/results/screening.js) · [DaND manifest](../rill/results/dand.js)

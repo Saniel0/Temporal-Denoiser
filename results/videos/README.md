@@ -33,12 +33,10 @@ Choose a sample count to open the MP4 for one scene. Each comparison runs for fi
 |---|---|---|---|---|
 | OptiX Temporal | DLSS 4.5 Ray Reconstruction | DaND | DaND-fast | 1,024-spp reference |
 
-**Rill** compares six models at 1 spp.
+**Rill** shows the full scene in one row. The three denoisers use the same 1-spp input.
 
-| NRD ReLAX | DLSS 4.5 Ray Reconstruction | 1,024-spp reference |
-|---|---|---|
-| Glint | Lattice | Gauze |
-| Wick | Atrium | Fresco |
+| Noisy input · 1 spp | NRD ReLAX | Glint | DLSS RR | Reference · 1,024 spp |
+|---|---|---|---|---|
 
 **Rill detail** uses two rows of four panels at 1 spp.
 

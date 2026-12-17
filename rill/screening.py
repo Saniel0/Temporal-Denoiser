@@ -19,12 +19,18 @@ from rill.model import load
 from src.data.dataset import capture_signature
 from src.metrics.evaluator import auto_exposure_for_reference, hdr_to_srgb
 from src.video_paths import RILL as OUTPUT
+from src.video_paths import RILL_GALLERY
 
 WEIGHTS = Path("results/weights/rill")
 MODELS = ("glint", "lattice", "gauze", "wick", "atrium", "fresco")
-FULL = ("ReLAX", "RR", "reference", *MODELS)
-DETAIL = ("ReLAX", "RR", "glint", "lattice", "gauze", "wick", "atrium", "fresco")
-TITLES = {"ReLAX": "NRD ReLAX", "RR": "DLSS RR", "reference": "Reference"}
+FULL = ("noisy", "ReLAX", "glint", "RR", "reference")
+DETAIL = ("ReLAX", "RR", *MODELS)
+TITLES = {
+    "noisy": "Noisy input",
+    "ReLAX": "NRD ReLAX",
+    "RR": "DLSS RR",
+    "reference": "Reference",
+}
 # Use fixed windows in the 1920 x 1080 renders. No recentering during motion.
 CROPS = {13: (728, 312), 14: (552, 94), 15: (1080, 180), 16: (880, 398)}
 LENGTH = 120
@@ -171,8 +177,8 @@ def layout(name, names, side, cols):
             fill="#f6f8fb",
             anchor="lm",
         )
-        label = (
-            "1,024 spp" if k == "reference" else "RILL" if k in MODELS else "BASELINE"
+        label = {"noisy": "1 spp", "reference": "1,024 spp"}.get(
+            k, "RILL" if k in MODELS else "BASELINE"
         )
         title.text(
             (x + side - 16, y + 20), label, font=font(14, True), fill=color, anchor="rm"
@@ -198,7 +204,7 @@ def encode(out, name, images, side, cols, poster):
             "-preset",
             "fast",
             "-threads",
-            "10",
+            "6" if "noisy" in labels else "10",
             "-g",
             "24",
             "-movflags",
@@ -226,10 +232,10 @@ def encode(out, name, images, side, cols, poster):
             writer.send(frame.tobytes())
     finally:
         writer.close()
-    # Decode the entire stream and check the label strips and all nine/eight
-    # source panels in four frames, including the first and last.
+    # Decode the entire stream and check every label and panel at four frames.
     reader = ff.read_frames(str(out), input_params=["-threads", "4"])
     worst = 0.0
+    noisy_luma = noisy_rgb2 = 0.0
     count = 0
     try:
         meta = next(reader)
@@ -253,28 +259,47 @@ def encode(out, name, images, side, cols, poster):
                     > 18
                 ):
                     raise ValueError(f"Bad label {labels[i]} at {t}")
-                err = np.abs(
-                    decoded[y : y + side, x : x + side].astype("f4") - arr[t]
-                ).mean()
+                diff = decoded[y : y + side, x : x + side].astype("f4") - arr[t]
+                err = np.abs(diff).mean()
                 worst = max(worst, float(err))
-        if count != LENGTH or worst > 12:
+                if labels[i] == "noisy":
+                    # H.264 4:2:0 shares chroma across 2x2 blocks. Check single
+                    # colored rays at full luma and at the stored chroma scale.
+                    luma = diff @ np.array([0.299, 0.587, 0.114], dtype="f4")
+                    rgb2 = diff.reshape(side // 2, 2, side // 2, 2, 3).mean((1, 3))
+                    noisy_luma = max(noisy_luma, float(abs(luma).mean()))
+                    noisy_rgb2 = max(noisy_rgb2, float(abs(rgb2).mean()))
+                    if noisy_luma > 8 or noisy_rgb2 > 12:
+                        raise ValueError((out, t, noisy_luma, noisy_rgb2))
+                elif err > 12:
+                    raise ValueError((out, labels[i], t, err))
+        if count != LENGTH:
             raise ValueError((out, count, worst))
     finally:
         reader.close()
-    return {
+    info = {
         "size": [width, height],
         "frames": count,
         "fps": FPS,
         "largest_panel_mae_u8": worst,
     }
+    if "noisy" in labels:
+        info.update(noisy_luma_mae_u8=noisy_luma, noisy_rgb2_mae_u8=noisy_rgb2)
+    return info
 
 
-def render(cache, dst, weights, num, detail):
+def render(cache, dst, weights, num, detail, gallery=False):
     from src.baselines.dlss_rr import DLSSRayReconstruction
     from src.baselines.nrd_relax import NRDRelaxDenoiser
 
     if detail and num not in CROPS:
         raise ValueError(num)
+    if detail:
+        order, cols = DETAIL, 4
+    elif gallery:
+        order, cols = ("ReLAX", "RR", "reference", *MODELS), 3
+    else:
+        order, cols = FULL, len(FULL)
     (path,) = cache.glob(f"{num:02d}_*.npz")
     scene = path.stem
     stem = ("detail_" if detail else "full_") + scene
@@ -288,6 +313,8 @@ def render(cache, dst, weights, num, detail):
         info = json.loads((folder / "info.json").read_text())
         if (
             info["source"] != signature
+            or info["order"] != list(order)
+            or info["columns"] != cols
             or info["weights"] != selection
             or sha(folder / "grid.mp4") != info["sha256"]
             or sha(folder / "frame79.png") != info["poster_sha256"]
@@ -306,13 +333,15 @@ def render(cache, dst, weights, num, detail):
     if detail:
         seq = native(scene)
         x, y = CROPS[num]
-        side, cols, order = 448, 4, DETAIL
+        side = 448
     else:
         x = y = 0
-        side, cols, order = 512, 3, FULL
+        side = 512
     images = {}
     for k in order:
-        if k in MODELS:
+        if k == "noisy":
+            rgb = seq["color"]
+        elif k in MODELS:
             net = load(weights / (k + ".pt"), "cuda", True)
             if detail:
                 rgb = native_prediction(net, seq, x, y, side)
@@ -358,10 +387,17 @@ if __name__ == "__main__":
     p.add_argument("--weights", type=Path, default=WEIGHTS)
     p.add_argument("--freeze", action="store_true")
     p.add_argument("--cache", type=Path)
-    p.add_argument("--out", type=Path, default=OUTPUT)
+    p.add_argument("--out", type=Path)
+    p.add_argument(
+        "--gallery", action="store_true", help="Build multi-model README sources"
+    )
     p.add_argument("--full", nargs="+", type=int, choices=range(1, 17))
     p.add_argument("--detail", type=int, choices=CROPS)
     args = p.parse_args()
+    if args.gallery and args.detail:
+        p.error("--gallery only applies to full scenes")
+    if args.out is None:
+        args.out = RILL_GALLERY if args.gallery else OUTPUT
     if args.freeze:
         freeze(args.weights)
         freeze(args.weights / "initializers", ("crest", "linen"))
@@ -371,4 +407,4 @@ if __name__ == "__main__":
         if args.detail:
             render(args.cache, args.out, args.weights, args.detail, True)
         for i in args.full or []:
-            render(args.cache, args.out, args.weights, i, False)
+            render(args.cache, args.out, args.weights, i, False, args.gallery)

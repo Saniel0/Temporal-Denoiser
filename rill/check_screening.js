@@ -44,6 +44,11 @@ for (const protocol of ["file:", "http:"]) {
   assert.equal(left.value,"lattice")
   assert.equal(right.value,"glint")
   for(const record of window.films){
+    if(!record.family && !record.crop){
+      assert.deepEqual(Array.from(record.order),["noisy","ReLAX","glint","RR","reference"])
+      assert.deepEqual(Array.from(record.size),[2560,616])
+      assert.equal(record.columns,5)
+    }
     scene.value=record.stem
     scene.onchange()
     if(!local){

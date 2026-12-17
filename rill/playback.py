@@ -63,7 +63,9 @@ def index():
                 or info["frames"] != 120
                 or info["fps"] != 24
                 or info["size"] != size
-                or size != ([1792, 1040] if detail else [1536, 1720])
+                or info["columns"] != (4 if detail else len(FULL))
+                or info["side"] != (448 if detail else 512)
+                or size != ([1792, 1040] if detail else [2560, 616])
                 or info["crop"] != (list(CROPS[num]) if detail else None)
             ):
                 raise ValueError(stem)

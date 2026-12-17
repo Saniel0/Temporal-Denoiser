@@ -9,7 +9,7 @@ import matplotlib
 import numpy as np
 
 from rill.playback import sha
-from src.video_paths import DAND, RILL
+from src.video_paths import DAND, RILL, RILL_GALLERY
 
 MEDIA = Path("docs/media")
 SHOTS = {13: "rings", 14: "lightwell", 15: "alley", 16: "medusae"}
@@ -81,7 +81,7 @@ def publish(r, d, name):
     if r["source"] != d["source"] or r["scene"] != d["scene"] or d["spp"] != 1:
         raise ValueError("Mismatched sources")
     inputs = [
-        RILL / r["stem"] / "grid.mp4",
+        RILL_GALLERY / r["stem"] / "grid.mp4",
         DAND / (d["stem"].removeprefix("standard_") + ".mp4"),
     ]
     for path, record in zip(inputs, [r, d], strict=True):
@@ -160,7 +160,13 @@ def main():
     for r in records("screening").values():
         number = int(r["scene"][:2])
         if r["stem"].startswith("full_") and number in SHOTS:
-            publish(r, standard[f"standard_{r['scene']}_1spp"], SHOTS[number])
+            # The five-column releases omit Lattice, Wick and Fresco.
+            folder = RILL_GALLERY / r["stem"]
+            gallery = json.loads((folder / "info.json").read_text())
+            if gallery["source"] != r["source"] or gallery["scene"] != r["scene"]:
+                raise ValueError(f"Stale gallery inputs in {folder}")
+            gallery["stem"] = r["stem"]
+            publish(gallery, standard[f"standard_{r['scene']}_1spp"], SHOTS[number])
     preview(
         "rings",
         "mirror",
